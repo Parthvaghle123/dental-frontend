@@ -1,0 +1,1583 @@
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft,
+  User,
+  Phone,
+  MapPin,
+  Calendar,
+  Plus,
+  Edit3,
+  FileText,
+  CheckCircle2,
+  Clock,
+  Stethoscope,
+  Activity,
+  CreditCard,
+  MoreHorizontal,
+  Loader2,
+  ShieldAlert,
+  ChevronLeft,
+  ChevronRight,
+
+  X,
+  Wallet,
+  ChevronsUpDown,
+  Building2,
+  Receipt,
+  Pill
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { apiFetch } from "@/lib/api";
+import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
+import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
+import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
+import EditPatientDialog from "@/components/patients/edit-patient-dialog";
+import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import MedicalHistoryTab from "@/components/patients/tabs/medical-history-tab";
+import DentalHistoryTab from "@/components/patients/tabs/dental-history-tab";
+import PrescriptionsTab from "@/components/patients/tabs/prescriptions-tab";
+
+const getPaginationGroup = (currentPage, totalPages) => {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  if (currentPage <= 3) return [1, 2, 3, 4, '...', totalPages];
+  if (currentPage >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+};
+
+const PaginationControls = ({ currentPage, totalPages, totalItems, itemsPerPage, onPageChange }) => {
+  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+
+  return (
+    <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white rounded-b-xl">
+      <span className="text-sm text-slate-500">
+        Showing <span className="font-medium text-slate-900">{startItem}</span> to <span className="font-medium text-slate-900">{endItem}</span> of <span className="font-medium text-slate-900">{totalItems}</span> entries
+      </span>
+
+      {totalPages > 1 && (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <div className="flex items-center gap-1">
+            {getPaginationGroup(currentPage, totalPages).map((item, index) => {
+              if (item === '...') {
+                return <span key={`ellipsis-${index}`} className="px-1 text-slate-400">...</span>;
+              }
+              return (
+                <button
+                  key={item}
+                  onClick={() => onPageChange(item)}
+                  className={`h-8 w-8 rounded-md text-sm font-medium transition-colors cursor-pointer ${currentPage === item ? 'bg-blue-600 text-white border-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                >
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages}
+            className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Tab items
+const TABS = [
+  { id: "consultations", label: "Consultations", icon: Stethoscope },
+  { id: "treatment-plans", label: "Treatment Plans", icon: Activity },
+  { id: "prescriptions", label: "Prescriptions", icon: Pill },
+  { id: "appointments", label: "Appointments", icon: Calendar },
+  { id: "invoices", label: "Invoices", icon: CreditCard },
+  { id: "medical-history", label: "Medical History", icon: ShieldAlert },
+  { id: "dental-history", label: "Dental History", icon: FileText },
+];
+
+const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find(o => o.value === value);
+
+  return (
+    <div className={`relative ${className}`} ref={ref}>
+      <div
+        className="flex items-center justify-between w-full min-h-[46px] px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50/50 cursor-pointer focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 focus-within:bg-white transition-all hover:bg-slate-50 shadow-sm"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <div className="flex items-center gap-2.5 truncate pr-4">
+          {Icon && <Icon className="h-4 w-4 text-slate-400 shrink-0" />}
+          <span className={`font-medium truncate ${selectedOption ? 'text-slate-700' : 'text-slate-400 font-normal'}`}>
+            {selectedOption?.label || "Select..."}
+          </span>
+        </div>
+        <ChevronsUpDown className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 shrink-0" />
+      </div>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.15 }}
+            className="absolute z-50 mt-1.5 w-full right-0 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
+          >
+            <div className="max-h-60 overflow-y-auto p-1.5 scrollbar-thin scrollbar-thumb-slate-200">
+              {options.map((opt) => (
+                <div
+                  key={opt.value}
+                  className={`flex items-center px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt.value
+                      ? 'bg-blue-50 text-blue-700 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                    }`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                  }}
+                >
+                  {opt.label}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default function PatientHubPage() {
+  const params = useParams();
+  const router = useRouter();
+  const patientId = params.id;
+
+  const [patient, setPatient] = useState({});
+  const [balance, setBalance] = useState({ billed: 0, paid: 0, pending: 0 });
+  const [activeTab, setActiveTab] = useState("consultations");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Tab data states
+  const [consultations, setConsultations] = useState([]);
+  const [treatmentPlans, setTreatmentPlans] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [invoices, setInvoices] = useState([]);
+  const [medicalConditions, setMedicalConditions] = useState([]);
+  const [prescriptions, setPrescriptions] = useState([]);
+
+  // New consultation & Treatment Plan modals
+  const [showNewConsultationModal, setShowNewConsultationModal] = useState(false);
+  const [showCreateTreatmentPlanModal, setShowCreateTreatmentPlanModal] = useState(false);
+  const [showBookAppointmentModal, setShowBookAppointmentModal] = useState(false);
+  const [showCreateInvoiceModal, setShowCreateInvoiceModal] = useState(false);
+  const [showEditPatientModal, setShowEditPatientModal] = useState(false);
+
+  // Form states for new consultation
+  const [branches, setBranches] = useState([]);
+  const [doctors, setDoctors] = useState([]);
+  const [consultationForm, setConsultationForm] = useState({
+    branch_id: "",
+    doctor_id: "",
+    consultation_date: new Date().toISOString().split("T")[0],
+    chief_complaint: "",
+    dental_chart_type: "ADULT",
+  });
+  const [creatingConsultation, setCreatingConsultation] = useState(false);
+
+  useEffect(() => {
+    if (showNewConsultationModal && branches.length > 0 && !consultationForm.branch_id) {
+      const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+      const defaultBranch = storedId && branches.find(b => b.id === storedId) ? storedId : branches[0].id;
+      setConsultationForm(prev => ({ ...prev, branch_id: defaultBranch }));
+    }
+  }, [showNewConsultationModal, branches]);
+
+  // Load initial data
+  const fetchPatient = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/patients/${patientId}`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        const patientData = data.data || data;
+        setPatient(patientData);
+        if (typeof window !== 'undefined') {
+          const patientName = `${patientData.first_name} ${patientData.last_name}`;
+          sessionStorage.setItem(`breadcrumb_${patientData.id}`, patientName);
+          window.dispatchEvent(new CustomEvent('breadcrumb-update', {
+            detail: { segment: patientData.id, label: patientName }
+          }));
+        }
+      } else {
+        throw new Error("Failed to load patient");
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      setError("Failed to load patient details");
+      return false;
+    }
+  };
+
+  const fetchBalance = async () => {
+    // We now calculate balance in fetchInvoices to ensure it's always in sync
+  };
+
+  const fetchConsultations = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/consultations?patient_id=${patientId}`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setConsultations(data.data?.data || data.data?.items || (Array.isArray(data.data) ? data.data : []));
+      } else {
+        setConsultations([]);
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      setConsultations([]);
+      return false;
+    }
+  };
+
+  const fetchTreatmentPlans = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/treatment-plans?patient_id=${patientId}`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setTreatmentPlans(data.data?.data || data.data?.items || (Array.isArray(data.data) ? data.data : []));
+      } else {
+        setTreatmentPlans([]);
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      setTreatmentPlans([]);
+      return false;
+    }
+  };
+
+  const fetchAppointments = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/appointments?patient_id=${patientId}`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setAppointments(data.data?.data || data.data?.items || (Array.isArray(data.data) ? data.data : []));
+      } else {
+        setAppointments([]);
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      setAppointments([]);
+      return false;
+    }
+  };
+
+  const fetchPrescriptions = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/prescriptions?patient_id=${patientId}`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setPrescriptions(data.data?.data || data.data?.items || (Array.isArray(data.data) ? data.data : []));
+      } else {
+        setPrescriptions([]);
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      setPrescriptions([]);
+      return false;
+    }
+  };
+
+  const fetchInvoices = async (skipCache = false) => {
+    try {
+      // First attempt: fetch with patient_id filter
+      let res = await apiFetch(`/invoices?patient_id=${patientId}`, { skipCache });
+
+      // If it fails (e.g. 500 error because backend doesn't support the query param), fallback to fetching all
+      if (!res.ok) {
+        console.warn("Fetching invoices with patient_id failed, falling back to fetch all");
+        res = await apiFetch(`/invoices`, { skipCache });
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+
+        // Extremely robust array extraction
+        let fetchedInvoices = [];
+        if (Array.isArray(data)) fetchedInvoices = data;
+        else if (Array.isArray(data.data)) fetchedInvoices = data.data;
+        else if (Array.isArray(data.items)) fetchedInvoices = data.items;
+        else if (Array.isArray(data.invoices)) fetchedInvoices = data.invoices;
+        else if (data.data && Array.isArray(data.data.items)) fetchedInvoices = data.data.items;
+        else if (data.data && Array.isArray(data.data.data)) fetchedInvoices = data.data.data;
+        else if (data.data && Array.isArray(data.data.invoices)) fetchedInvoices = data.data.invoices;
+
+        // Extremely robust filtering
+        fetchedInvoices = fetchedInvoices.filter(inv => {
+          const id = inv.patient_id || inv.patientId || inv.patient?.id || (inv.patient && inv.patient._id) || (typeof inv.patient === 'string' ? inv.patient : null);
+          // Also check if backend successfully filtered it, we might not need to filter if it matches exactly
+          return !id || String(id) === String(patientId);
+        });
+
+        setInvoices(fetchedInvoices);
+
+        // Calculate balances
+        let billed = 0;
+        let paid = 0;
+        let pending = 0;
+        fetchedInvoices.forEach(inv => {
+          if (inv.status !== 'CANCELLED') {
+            billed += Number(inv.total) || 0;
+            paid += Number(inv.paid_amount) || 0;
+            pending += Number(inv.pending_amount) || 0;
+          }
+        });
+        setBalance({ billed, paid, pending });
+      } else {
+        setInvoices([]);
+        setBalance({ billed: 0, paid: 0, pending: 0 });
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error("fetchInvoices error:", err);
+      setInvoices([]);
+      setBalance({ billed: 0, paid: 0, pending: 0 });
+      return false;
+    }
+  };
+
+  const fetchBranchesAndDoctors = async (skipCache = false) => {
+    try {
+      const [branchesRes, doctorsRes] = await Promise.all([
+        apiFetch("/branches", { skipCache }),
+        apiFetch("/staff?role=DOCTOR&is_active=true", { skipCache }),
+      ]);
+      if (branchesRes.ok) {
+        const branchesData = await branchesRes.json();
+        const branchList = branchesData.data || branchesData || [];
+        setBranches(branchList);
+
+        if (branchList.length > 0) {
+          const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+          const defaultBranch = storedId && branchList.find(b => b.id === storedId) ? storedId : branchList[0].id;
+          setConsultationForm(prev => ({ ...prev, branch_id: defaultBranch }));
+        }
+      }
+      if (doctorsRes.ok) {
+        const doctorsData = await doctorsRes.json();
+        setDoctors(doctorsData.data || doctorsData || []);
+      }
+      return branchesRes.fromCache && doctorsRes.fromCache;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  };
+
+  const fetchMedicalConditions = async (skipCache = false) => {
+    try {
+      const res = await apiFetch(`/patients/${patientId}/medical-conditions`, { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setMedicalConditions(data.data || []);
+      }
+      return res.fromCache;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  };
+
+  const loadAllData = async (skipCache = false) => {
+    const isSkip = typeof skipCache === 'boolean' ? skipCache : true;
+    if (!isSkip) setLoading(true);
+    
+    const exec = async (fn) => {
+      const fromCache = await fn(isSkip);
+      if (fromCache && !isSkip) {
+        fn(true);
+      }
+    };
+
+    await Promise.all([
+      exec(fetchPatient),
+      fetchBalance(),
+      exec(fetchConsultations),
+      exec(fetchTreatmentPlans),
+      exec(fetchAppointments),
+      exec(fetchInvoices),
+      exec(fetchBranchesAndDoctors),
+      exec(fetchMedicalConditions),
+      exec(fetchPrescriptions),
+    ]);
+    
+    if (!isSkip) setLoading(false);
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    if (patientId) {
+      const exec = async (fn) => {
+        const fromCache = await fn(false);
+        if (fromCache && isMounted) {
+          fn(true);
+        }
+      };
+
+      exec(fetchPatient);
+      fetchBalance();
+      exec(fetchConsultations);
+      exec(fetchTreatmentPlans);
+      exec(fetchAppointments);
+      exec(fetchInvoices);
+      exec(fetchBranchesAndDoctors);
+      exec(fetchMedicalConditions);
+      exec(fetchPrescriptions);
+    }
+    return () => { isMounted = false; };
+  }, [patientId]);
+
+  const handleToggleStatus = async () => {
+    try {
+      const res = await apiFetch(`/patients/${patientId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !patient.is_active })
+      });
+      if (res.ok) {
+        toast.success(`Patient marked as ${!patient.is_active ? 'Active' : 'Inactive'}`);
+        setPatient(prev => ({ ...prev, is_active: !prev.is_active }));
+      } else {
+        toast.error("Failed to update status");
+      }
+    } catch (err) {
+      toast.error("Error updating status");
+    }
+  };
+
+  const handleCreateConsultation = async (e) => {
+    e.preventDefault();
+    if (!consultationForm.branch_id || !consultationForm.doctor_id) {
+      toast.error("Please select branch and doctor");
+      return;
+    }
+
+    setCreatingConsultation(true);
+    try {
+      const res = await apiFetch("/consultations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...consultationForm, patient_id: patientId }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        toast.success("Consultation created successfully!");
+        setShowNewConsultationModal(false);
+        const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+        const defaultBranch = storedId && branches.find(b => b.id === storedId) ? storedId : (branches[0]?.id || "");
+        setConsultationForm({
+          branch_id: defaultBranch,
+          doctor_id: "",
+          consultation_date: new Date().toISOString().split("T")[0],
+          chief_complaint: "",
+          dental_chart_type: "ADULT",
+        });
+        await fetchConsultations(true);
+        router.push(`/dashboard/consultations/${data.data.id}`);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to create consultation");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to create consultation");
+    } finally {
+      setCreatingConsultation(false);
+    }
+  };
+
+  // Removed full-page skeleton to allow UI to load directly
+  if (error) {
+    return (
+      <div className="space-y-6 pb-8">
+        <div className="max-w-md mx-auto text-center py-12 px-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
+          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <ShieldAlert size={32} />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Failed to Load Patient</h2>
+          <p className="text-gray-500 text-sm mb-6">{error}</p>
+          <Button onClick={loadAllData} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl">
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 pb-8 font-sans">
+      {/* Header Card */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 md:p-6">
+        <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex flex-col md:flex-row items-center gap-4 flex-1 w-full">
+            <div className="w-20 h-20 md:w-24 md:h-24 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center shrink-0">
+              <User size={40} strokeWidth={1.5} className="md:w-12 md:h-12 w-10 h-10" />
+            </div>
+            <div className="text-center md:text-left">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight flex items-center justify-center md:justify-start gap-2">
+                {patient.first_name} {patient.last_name}
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center ${patient.is_active ? 'bg-blue-600' : 'bg-slate-400'}`}>
+                  <CheckCircle2 size={14} className="text-white" />
+                </span>
+              </h1>
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-3 mt-2 text-sm text-gray-500">
+                <span className="font-mono font-bold text-gray-700">
+                  #{patient.file_number || "N/A"}
+                </span>
+                <span className="text-gray-300 hidden sm:inline">•</span>
+                {patient.age && <span>{patient.age} yrs</span>}
+                <span className="text-gray-300 hidden sm:inline">•</span>
+                {patient.gender && <span>{patient.gender}</span>}
+                <span className="text-gray-300 hidden sm:inline">•</span>
+                {patient.mobile && (
+                  <span className="flex items-center gap-1 w-full sm:w-auto justify-center md:justify-start mt-1 sm:mt-0">
+                    <Phone size={14} />
+                    {patient.mobile}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="shrink-0 flex flex-col items-center justify-center mt-4 md:mt-0 gap-2">
+            <Button
+              variant="outline"
+              onClick={handleToggleStatus}
+              className={`w-full font-semibold rounded-xl border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'}`}
+            >
+              {patient.is_active ? 'Deactivate Patient' : 'Activate Patient'}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowEditPatientModal(true)}
+              className="w-full font-semibold rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"
+            >
+              <Edit3 size={16} />
+              Edit Patient
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Balance Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="bg-gradient-to-r from-blue-50/50 to-indigo-50/50 rounded-2xl border border-gray-200 shadow-sm p-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center">
+              <FileText size={32} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wide">Total Billed</p>
+              <p className="text-3xl font-bold text-blue-600 mt-1">{formatCurrency(balance?.billed || 0)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-gradient-to-r from-green-50/50 to-emerald-50/50 rounded-2xl border border-gray-200 shadow-sm p-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center">
+              <Wallet size={32} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wide">Total Paid</p>
+              <p className="text-3xl font-bold text-green-600 mt-1">{formatCurrency(balance?.paid || 0)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-gradient-to-r from-red-50/50 to-rose-50/50 rounded-2xl border border-gray-200 shadow-sm p-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center">
+              <CreditCard size={32} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wide">Pending Balance</p>
+              <p className="text-3xl font-bold text-red-600 mt-1">{formatCurrency(balance?.pending || 0)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      {/* Tabs */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        {/* Tab Navigation */}
+        <div className="border-b border-gray-100 bg-gray-50/50">
+          <div className="flex flex-wrap gap-2 p-3">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-bold transition-all cursor-pointer shrink-0 ${activeTab === tab.id
+                      ? "bg-white text-blue-600 shadow-sm border-2 border-blue-600"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 border-2 border-transparent"
+                    }`}
+                >
+                  <Icon size={18} strokeWidth={2.5} />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        <div className="p-6">
+          <AnimatePresence mode="wait">
+            {activeTab === "consultations" && (
+              <ConsultationsTab
+                key="consultations"
+                consultations={consultations}
+                onRefresh={() => fetchConsultations(true)}
+                onAdd={() => setShowNewConsultationModal(true)}
+              />
+            )}
+            {activeTab === "treatment-plans" && (
+              <TreatmentPlansTab 
+                key="treatment-plans" 
+                treatmentPlans={treatmentPlans} 
+                onAdd={() => setShowCreateTreatmentPlanModal(true)}
+              />
+            )}
+            {activeTab === "appointments" && (
+              <AppointmentsTab 
+                key="appointments" 
+                appointments={appointments} 
+                onAdd={() => setShowBookAppointmentModal(true)}
+              />
+            )}
+            {activeTab === "invoices" && (
+              <InvoicesTab 
+                key="invoices" 
+                invoices={invoices} 
+                onAdd={() => setShowCreateInvoiceModal(true)}
+              />
+            )}
+            {activeTab === "medical-history" && (
+              <MedicalHistoryTab
+                key="medical-history"
+                patientId={patientId}
+                conditions={medicalConditions}
+                onRefresh={() => fetchMedicalConditions(true)}
+              />
+            )}
+            {activeTab === "dental-history" && (
+              <DentalHistoryTab key="dental-history" patientId={patientId} />
+            )}
+            {activeTab === "prescriptions" && (
+              <PrescriptionsTab 
+                key="prescriptions" 
+                patientId={patientId} 
+                prescriptions={prescriptions}
+                onRefresh={() => fetchPrescriptions(true)}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* New Consultation Modal */}
+      <AnimatePresence>
+        {showNewConsultationModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/40"
+              onClick={() => setShowNewConsultationModal(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg"
+            >
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-2xl">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
+                    <Stethoscope size={20} />
+                  </div>
+                  New Consultation
+                </h3>
+                <button
+                  onClick={() => setShowNewConsultationModal(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleCreateConsultation} className="p-6 space-y-5">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Branch <span className="text-red-500">*</span></label>
+                  <CustomSelect
+                    value={consultationForm.branch_id}
+                    onChange={(val) => setConsultationForm({ ...consultationForm, branch_id: val })}
+                    options={branches.map(b => ({ value: b.id, label: b.name }))}
+                    icon={Building2}
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Doctor <span className="text-red-500">*</span></label>
+                  <CustomSelect
+                    value={consultationForm.doctor_id}
+                    onChange={(val) => {
+                      if (val === "ADD_DOCTOR") {
+                        router.push("/dashboard/settings/staff");
+                      } else {
+                        setConsultationForm({ ...consultationForm, doctor_id: val });
+                      }
+                    }}
+                    options={[
+                      ...doctors.map(d => ({ value: d.id, label: formatDoctorName(d) })),
+                      { value: "ADD_DOCTOR", label: "+ Add Doctor" }
+                    ]}
+                    icon={User}
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-slate-700">Date <span className="text-red-500">*</span></label>
+                    <CustomDatePicker
+                      date={consultationForm.consultation_date}
+                      setDate={(val) => setConsultationForm({ ...consultationForm, consultation_date: val })}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-semibold text-slate-700">Chart Type</label>
+                    <CustomSelect
+                      value={consultationForm.dental_chart_type}
+                      onChange={(val) => setConsultationForm({ ...consultationForm, dental_chart_type: val })}
+                      options={[
+                        { value: "ADULT", label: "Adult" },
+                        { value: "PEDIATRIC", label: "Pediatric" },
+                        { value: "MIXED", label: "Mixed" }
+                      ]}
+                      icon={Activity}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Chief Complaint</label>
+                  <textarea
+                    value={consultationForm.chief_complaint}
+                    onChange={(e) => setConsultationForm({ ...consultationForm, chief_complaint: e.target.value })}
+                    rows={3}
+                    placeholder="Enter patient's primary concern..."
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:border-blue-500 focus-visible:bg-white focus-visible:ring-offset-0 shadow-sm transition-all resize-none font-medium text-slate-700 placeholder:font-normal"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-3">
+                  <Button
+                    type="button"
+                    onClick={() => setShowNewConsultationModal(false)}
+                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl h-12 font-bold transition-colors cursor-pointer border border-slate-200"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={creatingConsultation}
+                    className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
+                  >
+                    {creatingConsultation ? (
+                      <>
+                        <Loader2 size={18} className="animate-spin" />
+                        <span>Creating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Stethoscope size={18} />
+                        <span>Create Consultation</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCreateTreatmentPlanModal && (
+          <CreateTreatmentPlanDialog
+            isOpen={showCreateTreatmentPlanModal}
+            onClose={() => setShowCreateTreatmentPlanModal(false)}
+            patientId={patientId}
+            onSuccess={(plan) => {
+              setShowCreateTreatmentPlanModal(false);
+              router.push(`/dashboard/treatment-plans/${plan.id}`);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showBookAppointmentModal && (
+          <BookAppointmentDialog
+            isOpen={showBookAppointmentModal}
+            onClose={() => setShowBookAppointmentModal(false)}
+            prefilledPatientId={patientId}
+            onSuccess={async () => {
+              await fetchAppointments(true);
+              setActiveTab("appointments");
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCreateInvoiceModal && (
+          <CreateInvoiceDialog
+            isOpen={showCreateInvoiceModal}
+            onClose={() => setShowCreateInvoiceModal(false)}
+            patientId={patientId}
+            onSuccess={async (newInvoice) => {
+              setShowCreateInvoiceModal(false);
+              await fetchInvoices(true);
+              setActiveTab("invoices");
+              if (newInvoice?.id) {
+                router.push(`/dashboard/invoices/${newInvoice.id}`);
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {showEditPatientModal && (
+          <EditPatientDialog
+            isOpen={showEditPatientModal}
+            onClose={() => setShowEditPatientModal(false)}
+            patientData={patient}
+            branches={branches}
+            onSuccess={async () => {
+              setShowEditPatientModal(false);
+              await fetchPatient(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// Consultations Tab Component
+function ConsultationsTab({ consultations, onRefresh, onAdd }) {
+  const router = useRouter();
+  const safeConsultations = Array.isArray(consultations) ? consultations : [];
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(safeConsultations.length / itemsPerPage) || 1;
+  const paginatedItems = safeConsultations.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Stethoscope size={20} className="text-blue-500" />
+            Patient Consultations
+          </h2>
+          <p className="text-sm text-slate-500">View and manage consultations for this patient.</p>
+        </div>
+        <Button 
+          onClick={onAdd} 
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+        >
+          <Plus size={18} /> Add Consultation
+        </Button>
+      </div>
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {safeConsultations.length === 0 ? (
+        <div className="text-center py-12">
+          <Stethoscope size={40} className="text-gray-300 mx-auto mb-3" />
+          <p className="font-semibold text-gray-800">No consultations yet</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Start by creating a new consultation
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+          <table className="w-full text-center border-collapse block xl:table">
+            <thead className="hidden xl:table-header-group">
+              <tr className="border-b border-gray-100">
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Chief Complaint
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Doctor
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+              {paginatedItems.map((consultation) => (
+                <React.Fragment key={consultation.id}>
+                  {/* Desktop Table Row */}
+                  <tr
+                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                    onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}
+                  >
+                    <td className="py-4 px-4">
+                      <span className="text-sm font-semibold text-gray-700">
+                        {formatDate(consultation.consultation_date)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {consultation.chief_complaint || "—"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatDoctorName(consultation.doctor)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${consultation.is_completed
+                            ? "bg-green-50 text-green-600 border-green-100"
+                            : "bg-yellow-50 text-yellow-600 border-yellow-100"
+                          }`}
+                      >
+                        {consultation.is_completed ? (
+                          <CheckCircle2 size={12} />
+                        ) : (
+                          <Clock size={12} />
+                        )}
+                        {consultation.is_completed ? "Completed" : "Open"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+                    </td>
+                  </tr>
+
+                  {/* Mobile / Tablet Card Row */}
+                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date</p>
+                          <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(consultation.consultation_date)}</p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${consultation.is_completed
+                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
+                              : "bg-yellow-50 text-yellow-700 border-yellow-200 shadow-sm"
+                            }`}
+                        >
+                          {consultation.is_completed ? <CheckCircle2 size={14} className="text-green-600" /> : <Clock size={14} className="text-yellow-600" />}
+                          {consultation.is_completed ? "Completed" : "Open"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Chief Complaint</p>
+                      <p className="text-[15px] font-semibold text-[#1a2538]">{consultation.chief_complaint || "—"}</p>
+                    </td>
+                    <td className="block w-full p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
+                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(consultation.doctor)}</p>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={safeConsultations.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+      />
+      </div>
+    </div>
+  );
+}
+
+// Treatment Plans Tab Component
+function TreatmentPlansTab({ treatmentPlans, onAdd }) {
+  const router = useRouter();
+  const safePlans = Array.isArray(treatmentPlans) ? treatmentPlans : [];
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(safePlans.length / itemsPerPage) || 1;
+  const paginatedItems = safePlans.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Activity size={20} className="text-blue-500" />
+            Treatment Plans
+          </h2>
+          <p className="text-sm text-slate-500">View and manage treatment plans for this patient.</p>
+        </div>
+        <Button 
+          onClick={onAdd} 
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+        >
+          <Plus size={18} /> Add Plan
+        </Button>
+      </div>
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {safePlans.length === 0 ? (
+        <div className="text-center py-12">
+          <Activity size={40} className="text-gray-300 mx-auto mb-3" />
+          <p className="font-semibold text-gray-800">No treatment plans yet</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Treatment plans will appear here
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+          <table className="w-full text-center border-collapse block xl:table">
+            <thead className="hidden xl:table-header-group">
+              <tr className="border-b border-gray-100">
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Plan Title
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Progress
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Cost
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+              {paginatedItems.map((plan) => (
+                <React.Fragment key={plan.id}>
+                  <tr
+                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                    onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}
+                  >
+                    <td className="py-4 px-4">
+                      <span className="text-sm font-semibold text-gray-700">
+                        {plan.title || "Untitled Plan"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="flex items-center gap-2 justify-center">
+                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600"
+                            style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-gray-600">
+                          {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatCurrency(plan.final_cost || plan.total_cost || 0)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${plan.status === "COMPLETED"
+                            ? "bg-green-50 text-green-600 border-green-100"
+                            : "bg-blue-50 text-blue-600 border-blue-100"
+                          }`}
+                      >
+                        {plan.status || "ACTIVE"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+                    </td>
+                  </tr>
+
+                  {/* Mobile / Tablet Card Row */}
+                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Plan Title</p>
+                          <p className="text-[15px] font-bold text-[#1a2538]">{plan.title || "Untitled Plan"}</p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${plan.status === "COMPLETED"
+                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
+                              : "bg-blue-50 text-blue-700 border-blue-200 shadow-sm"
+                            }`}
+                        >
+                          {plan.status || "ACTIVE"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Progress</p>
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden shadow-inner border border-gray-200/50">
+                          <div
+                            className="h-full bg-blue-600 rounded-full"
+                            style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
+                          />
+                        </div>
+                        <span className="text-sm font-bold text-[#1a2538]">
+                          {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cost</p>
+                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatCurrency(plan.final_cost || plan.total_cost || 0)}</p>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={safePlans.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+      />
+      </div>
+    </div>
+  );
+}
+
+// Appointments Tab Component
+function AppointmentsTab({ appointments, onAdd }) {
+  const router = useRouter();
+  const safeAppointments = Array.isArray(appointments) ? appointments : [];
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(safeAppointments.length / itemsPerPage) || 1;
+  const paginatedItems = safeAppointments.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Calendar size={20} className="text-blue-500" />
+            Appointments
+          </h2>
+          <p className="text-sm text-slate-500">View and manage appointments for this patient.</p>
+        </div>
+        <Button 
+          onClick={onAdd} 
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+        >
+          <Plus size={18} /> Add Appointment
+        </Button>
+      </div>
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {safeAppointments.length === 0 ? (
+        <div className="text-center py-12">
+          <Calendar size={40} className="text-gray-300 mx-auto mb-3" />
+          <p className="font-semibold text-gray-800">No appointments yet</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Book an appointment to get started
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+          <table className="w-full text-center border-collapse block xl:table">
+            <thead className="hidden xl:table-header-group">
+              <tr className="border-b border-gray-100">
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Date & Time
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Doctor
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Linked To
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+              {paginatedItems.map((appointment) => (
+                <React.Fragment key={appointment.id}>
+                  {/* Desktop Table Row */}
+                  <tr
+                    className="hidden xl:table-row border-b border-gray-50 transition-colors"
+                  >
+                    <td className="py-4 px-4">
+                      <span className="block text-sm font-semibold text-gray-700">
+                        {formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
+                      </span>
+                      <span className="block text-xs font-medium text-gray-500 mt-0.5">
+                        {formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatDoctorName(appointment.doctor)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${appointment.status === "COMPLETED"
+                            ? "bg-green-50 text-green-600 border-green-100"
+                            : appointment.status === "CONFIRMED"
+                              ? "bg-blue-50 text-blue-600 border-blue-100"
+                              : "bg-yellow-50 text-yellow-600 border-yellow-100"
+                          }`}
+                      >
+                        {appointment.status || "Scheduled"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+                    </td>
+                  </tr>
+
+                  {/* Mobile / Tablet Card Row */}
+                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm transition-shadow block p-0 text-left">
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date & Time</p>
+                          <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
+                          <p className="text-sm font-medium text-slate-500 mt-0.5">{formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${appointment.status === "COMPLETED"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : appointment.status === "CONFIRMED"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : "bg-yellow-50 text-yellow-700 border-yellow-200"
+                            }`}
+                        >
+                          {appointment.status || "Scheduled"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
+                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(appointment.doctor)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Linked To</p>
+                          <p className="text-[15px] font-semibold text-[#1a2538] truncate">{appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4 border-t border-slate-100/50">
+                      <div className="flex items-center justify-end">
+                        <button
+                          className="p-2 bg-blue-50 text-blue-600 rounded-xl transition-colors border border-blue-100 flex items-center justify-center"
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={safeAppointments.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+      />
+      </div>
+    </div>
+  );
+}
+
+// Invoices Tab Component
+function InvoicesTab({ invoices, onAdd }) {
+  const router = useRouter();
+  const safeInvoices = Array.isArray(invoices) ? invoices : [];
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(safeInvoices.length / itemsPerPage) || 1;
+  const paginatedItems = safeInvoices.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <CreditCard size={20} className="text-blue-500" />
+            Invoices
+          </h2>
+          <p className="text-sm text-slate-500">View and manage invoices for this patient.</p>
+        </div>
+        <Button 
+          onClick={onAdd} 
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+        >
+          <Plus size={18} /> Add Invoice
+        </Button>
+      </div>
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {safeInvoices.length === 0 ? (
+        <div className="text-center py-12">
+          <CreditCard size={40} className="text-gray-300 mx-auto mb-3" />
+          <p className="font-semibold text-gray-800">No invoices yet</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Invoices will appear here
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+          <table className="w-full text-center border-collapse block xl:table">
+            <thead className="hidden xl:table-header-group">
+              <tr className="border-b border-gray-100">
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Invoice No.
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Total
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Paid
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+              {paginatedItems.map((invoice) => (
+                <React.Fragment key={invoice.id}>
+                  {/* Desktop Table Row */}
+                  <tr
+                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                    onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}
+                  >
+                    <td className="py-4 px-4">
+                      <span className="text-sm font-mono font-bold text-gray-700">
+                        {invoice.invoice_number || "—"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatDate(invoice.invoice_date)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatCurrency(invoice.total)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="text-sm text-gray-600">
+                        {formatCurrency(invoice.paid_amount || invoice.paid || 0)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${invoice.status === "PAID"
+                            ? "bg-green-50 text-green-600 border-green-100"
+                            : invoice.status === "PARTIAL"
+                              ? "bg-yellow-50 text-yellow-600 border-yellow-100"
+                              : "bg-red-50 text-red-600 border-red-100"
+                          }`}
+                      >
+                        {invoice.status || "UNPAID"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4">
+                      <button
+                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+                    </td>
+                  </tr>
+
+                  {/* Mobile / Tablet Card Row */}
+                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Invoice No & Date</p>
+                          <p className="text-[15px] font-bold font-mono text-[#1a2538]">{invoice.invoice_number || "—"}</p>
+                          <p className="text-sm font-medium text-slate-500 mt-0.5">{formatDate(invoice.invoice_date)}</p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${invoice.status === "PAID"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : invoice.status === "PARTIAL"
+                                ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                            }`}
+                        >
+                          {invoice.status || "UNPAID"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4 border-b border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Amount</p>
+                          <p className="text-lg font-bold text-[#1a2538]">{formatCurrency(invoice.total)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Paid Amount</p>
+                          <p className="text-[15px] font-semibold text-green-600">{formatCurrency(invoice.paid_amount || invoice.paid || 0)}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="block w-full p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-slate-500">View details</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={safeInvoices.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+      />
+      </div>
+    </div>
+  );
+}

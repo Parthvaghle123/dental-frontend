@@ -1,0 +1,642 @@
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  User,
+  Users,
+  Phone,
+  MapPin,
+  Building2,
+  Home,
+  FileText,
+  Loader2,
+  ChevronDown,
+  Check,
+  Info,
+  UserPlus,
+} from "lucide-react";
+import { toast } from "sonner";
+import { apiFetch } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
+
+const emptyFormData = (defaultBranchId = "") => ({
+  first_name: "",
+  last_name: "",
+  mobile: "",
+  gender: "",
+  registration_branch_id: defaultBranchId,
+  date_of_birth: "",
+  age: "",
+  address: "",
+  city: "",
+  referred_by: "",
+  notes: "",
+});
+
+export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [] }) {
+  const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
+  const [isFormBranchDropdownOpen, setIsFormBranchDropdownOpen] = useState(false);
+  const [formData, setFormData] = useState(emptyFormData());
+
+  const addressContainerRef = useRef(null);
+  const [mapsLoaded, setMapsLoaded] = useState(false);
+  const [addressPredictions, setAddressPredictions] = useState([]);
+  const [showAddressPredictions, setShowAddressPredictions] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setShowAddressPredictions(false);
+      return;
+    }
+    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    if (!apiKey) return;
+
+    if (window.google && window.google.maps && window.google.maps.places) {
+      setMapsLoaded(true);
+      return;
+    }
+
+    const scriptId = 'google-maps-script';
+    if (document.getElementById(scriptId)) return;
+
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => setMapsLoaded(true);
+    document.head.appendChild(script);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!mapsLoaded || !window.google || !window.google.maps || !window.google.maps.places) return;
+    if (!showAddressPredictions) return;
+
+    if (!formData.address || formData.address.length < 3) {
+      setAddressPredictions([]);
+      return;
+    }
+
+    const service = new window.google.maps.places.AutocompleteService();
+    service.getPlacePredictions(
+      { input: formData.address, types: ['geocode', 'establishment'] },
+      (predictions, status) => {
+        if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
+          setAddressPredictions(predictions);
+        } else {
+          setAddressPredictions([]);
+        }
+      }
+    );
+  }, [formData.address, mapsLoaded, showAddressPredictions]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (addressContainerRef.current && !addressContainerRef.current.contains(e.target)) {
+        setShowAddressPredictions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleAddressSelect = (prediction) => {
+    setShowAddressPredictions(false);
+    
+    if (!window.google || !window.google.maps || !window.google.maps.Geocoder) return;
+    
+    const geocoder = new window.google.maps.Geocoder();
+    geocoder.geocode({ placeId: prediction.place_id }, (results, status) => {
+      if (status === "OK" && results[0]) {
+        const place = results[0];
+        let city = '';
+        let fullAddress = prediction.description; 
+
+        place.address_components.forEach(component => {
+          const types = component.types;
+          if (types.includes('locality')) {
+            city = component.long_name;
+          }
+          if (types.includes('administrative_area_level_2') && !city) {
+            city = component.long_name;
+          }
+        });
+
+        setFormData(prev => ({
+          ...prev,
+          address: fullAddress,
+          city: city || prev.city,
+        }));
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      let defaultBranchId = branches.length > 0 ? branches[0].id : "";
+      if (typeof window !== 'undefined') {
+        const storedBranchId = localStorage.getItem('active_branch_id');
+        if (storedBranchId && branches.find(b => b.id === storedBranchId)) {
+          defaultBranchId = storedBranchId;
+        }
+      }
+      setFormData(emptyFormData(defaultBranchId));
+      setIsGenderDropdownOpen(false);
+      setIsFormBranchDropdownOpen(false);
+    }
+  }, [isOpen, branches]);
+
+  const handleDobChange = (dob) => {
+    let calculatedAge = "";
+
+    if (dob) {
+      const birthDate = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      calculatedAge = age >= 0 ? age.toString() : "0";
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      date_of_birth: dob,
+      age: calculatedAge,
+    }));
+  };
+
+  const handleAgeChange = (e) => {
+    const ageStr = e.target.value;
+    let newDob = formData.date_of_birth;
+
+    if (ageStr && !isNaN(ageStr)) {
+      const ageNum = parseInt(ageStr, 10);
+      if (ageNum >= 0) {
+        const today = new Date();
+        const dobYear = today.getFullYear() - ageNum;
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        newDob = `${dobYear}-${month}-${day}`;
+      }
+    } else if (ageStr === "") {
+        newDob = "";
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      age: ageStr,
+      date_of_birth: newDob,
+    }));
+  };
+
+  const resetForm = () => {
+    let defaultBranchId = branches.length > 0 ? branches[0].id : "";
+    if (typeof window !== 'undefined') {
+      const storedBranchId = localStorage.getItem('active_branch_id');
+      if (storedBranchId && branches.find(b => b.id === storedBranchId)) {
+        defaultBranchId = storedBranchId;
+      }
+    }
+    setFormData(emptyFormData(defaultBranchId));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const first_name = formData.first_name.trim();
+    const last_name = formData.last_name.trim();
+    const mobile = formData.mobile.replace(/\D/g, "");
+    const gender = formData.gender;
+    const registration_branch_id = formData.registration_branch_id;
+
+    if (!first_name || !last_name) {
+      toast.error("First name and Last name are required.");
+      return;
+    }
+
+    if (mobile.length !== 10) {
+      toast.error("Mobile number must be exactly 10 digits.");
+      return;
+    }
+
+    if (!gender) {
+      toast.error("Please select a gender.");
+      return;
+    }
+
+    if (!registration_branch_id) {
+      toast.error("Please select a registration branch.");
+      return;
+    }
+
+    setIsFormSubmitting(true);
+    try {
+      const payload = {
+        first_name,
+        last_name,
+        mobile,
+        gender,
+        registration_branch_id,
+        date_of_birth: formData.date_of_birth || (formData.age ? `${new Date().getFullYear() - parseInt(formData.age)}-01-01` : undefined),
+        age: formData.age ? parseInt(formData.age) : undefined,
+        address: formData.address.trim() || undefined,
+        city: formData.city.trim() || undefined,
+        referred_by: formData.referred_by.trim() || undefined,
+        notes: formData.notes.trim() || undefined,
+      };
+
+      const res = await apiFetch("/patients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await res.json();
+      if (res.ok) {
+        toast.success(result.message || "Patient registered successfully!");
+        resetForm();
+        onSuccess && onSuccess();
+        onClose();
+      } else {
+        if (res.status === 409) {
+          toast.error("A patient with this mobile number already exists.");
+        } else if (res.status === 400) {
+          toast.error(result.message || "Invalid branch selected.");
+        } else {
+          toast.error(result.message || "Failed to register patient.");
+        }
+      }
+    } catch (err) {
+      console.error("Error registering patient:", err);
+      toast.error("An error occurred during registration.");
+    } finally {
+      setIsFormSubmitting(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-slate-900/40"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      >
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
+          <h3 className="text-lg font-bold text-slate-900 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
+              <UserPlus size={20} />
+            </div>
+            Register New Patient
+          </h3>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-6 overflow-y-auto">
+          <form id="register-patient-form" onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    First Name <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <User size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="John"
+                      value={formData.first_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, first_name: e.target.value }))}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    Last Name <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <User size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Doe"
+                      value={formData.last_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, last_name: e.target.value }))}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    Mobile <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <Phone size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="9876543210"
+                      value={formData.mobile}
+                      onChange={(e) => setFormData(prev => ({ ...prev, mobile: e.target.value.replace(/\D/g, "").substring(0, 10) }))}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    Gender <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative z-10">
+                    <div
+                      onClick={() => setIsGenderDropdownOpen(!isGenderDropdownOpen)}
+                      className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
+                        ${isGenderDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
+                      `}
+                    >
+                      <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
+                        <Users size={16} />
+                      </div>
+                      <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900">
+                        {formData.gender === "MALE" ? "Male" : formData.gender === "FEMALE" ? "Female" : formData.gender === "OTHER" ? "Other" : "Select Gender"}
+                      </div>
+                      <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-200 ${isGenderDropdownOpen ? "rotate-180" : ""}`} />
+                    </div>
+
+                    <AnimatePresence>
+                      {isGenderDropdownOpen && (
+                        <>
+                          <div className="fixed inset-0 z-0" onClick={() => setIsGenderDropdownOpen(false)} />
+                          <motion.div
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            transition={{ duration: 0.15 }}
+                            className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden max-h-48 overflow-y-auto p-1 space-y-0.5"
+                          >
+                            {[
+                              { val: "MALE", label: "Male" },
+                              { val: "FEMALE", label: "Female" },
+                              { val: "OTHER", label: "Other" },
+                            ].map(({ val, label }) => {
+                              const isActive = formData.gender === val;
+                              return (
+                                <div
+                                  key={val}
+                                  onClick={() => {
+                                    setFormData(prev => ({ ...prev, gender: val }));
+                                    setIsGenderDropdownOpen(false);
+                                  }}
+                                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-sm font-medium
+                                    ${isActive ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
+                                  `}
+                                >
+                                  <span>{label}</span>
+                                  {isActive && <Check size={14} className="text-blue-500 shrink-0" />}
+                                </div>
+                              );
+                            })}
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Date of Birth</label>
+                  <WheelDatePicker
+                    date={formData.date_of_birth}
+                    setDate={(val) => handleDobChange(val)}
+                    maxDate={new Date().toISOString().split("T")[0]}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700 flex items-center gap-1">
+                    <span>Age (Years)</span>
+                    <span className="text-slate-400" title="Auto-calculates if DOB is filled. Can also be edited manually.">
+                      <Info size={12} />
+                    </span>
+                  </label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Calculated or custom"
+                      value={formData.age}
+                      onChange={handleAgeChange}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-700">
+                  Registration Branch <span className="text-red-500">*</span>
+                </label>
+                <div className="relative z-10">
+                  <div
+                    onClick={() => setIsFormBranchDropdownOpen(!isFormBranchDropdownOpen)}
+                    className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
+                      ${isFormBranchDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
+                    `}
+                  >
+                    <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <MapPin size={16} />
+                    </div>
+                    <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900 truncate">
+                      {(() => {
+                        const selectedBranch = branches.find(b => b.id === formData.registration_branch_id);
+                        return selectedBranch ? `${selectedBranch.name} (${selectedBranch.city})` : "Select Branch";
+                      })()}
+                    </div>
+                    <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-200 ${isFormBranchDropdownOpen ? "rotate-180" : ""}`} />
+                  </div>
+
+                  <AnimatePresence>
+                    {isFormBranchDropdownOpen && (
+                      <>
+                        <div className="fixed inset-0 z-0" onClick={() => setIsFormBranchDropdownOpen(false)} />
+                        <motion.div
+                          initial={{ opacity: 0, y: 5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 5 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden max-h-48 overflow-y-auto p-1 space-y-0.5"
+                        >
+                          {branches.map((b) => {
+                            const isActive = formData.registration_branch_id === b.id;
+                            return (
+                              <div
+                                key={b.id}
+                                onClick={() => {
+                                  setFormData(prev => ({ ...prev, registration_branch_id: b.id }));
+                                  setIsFormBranchDropdownOpen(false);
+                                }}
+                                className={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-sm font-medium
+                                  ${isActive ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
+                                `}
+                              >
+                                <span className="truncate mr-2">{b.name} ({b.city})</span>
+                                {isActive && <Check size={14} className="text-blue-500 shrink-0" />}
+                              </div>
+                            );
+                          })}
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 relative" ref={addressContainerRef}>
+                <label className="text-sm font-semibold text-slate-700">Address</label>
+                <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                  <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                    <Home size={16} />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="123 Satellite Road (Start typing to search)"
+                    value={formData.address}
+                    onChange={(e) => {
+                      setFormData(prev => ({ ...prev, address: e.target.value }));
+                      setShowAddressPredictions(true);
+                    }}
+                    onFocus={() => setShowAddressPredictions(true)}
+                    autoComplete="off"
+                    className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                  />
+                </div>
+                {showAddressPredictions && addressPredictions.length > 0 && (
+                  <div className="absolute z-50 mt-1 bg-white border border-slate-200/80 rounded-2xl shadow-xl w-full left-0 overflow-hidden top-full">
+                    <div className="py-1.5 max-h-[200px] overflow-y-auto style-scrollbar">
+                      {addressPredictions.map((prediction) => (
+                        <button
+                          type="button"
+                          key={prediction.place_id}
+                          onClick={() => handleAddressSelect(prediction)}
+                          className="flex items-center w-full px-4 py-3 text-[14px] font-medium text-left transition-all cursor-pointer text-[#0f172a] hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          {prediction.description}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Referred By</label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <User size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Dr. Rajesh Patel"
+                      value={formData.referred_by}
+                      onChange={(e) => setFormData(prev => ({ ...prev, referred_by: e.target.value }))}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">City</label>
+                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
+                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <Building2 size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Ahmedabad"
+                      value={formData.city}
+                      onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
+                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-700">Clinical Notes</label>
+                <textarea
+                  placeholder="e.g. Heart patient, allergic to penicillin..."
+                  value={formData.notes}
+                  onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                  rows={2}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all resize-none font-medium text-slate-700 placeholder:font-normal"
+                />
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50/50 shrink-0">
+          <Button
+            type="button"
+            onClick={onClose}
+            className="px-6 bg-white hover:bg-slate-100 text-slate-700 rounded-xl h-12 font-bold transition-colors cursor-pointer border border-slate-200"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="register-patient-form"
+            disabled={isFormSubmitting}
+            className="px-8 bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
+          >
+            {isFormSubmitting ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                <span>Registering...</span>
+              </>
+            ) : (
+              <>
+                <FileText size={18} />
+                <span>Register Patient</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
