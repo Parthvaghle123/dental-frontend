@@ -42,6 +42,9 @@ import {
 } from "lucide-react";
 import { INITIAL_TEMPLATE_DATA, TEMPLATES_LIST } from "@/lib/templateData";
 import { Button } from "@/components/ui/button";
+import ApexModernTemplate from "@/components/templates/ApexModernTemplate";
+import RoyalObsidianTemplate from "@/components/templates/RoyalObsidianTemplate";
+import NordicPureTemplate from "@/components/templates/NordicPureTemplate";
 
 const ICON_MAP = {
   Activity: Activity,
@@ -58,6 +61,30 @@ const ICON_MAP = {
   Star: Star
 };
 
+const TEMPLATE_SECTIONS = {
+  royal_obsidian: ["branding", "hero", "stats", "about", "services", "gallery", "doctors", "contact"],
+  apex_modern: ["branding", "hero", "services", "doctors", "gallery"],
+  nordic_pure: ["branding", "hero", "services", "doctors", "gallery"]
+};
+
+const TEMPLATE_NAMES = {
+  royal_obsidian: "Mint & Marble",
+  apex_modern: "Apex Modern",
+  nordic_pure: "Nordic Pure"
+};
+
+const ALL_TABS = [
+  { id: "branding", label: "Branding" },
+  { id: "hero", label: "Hero" },
+  { id: "stats", label: "Stats" },
+  { id: "about", label: "About" },
+  { id: "services", label: "Services" },
+  { id: "doctors", label: "Doctors" },
+  { id: "gallery", label: "Gallery" },
+  { id: "testimonials", label: "Testimonials" },
+  { id: "contact", label: "Contact" }
+];
+
 function CustomizerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -71,6 +98,10 @@ function CustomizerContent() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("home");
+  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+  const [newGalleryImage, setNewGalleryImage] = useState({ url: "", title: "" });
+  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
+  const [newDoctor, setNewDoctor] = useState({ name: "", degree: "", spec: "", image: "" });
 
   const isDesktopFrame = deviceMode === "desktop";
   const isTabletFrame = deviceMode === "tablet";
@@ -80,10 +111,49 @@ function CustomizerContent() {
   const initialConfig = INITIAL_TEMPLATE_DATA[templateId] || INITIAL_TEMPLATE_DATA.royal_obsidian;
   const [data, setData] = useState(initialConfig);
 
+  const getThemeClasses = (id) => {
+    switch (id) {
+      case "apex_modern": 
+        return { 
+          text: "text-blue-600",
+          buttonSecondary: "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 border-blue-500/30",
+          activeTabClass: "bg-blue-600 text-white border-blue-700 shadow-md",
+          inputFocus: "focus:border-blue-500",
+          cardBorder: "border-blue-200",
+          badgeClass: "bg-blue-500/10 border-blue-500/20"
+        };
+      case "nordic_pure": 
+        return { 
+          text: "text-emerald-600",
+          buttonSecondary: "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border-emerald-500/30",
+          activeTabClass: "bg-emerald-600 text-white border-emerald-700 shadow-md",
+          inputFocus: "focus:border-emerald-500",
+          cardBorder: "border-emerald-200",
+          badgeClass: "bg-emerald-500/10 border-emerald-500/20"
+        };
+      default: 
+        return { 
+          text: "text-teal-600",
+          buttonSecondary: "bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 border-teal-500/30",
+          activeTabClass: "bg-teal-600 text-white border-teal-700 shadow-md",
+          inputFocus: "focus:border-teal-500",
+          cardBorder: "border-teal-200",
+          badgeClass: "bg-teal-500/10 border-teal-500/20"
+        };
+    }
+  };
+  const theme = getThemeClasses(templateId);
+
+  const activeTabs = ALL_TABS.filter(tab => (TEMPLATE_SECTIONS[templateId] || TEMPLATE_SECTIONS.royal_obsidian).includes(tab.id));
+
   // Sync template if template query param changes
   useEffect(() => {
     if (INITIAL_TEMPLATE_DATA[templateId]) {
       setData(INITIAL_TEMPLATE_DATA[templateId]);
+    }
+    const currentSections = TEMPLATE_SECTIONS[templateId] || TEMPLATE_SECTIONS.royal_obsidian;
+    if (!currentSections.includes(activeTab)) {
+      setActiveTab("branding");
     }
   }, [templateId]);
 
@@ -133,8 +203,8 @@ function CustomizerContent() {
           <div className="h-4 w-px bg-slate-200 hidden sm:block"></div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-600 font-medium">Template:</span>
-            <span className="text-xs font-bold text-teal-600 bg-teal-500/10 px-2.5 py-1 rounded-md border border-teal-500/20">
-              Pearl White (Luxury Light)
+            <span className="text-xs font-bold text-slate-700 bg-slate-200 px-2.5 py-1 rounded-md border border-slate-300 shadow-sm">
+              {TEMPLATE_NAMES[templateId] || "Custom Template"}
             </span>
           </div>
         </div>
@@ -195,7 +265,7 @@ function CustomizerContent() {
           <Button
             onClick={copyConfiguration}
             size="sm"
-            className="bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 border border-teal-500/30 font-bold gap-1.5 px-4 shadow-sm"
+            className="bg-slate-200 hover:bg-slate-300 text-slate-900 border-slate-300 border font-bold gap-1.5 px-4 shadow-sm"
           >
             {copiedConfig ? <Check size={15} /> : <Copy size={15} />}
             <span>{copiedConfig ? "Config Copied!" : "Export Config"}</span>
@@ -212,21 +282,12 @@ function CustomizerContent() {
         >
           {/* Sidebar Navigation Tabs */}
           <div className="p-3 border-b border-slate-200 flex gap-1 overflow-x-auto scrollbar-none">
-            {[
-              { id: "branding", label: "Branding" },
-              { id: "hero", label: "Hero" },
-              { id: "stats", label: "Stats" },
-              { id: "about", label: "About" },
-              { id: "services", label: "Services" },
-              { id: "gallery", label: "Gallery" },
-              { id: "testimonials", label: "Testimonials" },
-              { id: "contact", label: "Contact" }
-            ].map((tab) => (
+            {activeTabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border ${activeTab === tab.id
-                    ? "bg-teal-600 text-white border-teal-700 shadow-md"
+                    ? theme.activeTabClass
                     : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800"
                   }`}
               >
@@ -240,7 +301,7 @@ function CustomizerContent() {
             {/* BRANDING TAB */}
             {activeTab === "branding" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Clinic Branding & Aesthetics
                 </h3>
 
@@ -248,9 +309,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Clinic Name (Line 1)</label>
                   <input
                     type="text"
-                    value={data.clinicName}
+                    value={data.clinicName || ""}
                     onChange={(e) => updateField("clinicName", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -258,37 +319,21 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Clinic Subtitle (Line 2)</label>
                   <input
                     type="text"
-                    value={data.clinicSub}
+                    value={data.clinicSub || ""}
                     onChange={(e) => updateField("clinicSub", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Primary Metallic Color</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={data.primaryColor}
-                      onChange={(e) => updateField("primaryColor", e.target.value)}
-                      className="w-10 h-10 rounded-lg cursor-pointer bg-slate-50 border border-slate-200 p-1"
-                    />
-                    <input
-                      type="text"
-                      value={data.primaryColor}
-                      onChange={(e) => updateField("primaryColor", e.target.value)}
-                      className="flex-1 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 font-mono"
-                    />
-                  </div>
-                </div>
+
 
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">Phone Number</label>
                   <input
                     type="text"
-                    value={data.phone}
+                    value={data.phone || ""}
                     onChange={(e) => updateField("phone", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -296,9 +341,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Email Address</label>
                   <input
                     type="text"
-                    value={data.email}
+                    value={data.email || ""}
                     onChange={(e) => updateField("email", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -306,9 +351,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Clinic Address</label>
                   <input
                     type="text"
-                    value={data.address}
+                    value={data.address || ""}
                     onChange={(e) => updateField("address", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -318,7 +363,7 @@ function CustomizerContent() {
                     type="text"
                     value={data.workingHours}
                     onChange={(e) => updateField("workingHours", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
               </div>
@@ -327,7 +372,7 @@ function CustomizerContent() {
             {/* HERO TAB */}
             {activeTab === "hero" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Hero Section Content
                 </h3>
 
@@ -335,9 +380,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Eyebrow Tag</label>
                   <input
                     type="text"
-                    value={data.heroEyebrow}
+                    value={data.heroEyebrow || ""}
                     onChange={(e) => updateField("heroEyebrow", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -345,9 +390,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Hero Main Title</label>
                   <textarea
                     rows={2}
-                    value={data.heroTitle}
+                    value={data.heroTitle || ""}
                     onChange={(e) => updateField("heroTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -355,20 +400,26 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Hero Description</label>
                   <textarea
                     rows={3}
-                    value={data.heroSubtitle}
+                    value={data.heroSubtitle || ""}
                     onChange={(e) => updateField("heroSubtitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Hero Image URL</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Hero Image</label>
                   <input
-                    type="text"
-                    value={data.heroBannerImage || ""}
-                    onChange={(e) => updateField("heroBannerImage", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
-                    placeholder="/template/Luxry_1.png"
+                    key="hero-image-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files[0];
+                      if (file) {
+                        const url = URL.createObjectURL(file);
+                        updateField("heroBannerImage", url);
+                      }
+                    }}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -376,9 +427,9 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Primary CTA Button</label>
                   <input
                     type="text"
-                    value={data.heroPrimaryCta}
+                    value={data.heroPrimaryCta || ""}
                     onChange={(e) => updateField("heroPrimaryCta", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -386,15 +437,15 @@ function CustomizerContent() {
                   <label className="block text-slate-600 font-semibold mb-1">Secondary CTA Button</label>
                   <input
                     type="text"
-                    value={data.heroSecondaryCta}
+                    value={data.heroSecondaryCta || ""}
                     onChange={(e) => updateField("heroSecondaryCta", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
                 {/* Hero Badges Editor */}
                 <div className="pt-2">
-                  <label className="block text-teal-600 font-bold mb-2">Hero Feature Badges</label>
+                  <label className={`block ${theme.text} font-bold mb-2`}>Hero Feature Badges</label>
                   <div className="space-y-3">
                     {data.heroBadges.map((badge, idx) => (
                       <div key={badge.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
@@ -402,7 +453,7 @@ function CustomizerContent() {
                           type="text"
                           value={badge.title}
                           onChange={(e) => updateNestedField("heroBadges", idx, "title", e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded p-1.5 text-teal-600 font-bold"
+                          className={`w-full bg-white border border-slate-200 rounded p-1.5 ${theme.text} font-bold`}
                         />
                         <input
                           type="text"
@@ -420,7 +471,7 @@ function CustomizerContent() {
             {/* STATS TAB */}
             {activeTab === "stats" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Stats Counter Bar
                 </h3>
                 {data.stats.map((stat, idx) => (
@@ -432,7 +483,7 @@ function CustomizerContent() {
                         placeholder="Number (e.g. 15+)"
                         value={stat.number}
                         onChange={(e) => updateNestedField("stats", idx, "number", e.target.value)}
-                        className="bg-white border border-slate-200 rounded p-2 text-teal-600 font-bold text-sm"
+                        className={`bg-white border border-slate-200 rounded p-2 ${theme.text} font-bold text-sm`}
                       />
                       <input
                         type="text"
@@ -450,7 +501,7 @@ function CustomizerContent() {
             {/* ABOUT TAB */}
             {activeTab === "about" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   About Section
                 </h3>
 
@@ -460,18 +511,24 @@ function CustomizerContent() {
                     type="text"
                     value={data.aboutTitle}
                     onChange={(e) => updateField("aboutTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">About Image URL</label>
+                  <label className="block text-slate-600 font-semibold mb-1">About Image</label>
                   <input
-                    type="text"
-                    value={data.aboutImage || ""}
-                    onChange={(e) => updateField("aboutImage", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
-                    placeholder="/template/Luxry_2.png"
+                    key="about-image-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files[0];
+                      if (file) {
+                        const url = URL.createObjectURL(file);
+                        updateField("aboutImage", url);
+                      }
+                    }}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -481,13 +538,13 @@ function CustomizerContent() {
                     rows={4}
                     value={data.aboutDescription}
                     onChange={(e) => updateField("aboutDescription", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
                 {/* About Features */}
                 <div className="pt-2">
-                  <label className="block text-teal-600 font-bold mb-2">Key Highlights</label>
+                  <label className={`block ${theme.text} font-bold mb-2`}>Key Highlights</label>
                   <div className="space-y-3">
                     {data.aboutFeatures.map((feat, idx) => (
                       <div key={feat.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
@@ -495,7 +552,7 @@ function CustomizerContent() {
                           type="text"
                           value={feat.title}
                           onChange={(e) => updateNestedField("aboutFeatures", idx, "title", e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded p-1.5 text-teal-600 font-bold"
+                          className={`w-full bg-white border border-slate-200 rounded p-1.5 ${theme.text} font-bold`}
                         />
                         <input
                           type="text"
@@ -513,7 +570,7 @@ function CustomizerContent() {
             {/* SERVICES TAB */}
             {activeTab === "services" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Services Offered
                 </h3>
 
@@ -523,15 +580,25 @@ function CustomizerContent() {
                     type="text"
                     value={data.servicesTitle}
                     onChange={(e) => updateField("servicesTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
-                <div className="space-y-3 pt-2">
+                <div className="grid grid-cols-2 gap-3 pt-2">
                   {data.services.map((srv, idx) => (
-                    <div key={srv.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <div key={srv.id} className={`p-3 bg-slate-50 border ${theme.cardBorder} rounded-lg flex flex-col gap-2 group`}>
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-teal-600">Service #{idx + 1}</span>
+                        <span className={`font-bold ${theme.text}`}>Service #{idx + 1}</span>
+                        <button
+                          onClick={() => setData(prev => ({
+                            ...prev,
+                            services: prev.services.filter((_, i) => i !== idx)
+                          }))}
+                          className="p-1 text-slate-400 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+                          title="Remove Service"
+                        >
+                          <X size={16} />
+                        </button>
                       </div>
                       <input
                         type="text"
@@ -548,13 +615,72 @@ function CustomizerContent() {
                     </div>
                   ))}
                 </div>
+
+                <button
+                  onClick={() => setData(prev => ({
+                    ...prev,
+                    services: [...prev.services, { id: Date.now(), title: "New Service", desc: "Service description", icon: "Star" }]
+                  }))}
+                  className={`w-full mt-3 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 font-bold flex items-center justify-center gap-2 hover:bg-slate-50 ${theme.text} transition-colors`}
+                >
+                  <Plus size={16} /> Add New Service
+                </button>
+              </div>
+            )}
+
+            {/* DOCTORS TAB */}
+            {activeTab === "doctors" && (
+              <div className="space-y-4">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
+                  Meet Our Doctors
+                </h3>
+
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Doctors Title</label>
+                  <input
+                    type="text"
+                    value={data.doctorsTitle}
+                    onChange={(e) => updateField("doctorsTitle", e.target.value)}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <label className="block text-slate-600 font-semibold mb-1 col-span-2">Doctors List</label>
+                  {(data.doctors || []).map((doc, idx) => (
+                    <div key={idx} className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group`}>
+                      <img src={doc.image} alt={doc.name} className="w-full h-32 object-cover object-top" />
+                      <div className="p-2 bg-white border-t border-slate-200">
+                        <p className="text-[10px] text-slate-900 font-bold truncate" title={doc.name}>{doc.name}</p>
+                        <p className="text-[9px] text-slate-500 truncate" title={doc.spec}>{doc.spec}</p>
+                      </div>
+                      <button
+                        onClick={() => setData(prev => ({
+                          ...prev,
+                          doctors: prev.doctors.filter((_, i) => i !== idx)
+                        }))}
+                        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+                        title="Remove Doctor"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => setIsDoctorModalOpen(true)}
+                  className={`w-full mt-3 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 font-bold flex items-center justify-center gap-2 hover:bg-slate-50 ${theme.text} transition-colors`}
+                >
+                  <Plus size={16} /> Add New Doctor
+                </button>
               </div>
             )}
 
             {/* GALLERY TAB */}
             {activeTab === "gallery" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Gallery Section
                 </h3>
 
@@ -564,38 +690,45 @@ function CustomizerContent() {
                     type="text"
                     value={data.galleryTitle}
                     onChange={(e) => updateField("galleryTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
-                <div className="space-y-3 pt-2">
-                  <label className="block text-slate-600 font-semibold mb-1">Gallery Images</label>
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <label className="block text-slate-600 font-semibold mb-1 col-span-2">Gallery Images</label>
                   {data.galleryImages.map((img, idx) => (
-                    <div key={img.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                      <input
-                        type="text"
-                        placeholder="Image URL"
-                        value={img.url}
-                        onChange={(e) => updateNestedField("galleryImages", idx, "url", e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded p-2 text-xs text-slate-700"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Image Title"
-                        value={img.title}
-                        onChange={(e) => updateNestedField("galleryImages", idx, "title", e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded p-2 text-xs text-slate-700"
-                      />
+                    <div key={img.id || idx} className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group`}>
+                      <img src={img.url} alt={img.title} className="w-full h-24 object-cover" />
+                      <div className="p-2 bg-white border-t border-slate-200">
+                        <p className="text-[10px] text-slate-700 font-bold truncate" title={img.title}>{img.title}</p>
+                      </div>
+                      <button
+                        onClick={() => setData(prev => ({
+                          ...prev,
+                          galleryImages: prev.galleryImages.filter((_, i) => i !== idx)
+                        }))}
+                        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+                        title="Remove Image"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
                   ))}
                 </div>
+
+                <button
+                  onClick={() => setIsGalleryModalOpen(true)}
+                  className={`w-full mt-3 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 font-bold flex items-center justify-center gap-2 hover:bg-slate-50 ${theme.text} transition-colors`}
+                >
+                  <Plus size={16} /> Add New Image
+                </button>
               </div>
             )}
 
             {/* REVIEWS TAB */}
             {activeTab === "testimonials" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Patient Reviews
                 </h3>
 
@@ -605,19 +738,19 @@ function CustomizerContent() {
                     type="text"
                     value={data.testimonialsTitle}
                     onChange={(e) => updateField("testimonialsTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
                 <div className="space-y-3">
                   {data.testimonials.map((t, idx) => (
-                    <div key={t.id} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <div key={t.id} className={`p-3 bg-slate-50 border ${theme.cardBorder} rounded-lg space-y-2`}>
                       <input
                         type="text"
                         placeholder="Patient Name"
                         value={t.name}
                         onChange={(e) => updateNestedField("testimonials", idx, "name", e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded p-2 text-teal-600 font-bold"
+                        className={`w-full bg-white border border-slate-200 rounded p-2 ${theme.text} font-bold`}
                       />
                       <textarea
                         rows={2}
@@ -635,7 +768,7 @@ function CustomizerContent() {
             {/* CONTACT TAB */}
             {activeTab === "contact" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-teal-600 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
                   Contact & Booking
                 </h3>
 
@@ -645,7 +778,7 @@ function CustomizerContent() {
                     type="text"
                     value={data.contactTitle}
                     onChange={(e) => updateField("contactTitle", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
 
@@ -655,429 +788,34 @@ function CustomizerContent() {
                     type="text"
                     value={data.contactSubmitText}
                     onChange={(e) => updateField("contactSubmitText", e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:border-teal-500 focus:outline-none"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
               </div>
             )}
+
+            {/* Global Save Button */}
+            <div className="pt-6 mt-6 border-t border-slate-200">
+              <Button 
+                onClick={() => alert("Changes saved successfully!")}
+                className={`w-full ${theme.activeTabClass} hover:opacity-90 font-bold py-6 gap-2 rounded-xl transition-all`}
+              >
+                <CheckCircle2 size={18} />
+                Save Changes
+              </Button>
+            </div>
           </div>
         </aside>
 
         {/* Live Website Canvas Area */}
         <main className="flex-1 bg-slate-50 overflow-y-auto p-2 sm:p-6 flex justify-center items-start scrollbar-thin">
-          <div
-            className={`transition-all duration-300 bg-slate-50 border border-teal-500/20 rounded-2xl overflow-hidden flex flex-col text-slate-900 min-h-[90vh] ${deviceMode === "mobile"
-                ? "w-[375px] my-4 mx-auto"
-                : deviceMode === "tablet"
-                  ? "w-[768px] my-4 mx-auto"
-                  : "w-full flex-1"
-              }`}
-            // Removed inline font style to inherit from globals.css
-          >
-            {/* LUXURY TEMPLATE HEADER BAR */}
-            <header className="relative z-40 bg-white/95 backdrop-blur-md border-b border-teal-500/20 px-3 sm:px-6 py-2.5 overflow-hidden">
-              <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 w-full">
-              {/* Logo */}
-              <div className="flex items-center gap-2 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-600 shrink-0">
-                  <Smile size={18} className="text-teal-600" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-extrabold tracking-wider text-teal-600 uppercase leading-none truncate">
-                    {data.clinicName}
-                  </div>
-                  {!isMobileFrame && (
-                    <div className="text-[9px] sm:text-[10px] tracking-widest text-slate-600 font-semibold uppercase mt-0.5 truncate">
-                      {data.clinicSub}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Desktop Nav Links (Only visible in Desktop Frame mode) */}
-              {isDesktopFrame && (
-                <nav className="hidden xl:flex items-center gap-5 text-xs font-bold tracking-widest text-slate-700">
-                  {data.navLinks.map((link) => (
-                    <button
-                      key={link.id}
-                      onClick={() => scrollToSection(link.id)}
-                      className={`hover:text-teal-400 transition-colors uppercase py-1 whitespace-nowrap ${activeNav === link.id ? "text-teal-600 border-b-2 border-teal-400" : ""
-                        }`}
-                    >
-                      {link.label}
-                    </button>
-                  ))}
-                </nav>
-              )}
-
-              {/* Action Button & Hamburger Toggle */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button
-                  onClick={() => setIsBookingOpen(true)}
-                  className="bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-[11px] sm:text-xs px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-lg shadow-md transition-all flex items-center gap-1 uppercase tracking-wider whitespace-nowrap"
-                  title="Book Appointment"
-                >
-                  <Calendar size={13} />
-                  <span className={isMobileFrame ? "hidden" : "inline"}>{data.ctaButtonText}</span>
-                  {isMobileFrame && <span className="inline text-[10px] font-extrabold">BOOK</span>}
-                </button>
-
-                {/* Mobile & Tablet Hamburger Toggle */}
-                {(!isDesktopFrame || true) && (
-                  <button
-                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                    className={`${isDesktopFrame ? "xl:hidden" : "block"} p-1.5 sm:p-2 rounded-lg bg-white border border-teal-500/30 text-teal-600 hover:bg-teal-500/10 transition-colors`}
-                    aria-label="Toggle Menu"
-                  >
-                    {isMobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-                  </button>
-                )}
-              </div>
-              </div>
-            </header>
-
-            {/* Mobile / Tablet Dropdown Navigation */}
-            {isMobileMenuOpen && (
-              <div className="bg-white border-b border-teal-500/20 p-3 sm:p-4 space-y-3 shadow-2xl z-30 animate-fadeIn">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {data.navLinks.map((link) => (
-                    <button
-                      key={link.id}
-                      onClick={() => {
-                        scrollToSection(link.id);
-                        setIsMobileMenuOpen(false);
-                      }}
-                      className={`p-2 sm:p-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-left transition-all ${activeNav === link.id
-                          ? "bg-teal-500/20 text-teal-600 border border-teal-500/40"
-                          : "bg-white/80 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                        }`}
-                    >
-                      {link.label}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  onClick={() => {
-                    setIsBookingOpen(true);
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="w-full bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs py-2.5 rounded-lg shadow-md flex items-center justify-center gap-2 uppercase tracking-wider"
-                >
-                  <Calendar size={14} />
-                  <span>{data.ctaButtonText}</span>
-                </button>
-              </div>
-            )}
-
-            {/* HERO SECTION */}
-            <section id="preview-sec-home" className="relative px-3 sm:px-8 pt-8 sm:pt-10 pb-12 sm:pb-14 border-b border-slate-200 overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-100">
-              <div className="absolute top-0 right-0 w-96 h-96 bg-teal-500/5 blur-3xl rounded-full pointer-events-none"></div>
-
-              <div className={`grid grid-cols-1 ${isDesktopFrame ? "xl:grid-cols-12" : "grid-cols-1"} gap-6 sm:gap-8 items-stretch max-w-7xl mx-auto`}>
-                {/* Left Hero Column */}
-                <div className={`${isDesktopFrame ? "xl:col-span-7" : "col-span-1"} space-y-5 flex flex-col justify-between`}>
-                  <div className="space-y-4">
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-600 text-[10px] sm:text-xs font-bold tracking-widest uppercase border border-teal-500/30">
-                      <Sparkles size={12} />
-                      {data.heroEyebrow}
-                    </div>
-
-                    <h1 className={`font-extrabold tracking-tight text-slate-900 leading-tight font-sans ${isMobileFrame ? "text-xl sm:text-2xl" : "text-2xl sm:text-4xl xl:text-5xl"
-                      }`}>
-                      {data.heroTitle}
-                    </h1>
-
-                    <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-xl">
-                      {data.heroSubtitle}
-                    </p>
-
-                    {/* Buttons */}
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <button
-                        onClick={() => setIsBookingOpen(true)}
-                        className="bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg shadow-md transition-all flex items-center gap-1.5 uppercase tracking-wider"
-                      >
-                        <Calendar size={14} />
-                        <span>{data.heroPrimaryCta}</span>
-                      </button>
-
-                      <button
-                        onClick={() => alert("Simulating Video Player Modal")}
-                        className="border border-teal-500/40 hover:bg-teal-500/10 text-teal-600 font-bold text-xs px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg transition-all flex items-center gap-1.5 uppercase tracking-wider"
-                      >
-                        <Play size={14} className="fill-teal-400 text-teal-600" />
-                        <span>{data.heroSecondaryCta}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Badges Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3">
-                    {data.heroBadges.map((b) => {
-                      const IconComp = ICON_MAP[b.icon] || Sparkles;
-                      return (
-                        <div key={b.id} className="p-2.5 sm:p-3 bg-white/60 border border-slate-200/80 rounded-xl flex items-start gap-2.5">
-                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-600 shrink-0">
-                            <IconComp size={15} />
-                          </div>
-                          <div>
-                            <div className="text-xs font-bold text-slate-900">{b.title}</div>
-                            <div className="text-[10px] text-slate-600 leading-tight mt-0.5">{b.desc}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Right Hero Column Image */}
-                <div className={`${isDesktopFrame ? "xl:col-span-5" : "col-span-1"} relative flex flex-col h-full min-h-[260px] sm:min-h-[420px]`}>
-                  <div className="relative rounded-2xl overflow-hidden border border-teal-500/30 shadow-2xl shadow-black/80 bg-white group flex-1 h-full min-h-[260px] sm:min-h-[420px]">
-                    <img
-                      src={data.heroBannerImage || "/template/Luxry_1.png"}
-                      alt="Luxury Clinic Front"
-                      className="w-full h-full min-h-[260px] sm:min-h-[420px] object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* STATS COUNTER BAR */}
-              <div className={`mt-8 sm:mt-12 max-w-7xl mx-auto bg-white/90 border border-teal-500/20 rounded-2xl ${isMobileFrame ? "p-3 grid grid-cols-2 gap-2" : isTabletFrame ? "p-4 grid grid-cols-2 gap-4" : "p-6 grid grid-cols-2 md:grid-cols-4 gap-6"
-                } text-center shadow-xl`}>
-                {data.stats.map((st) => (
-                  <div key={st.id} className="space-y-0.5 p-1 min-w-0">
-                    <div className={`${isMobileFrame ? "text-base font-extrabold" : "text-xl sm:text-3xl font-black"} text-teal-600 font-sans leading-none`}>
-                      {st.number}
-                    </div>
-                    <div className={`${isMobileFrame ? "text-[9px] tracking-tight" : "text-xs tracking-wider"} font-semibold text-slate-600 uppercase leading-tight truncate`}>
-                      {st.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* ABOUT US SECTION */}
-            <section id="preview-sec-about" className="px-4 sm:px-8 py-16 border-b border-slate-200 bg-white">
-              <div className={`grid grid-cols-1 ${isDesktopFrame ? "xl:grid-cols-12" : "grid-cols-1"} gap-10 items-center max-w-7xl mx-auto`}>
-                {/* Left Image */}
-                <div className={`${isDesktopFrame ? "xl:col-span-5" : "col-span-1"} relative`}>
-                  <div className="relative rounded-2xl overflow-hidden border border-teal-500/20 shadow-2xl">
-                    <img
-                      src={data.aboutImage || "/template/Luxry_2.png"}
-                      alt="About Clinic"
-                      className="w-full h-[320px] sm:h-[380px] object-cover"
-                    />
-                  </div>
-                </div>
-
-                {/* Right Text */}
-                <div className={`${isDesktopFrame ? "xl:col-span-7" : "col-span-1"} space-y-5`}>
-                  <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">
-                    — {data.aboutEyebrow}
-                  </div>
-                  <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">
-                    {data.aboutTitle}
-                  </h2>
-                  <p className="text-slate-700 text-xs sm:text-sm leading-relaxed">
-                    {data.aboutDescription}
-                  </p>
-
-                  {/* Highlights */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
-                    {data.aboutFeatures.map((f) => (
-                      <div key={f.id} className="p-3 bg-white/60 border border-slate-200 rounded-xl space-y-1">
-                        <div className="text-xs font-bold text-teal-600">{f.title}</div>
-                        <div className="text-[11px] text-slate-600">{f.desc}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* OUR SERVICES SECTION */}
-            <section id="preview-sec-services" className="px-4 sm:px-8 py-16 border-b border-slate-200 bg-slate-50">
-              <div className="max-w-7xl mx-auto space-y-10">
-                <div className="text-center space-y-2 max-w-2xl mx-auto">
-                  <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">
-                    — {data.servicesEyebrow}
-                  </div>
-                  <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">
-                    {data.servicesTitle}
-                  </h2>
-                </div>
-
-                {/* Services Grid */}
-                <div className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-1" : isTabletFrame ? "grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"} gap-6`}>
-                  {data.services.map((srv) => {
-                    const IconComponent = ICON_MAP[srv.icon] || Sparkles;
-                    return (
-                      <div
-                        key={srv.id}
-                        className="p-6 rounded-2xl bg-white/80 border border-teal-500/20 hover:border-teal-500/60 transition-all duration-300 group hover:-translate-y-1 shadow-lg space-y-4"
-                      >
-                        <div>
-                          <h3 className="text-lg font-bold text-slate-900 group-hover:text-teal-400 transition-colors">
-                            {srv.title}
-                          </h3>
-                          <p className="text-slate-600 text-xs mt-2 leading-relaxed">
-                            {srv.desc}
-                          </p>
-                        </div>
-                        <div className="pt-2 flex items-center gap-1 text-xs font-bold text-teal-600 group-hover:translate-x-1 transition-transform">
-                          <span>Learn More</span>
-                          <ChevronRight size={14} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-
-            {/* GALLERY SECTION */}
-            <section id="preview-sec-gallery" className="px-4 sm:px-8 py-16 border-b border-slate-200 bg-white">
-              <div className="max-w-7xl mx-auto space-y-8">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">— {data.galleryEyebrow}</div>
-                    <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">{data.galleryTitle}</h2>
-                  </div>
-                </div>
-
-                <div className="relative overflow-hidden w-full group py-4">
-                  <div className="flex w-max animate-marquee space-x-4">
-                    {[...data.galleryImages, ...data.galleryImages].map((img, idx) => (
-                      <div key={`${img.id}-${idx}`} className="group/item relative h-48 w-64 sm:w-72 rounded-xl overflow-hidden border border-slate-200 shadow-md shrink-0">
-                        <img src={img.url || null} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 p-3 flex items-end">
-                          <span className="text-xs font-bold text-teal-600">{img.title}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* TESTIMONIALS SECTION */}
-            <section id="preview-sec-testimonials" className="px-4 sm:px-8 py-16 border-b border-slate-200 bg-slate-50">
-              <div className="max-w-7xl mx-auto space-y-10">
-                <div className="text-center space-y-2 max-w-2xl mx-auto">
-                  <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">— {data.testimonialsEyebrow}</div>
-                  <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">{data.testimonialsTitle}</h2>
-                </div>
-
-                <div className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-1" : isTabletFrame ? "grid-cols-2" : "md:grid-cols-3"} gap-6`}>
-                  {data.testimonials.slice(0, 3).map((item) => (
-                    <div key={item.id} className="p-6 rounded-2xl bg-white/70 border border-slate-200 space-y-4 shadow-lg">
-                      <div className="flex items-center gap-1 text-yellow-500">
-                        {[...Array(item.rating)].map((_, i) => (
-                          <Star key={i} size={14} className="fill-yellow-400" />
-                        ))}
-                      </div>
-                      <p className="text-slate-700 text-xs italic leading-relaxed">
-                        "{item.text}"
-                      </p>
-                      <div className="flex items-center gap-3 pt-2 border-t border-slate-200">
-                        <div className="w-9 h-9 rounded-full bg-teal-500/20 text-teal-600 font-bold flex items-center justify-center text-xs border border-teal-500/30">
-                          {item.name.substring(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-900">{item.name}</div>
-                          <div className="text-[10px] text-slate-600">{item.role}</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* CONTACT US SECTION */}
-            <section id="preview-sec-contact" className="px-4 sm:px-8 py-16 bg-white">
-              <div className="max-w-7xl mx-auto space-y-10">
-                <div className="space-y-2">
-                  <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">— {data.contactEyebrow}</div>
-                  <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">{data.contactTitle}</h2>
-                </div>
-
-                <div className={`grid grid-cols-1 ${isDesktopFrame ? "xl:grid-cols-12" : "grid-cols-1"} gap-8 items-start`}>
-                  {/* Info Cards */}
-                  <div className={`${isDesktopFrame ? "xl:col-span-4" : "col-span-1"} space-y-4 text-xs`}>
-                    <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
-                      <div className="flex items-center gap-2 text-teal-600 font-bold">
-                        <Phone size={16} /> Phone & Email
-                      </div>
-                      <div className="text-slate-700 font-mono">{data.phone}</div>
-                      <div className="text-slate-600">{data.email}</div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
-                      <div className="flex items-center gap-2 text-teal-600 font-bold">
-                        <MapPin size={16} /> Address
-                      </div>
-                      <div className="text-slate-700 leading-relaxed">{data.address}</div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
-                      <div className="flex items-center gap-2 text-teal-600 font-bold">
-                        <Clock size={16} /> Working Hours
-                      </div>
-                      <div className="text-slate-700 leading-relaxed">{data.workingHours}</div>
-                    </div>
-                  </div>
-
-                  {/* Form */}
-                  <div className={`${isDesktopFrame ? "xl:col-span-8" : "col-span-1"} p-6 rounded-2xl bg-white border border-teal-500/20 shadow-xl space-y-4`}>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <input
-                        type="text"
-                        placeholder="Your Name"
-                        className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Phone Number"
-                        className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
-                      />
-                    </div>
-                    <input
-                      type="email"
-                      placeholder="Email Address"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
-                    />
-                    <textarea
-                      rows={3}
-                      placeholder="Message or requested consultation..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
-                    />
-                    <button
-                      onClick={() => alert("Message sent! (Frontend Preview Mode)")}
-                      className="w-full bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs py-3 rounded-lg shadow-md flex items-center justify-center gap-2 uppercase tracking-wider transition-all"
-                    >
-                      <Send size={14} />
-                      <span>{data.contactSubmitText}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* FOOTER */}
-            <footer className="px-4 sm:px-8 py-8 border-t border-slate-200 bg-slate-50 text-center text-xs text-slate-500">
-              <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-teal-600 font-bold">
-                  <Smile size={16} />
-                  <span>{data.clinicName} {data.clinicSub}</span>
-                </div>
-                <div>© 2026 {data.clinicName}. All rights reserved. Powered by DentCare360 Website Engine.</div>
-              </div>
-            </footer>
-          </div>
+          {templateId === "apex_modern" ? (
+            <ApexModernTemplate data={data} deviceMode={deviceMode} activeTab={activeTab} />
+          ) : templateId === "nordic_pure" ? (
+            <NordicPureTemplate data={data} deviceMode={deviceMode} activeTab={activeTab} />
+          ) : (
+            <RoyalObsidianTemplate data={data} deviceMode={deviceMode} activeTab={activeTab} />
+          )}
         </main>
       </div>
 
@@ -1093,7 +831,7 @@ function CustomizerContent() {
             </button>
 
             <div className="space-y-1">
-              <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">Book Appointment</div>
+              <div className={`text-xs font-bold ${theme.text} uppercase tracking-widest`}>Book Appointment</div>
               <h3 className="text-xl font-bold text-slate-900 font-sans">Schedule Your Visit</h3>
             </div>
 
@@ -1103,7 +841,7 @@ function CustomizerContent() {
                 <input
                   type="text"
                   placeholder="e.g. John Doe"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:border-teal-500"
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
 
@@ -1112,7 +850,7 @@ function CustomizerContent() {
                 <input
                   type="text"
                   placeholder="+91 98765 43210"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:border-teal-500"
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
 
@@ -1121,14 +859,14 @@ function CustomizerContent() {
                   <label className="block text-slate-600 mb-1 font-semibold">Preferred Date</label>
                   <input
                     type="date"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:border-teal-500"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                   />
                 </div>
                 <div>
                   <label className="block text-slate-600 mb-1 font-semibold">Preferred Time</label>
                   <input
                     type="time"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:border-teal-500"
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                   />
                 </div>
               </div>
@@ -1139,11 +877,179 @@ function CustomizerContent() {
                 alert("Appointment Booked Successfully! (Frontend Simulation)");
                 setIsBookingOpen(false);
               }}
-              className="w-full bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 border border-teal-500/30 font-bold text-xs py-3 rounded-lg shadow-sm flex items-center justify-center gap-2 uppercase tracking-wider transition-all"
+              className={`w-full bg-teal-500/10 hover:bg-teal-500/20 ${theme.text} border border-teal-500/30 font-bold text-xs py-3 rounded-lg shadow-sm flex items-center justify-center gap-2 uppercase tracking-wider transition-all`}
             >
               <CheckCircle2 size={16} />
               <span>Confirm Appointment</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Gallery Add Image Modal */}
+      {isGalleryModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col animate-slideUp">
+            <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <h2 className={`text-xl font-bold ${theme.text}`}>Add New Image</h2>
+              <button
+                onClick={() => setIsGalleryModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-500 hover:text-slate-900"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-4 sm:p-6 space-y-4">
+              <div>
+                <label className="block text-slate-600 mb-1 font-semibold">Upload Image</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const url = URL.createObjectURL(file);
+                      setNewGalleryImage(prev => ({...prev, url}));
+                    }
+                  }}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                />
+              </div>
+              
+              <div>
+                <label className="block text-slate-600 mb-1 font-semibold">Image Name / Title</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Modern Operatory"
+                  value={newGalleryImage.title}
+                  onChange={(e) => setNewGalleryImage(prev => ({...prev, title: e.target.value}))}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                />
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 flex gap-3 justify-end bg-slate-50">
+              <button
+                onClick={() => setIsGalleryModalOpen(false)}
+                className="px-4 py-2 font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setData(prev => ({
+                    ...prev,
+                    galleryImages: [...prev.galleryImages, {
+                      id: Date.now(),
+                      url: newGalleryImage.url || "/templates/mod_gallery1.png",
+                      title: newGalleryImage.title || "New Image"
+                    }]
+                  }));
+                  setNewGalleryImage({ url: "", title: "" });
+                  setIsGalleryModalOpen(false);
+                }}
+                className={`px-6 py-2 ${theme.activeTabClass} hover:opacity-90 font-bold rounded-lg transition-all`}
+              >
+                Add Image
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Doctor Add Modal */}
+      {isDoctorModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col animate-slideUp">
+            <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <h2 className={`text-xl font-bold ${theme.text}`}>Add New Doctor</h2>
+              <button
+                onClick={() => setIsDoctorModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-500 hover:text-slate-900"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-4 sm:p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              <div>
+                <label className="block text-slate-600 mb-1 font-semibold">Doctor Image</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const image = URL.createObjectURL(file);
+                      setNewDoctor(prev => ({...prev, image}));
+                    }
+                  }}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                />
+              </div>
+              
+              <div>
+                <label className="block text-slate-600 mb-1 font-semibold">Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Dr. Sarah Johnson"
+                  value={newDoctor.name}
+                  onChange={(e) => setNewDoctor(prev => ({...prev, name: e.target.value}))}
+                  className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-600 mb-1 font-semibold">Degree</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. MDS"
+                    value={newDoctor.degree}
+                    onChange={(e) => setNewDoctor(prev => ({...prev, degree: e.target.value}))}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-600 mb-1 font-semibold">Specialty</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Orthodontist"
+                    value={newDoctor.spec}
+                    onChange={(e) => setNewDoctor(prev => ({...prev, spec: e.target.value}))}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 flex gap-3 justify-end bg-slate-50">
+              <button
+                onClick={() => setIsDoctorModalOpen(false)}
+                className="px-4 py-2 font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setData(prev => ({
+                    ...prev,
+                    doctors: [...(prev.doctors || []), {
+                      name: newDoctor.name || "New Doctor",
+                      degree: newDoctor.degree || "BDS",
+                      spec: newDoctor.spec || "Dentist",
+                      image: newDoctor.image || "/templates/mod_doc1.png"
+                    }]
+                  }));
+                  setNewDoctor({ name: "", degree: "", spec: "", image: "" });
+                  setIsDoctorModalOpen(false);
+                }}
+                className={`px-6 py-2 ${theme.activeTabClass} hover:opacity-90 font-bold rounded-lg transition-all`}
+              >
+                Add Doctor
+              </button>
+            </div>
           </div>
         </div>
       )}
