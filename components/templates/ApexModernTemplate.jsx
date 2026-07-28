@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect } from 'react';
 import { 
   Smile, Calendar, Menu, X, Play, Sparkles, MapPin, Phone, 
@@ -61,7 +62,11 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 w-full">
             {/* Logo */}
             <div className="flex items-center gap-3 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
-              <Smile size={32} className="text-blue-700 shrink-0 stroke-[1.5]" />
+              {data.logoUrl ? (
+                <img src={data.logoUrl} alt="Logo" className="h-10 sm:h-12 w-auto object-contain shrink-0" />
+              ) : (
+                <Smile size={32} className="text-blue-700 shrink-0 stroke-[1.5]" />
+              )}
               <div className="min-w-0">
                 <div className="text-sm sm:text-lg font-black tracking-tight text-blue-900 uppercase leading-none truncate">
                   {data.clinicName}

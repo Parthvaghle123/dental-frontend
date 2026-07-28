@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect } from 'react';
 import { 
   Smile, Calendar, Menu, X, Play, Sparkles, MapPin, Phone, 
@@ -53,9 +54,13 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
               <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 w-full">
               {/* Logo */}
               <div className="flex items-center gap-2 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-600 shrink-0">
-                  <Smile size={18} className="text-teal-600" />
-                </div>
+                {data.logoUrl ? (
+                  <img src={data.logoUrl} alt="Logo" className="h-10 sm:h-12 w-auto object-contain shrink-0" />
+                ) : (
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-600 shrink-0">
+                    <Smile size={18} className="text-teal-600" />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="text-xs sm:text-sm font-extrabold tracking-wider text-teal-600 uppercase leading-none truncate">
                     {data.clinicName}
@@ -431,11 +436,7 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
 
             {/* FOOTER */}
             <footer className="px-4 sm:px-8 py-8 border-t border-slate-200 bg-slate-50 text-center text-xs text-slate-500">
-              <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-teal-600 font-bold">
-                  <Smile size={16} />
-                  <span>{data.clinicName} {data.clinicSub}</span>
-                </div>
+              <div className="max-w-7xl mx-auto flex flex-col items-center justify-center">
                 <div>© 2026 {data.clinicName}. All rights reserved. Powered by DentCare360 Website Engine.</div>
               </div>
             </footer>

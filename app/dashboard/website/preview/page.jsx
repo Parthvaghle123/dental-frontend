@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Smartphone,
@@ -41,10 +42,87 @@ import {
   Menu
 } from "lucide-react";
 import { INITIAL_TEMPLATE_DATA, TEMPLATES_LIST } from "@/lib/templateData";
+import { uploadFile } from "@/lib/upload";
+import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import ApexModernTemplate from "@/components/templates/ApexModernTemplate";
 import RoyalObsidianTemplate from "@/components/templates/RoyalObsidianTemplate";
 import NordicPureTemplate from "@/components/templates/NordicPureTemplate";
+
+const mapToApiPayload = (data, templateId) => {
+  return {
+    template_id: templateId,
+    branding: {
+      clinicName: data.clinicName,
+      clinicSub: data.clinicSub,
+      logoUrl: data.logoUrl,
+      primaryColor: data.primaryColor,
+      secondaryColor: data.secondaryColor,
+      cardBg: data.cardBg,
+      fontFamily: data.fontFamily,
+      phone: data.phone,
+      email: data.email,
+      address: data.address,
+      workingHours: data.workingHours,
+      navLinks: data.navLinks,
+      ctaButtonText: data.ctaButtonText,
+    },
+    hero_section: {
+      heroEyebrow: data.heroEyebrow,
+      heroTitle: data.heroTitle,
+      heroSubtitle: data.heroSubtitle,
+      heroPrimaryCta: data.heroPrimaryCta,
+      heroSecondaryCta: data.heroSecondaryCta,
+      heroBannerImage: data.heroBannerImage,
+      heroBadges: data.heroBadges,
+    },
+    stats_section: {
+      stats: data.stats,
+    },
+    about_section: {
+      aboutEyebrow: data.aboutEyebrow,
+      aboutTitle: data.aboutTitle,
+      aboutDescription: data.aboutDescription,
+      aboutImage: data.aboutImage,
+      aboutBadgeText: data.aboutBadgeText,
+      aboutFeatures: data.aboutFeatures,
+    },
+    services_section: {
+      servicesEyebrow: data.servicesEyebrow,
+      servicesTitle: data.servicesTitle,
+      services: data.services,
+    },
+    gallery_section: {
+      galleryEyebrow: data.galleryEyebrow,
+      galleryTitle: data.galleryTitle,
+      galleryImages: data.galleryImages,
+    },
+    doctors_section: {
+      doctorsTitle: data.doctorsTitle,
+      doctors: data.doctors,
+    },
+    contact_section: {
+      contactEyebrow: data.contactEyebrow,
+      contactTitle: data.contactTitle,
+      contactSubmitText: data.contactSubmitText,
+    }
+  };
+};
+
+const mapFromApiPayload = (apiData) => {
+  if (!apiData) return {};
+  return {
+    ...apiData.branding,
+    ...apiData.hero_section,
+    ...apiData.stats_section,
+    ...apiData.about_section,
+    ...apiData.services_section,
+    ...apiData.gallery_section,
+    ...apiData.doctors_section,
+    ...apiData.contact_section,
+  };
+};
+
 
 const ICON_MAP = {
   Activity: Activity,
@@ -110,6 +188,10 @@ function CustomizerContent() {
   // Template State
   const initialConfig = INITIAL_TEMPLATE_DATA[templateId] || INITIAL_TEMPLATE_DATA.royal_obsidian;
   const [data, setData] = useState(initialConfig);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishedUrl, setPublishedUrl] = useState("");
 
   const getThemeClasses = (id) => {
     switch (id) {
@@ -146,16 +228,86 @@ function CustomizerContent() {
 
   const activeTabs = ALL_TABS.filter(tab => (TEMPLATE_SECTIONS[templateId] || TEMPLATE_SECTIONS.royal_obsidian).includes(tab.id));
 
-  // Sync template if template query param changes
+  // Sync template if template query param changes & load config
   useEffect(() => {
-    if (INITIAL_TEMPLATE_DATA[templateId]) {
-      setData(INITIAL_TEMPLATE_DATA[templateId]);
-    }
+    const loadConfig = async () => {
+      try {
+        setIsLoading(true);
+        const res = await apiFetch("/admin/website", { method: "GET" });
+        const result = await res.json();
+        
+        if (res.ok && result.success && result.data && Object.keys(result.data).length > 0) {
+          const mappedData = mapFromApiPayload(result.data);
+          setData({ ...initialConfig, ...mappedData });
+        } else {
+          setData(initialConfig);
+        }
+      } catch (err) {
+        console.error("Failed to load website config", err);
+        setData(initialConfig);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadConfig();
+
     const currentSections = TEMPLATE_SECTIONS[templateId] || TEMPLATE_SECTIONS.royal_obsidian;
     if (!currentSections.includes(activeTab)) {
       setActiveTab("branding");
     }
   }, [templateId]);
+
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      const payload = mapToApiPayload(data, templateId);
+      const res = await apiFetch("/admin/website", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        toast.success("Changes saved successfully!");
+      } else {
+        throw new Error(result.message || "Failed to save");
+      }
+    } catch (err) {
+      toast.error("Error saving: " + err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    try {
+      setIsPublishing(true);
+      const res = await apiFetch("/admin/website/publish", { method: "POST" });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        // Generate a URL-friendly slug from the clinic name
+        const slug = (data.clinicName || "clinic").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+        const hostname = window.location.hostname;
+        
+        let liveUrl = "";
+        if (hostname === "localhost" || hostname === "127.0.0.1") {
+          liveUrl = `http://${hostname}:3000/website/preview/${slug}`;
+        } else {
+          liveUrl = `https://${slug}.dentcare360.in`;
+        }
+        
+        setPublishedUrl(liveUrl);
+        toast.success("Website published successfully!");
+      } else {
+        throw new Error(result.message || "Failed to publish");
+      }
+    } catch (err) {
+      toast.error("Error publishing: " + err.message);
+    } finally {
+      setIsPublishing(false);
+    }
+  };
 
   // Handler for nested field changes
   const updateField = (field, value) => {
@@ -324,9 +476,27 @@ function CustomizerContent() {
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
-
-
-
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Clinic Logo</label>
+                  <input
+                    key="logo-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files[0];
+                      if (file) {
+                        try {
+                          const data = await uploadFile(file);
+                          updateField("logoUrl", data.url);
+                          toast.success("Logo uploaded successfully");
+                        } catch (err) {
+                          toast.error(err.message || "Failed to upload logo.");
+                        }
+                      }
+                    }}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                  />
+                </div>
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">Phone Number</label>
                   <input
@@ -412,11 +582,15 @@ function CustomizerContent() {
                     key="hero-image-upload"
                     type="file"
                     accept="image/*"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files[0];
                       if (file) {
-                        const url = URL.createObjectURL(file);
-                        updateField("heroBannerImage", url);
+                        try {
+                          const data = await uploadFile(file);
+                          updateField("heroBannerImage", data.url);
+                        } catch (err) {
+                          alert(err.message || "Failed to upload image.");
+                        }
                       }
                     }}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
@@ -521,11 +695,15 @@ function CustomizerContent() {
                     key="about-image-upload"
                     type="file"
                     accept="image/*"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files[0];
                       if (file) {
-                        const url = URL.createObjectURL(file);
-                        updateField("aboutImage", url);
+                        try {
+                          const data = await uploadFile(file);
+                          updateField("aboutImage", data.url);
+                        } catch (err) {
+                          alert(err.message || "Failed to upload image.");
+                        }
                       }
                     }}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
@@ -794,15 +972,57 @@ function CustomizerContent() {
               </div>
             )}
 
-            {/* Global Save Button */}
-            <div className="pt-6 mt-6 border-t border-slate-200">
+            {/* Action Buttons */}
+            <div className="pt-6 mt-6 border-t border-slate-200 flex flex-col gap-3">
               <Button 
-                onClick={() => alert("Changes saved successfully!")}
+                onClick={handleSave}
+                disabled={isSaving}
+                className={`w-full bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 font-bold py-6 gap-2 rounded-xl transition-all`}
+              >
+                {isSaving ? <RefreshCw className="animate-spin" size={18} /> : <CheckCircle2 size={18} />}
+                {isSaving ? "Saving..." : "Save Draft"}
+              </Button>
+              <Button 
+                onClick={handlePublish}
+                disabled={isPublishing}
                 className={`w-full ${theme.activeTabClass} hover:opacity-90 font-bold py-6 gap-2 rounded-xl transition-all`}
               >
-                <CheckCircle2 size={18} />
-                Save Changes
+                {isPublishing ? <RefreshCw className="animate-spin" size={18} /> : <Globe size={18} />}
+                {isPublishing ? "Publishing..." : "Publish Website"}
               </Button>
+              
+              {publishedUrl && (
+                <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+                  <p className="text-emerald-800 text-sm font-semibold mb-2">Live Website URL</p>
+                  <div className="flex items-center gap-2">
+                    <input 
+                      type="text" 
+                      readOnly 
+                      value={publishedUrl} 
+                      className="flex-1 bg-white border border-emerald-100 rounded-lg p-2 text-sm text-slate-700 outline-none"
+                    />
+                    <Button 
+                      size="icon"
+                      variant="outline"
+                      className="bg-white border-emerald-200 hover:bg-emerald-50 text-emerald-600"
+                      onClick={() => {
+                        navigator.clipboard.writeText(publishedUrl);
+                        toast.success("URL copied to clipboard!");
+                      }}
+                    >
+                      <Copy size={16} />
+                    </Button>
+                  </div>
+                  <a 
+                    href={publishedUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="mt-3 block text-center w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
+                  >
+                    Visit Website
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </aside>
@@ -906,11 +1126,15 @@ function CustomizerContent() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      const url = URL.createObjectURL(file);
-                      setNewGalleryImage(prev => ({...prev, url}));
+                      try {
+                        const data = await uploadFile(file);
+                        setNewGalleryImage(prev => ({...prev, url: data.url}));
+                      } catch (err) {
+                        alert(err.message || "Failed to upload image.");
+                      }
                     }
                   }}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
@@ -978,11 +1202,15 @@ function CustomizerContent() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      const image = URL.createObjectURL(file);
-                      setNewDoctor(prev => ({...prev, image}));
+                      try {
+                        const data = await uploadFile(file);
+                        setNewDoctor(prev => ({...prev, image: data.url}));
+                      } catch (err) {
+                        alert(err.message || "Failed to upload image.");
+                      }
                     }
                   }}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
