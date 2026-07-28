@@ -58,12 +58,12 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
           }`}
       >
         {/* HEADER BAR */}
-        <header className="relative z-40 bg-white border-b border-slate-100 px-4 sm:px-8 py-4 overflow-hidden">
+        <header className="relative z-40 bg-white border-b border-slate-100 px-4 sm:px-8 py-2 overflow-hidden">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 w-full">
             {/* Logo */}
             <div className="flex items-center gap-3 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
               {data.logoUrl ? (
-                <img src={data.logoUrl} alt="Logo" className="h-10 sm:h-12 w-auto object-contain shrink-0" />
+                <img src={data.logoUrl} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
               ) : (
                 <Smile size={32} className="text-blue-700 shrink-0 stroke-[1.5]" />
               )}

@@ -233,7 +233,7 @@ function CustomizerContent() {
     const loadConfig = async () => {
       try {
         setIsLoading(true);
-        const res = await apiFetch("/admin/website", { method: "GET" });
+        const res = await apiFetch("/admin/website", { method: "GET", skipCache: true });
         const result = await res.json();
         
         if (res.ok && result.success && result.data && Object.keys(result.data).length > 0) {
@@ -974,22 +974,22 @@ function CustomizerContent() {
 
             {/* Action Buttons */}
             <div className="pt-6 mt-6 border-t border-slate-200 flex flex-col gap-3">
-              <Button 
+              <button 
                 onClick={handleSave}
                 disabled={isSaving}
-                className={`w-full bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 font-bold py-6 gap-2 rounded-xl transition-all`}
+                className={`w-full flex items-center justify-center bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 font-bold py-3 gap-2 rounded-xl transition-all`}
               >
                 {isSaving ? <RefreshCw className="animate-spin" size={18} /> : <CheckCircle2 size={18} />}
                 {isSaving ? "Saving..." : "Save Draft"}
-              </Button>
-              <Button 
+              </button>
+              <button 
                 onClick={handlePublish}
                 disabled={isPublishing}
-                className={`w-full ${theme.activeTabClass} hover:opacity-90 font-bold py-6 gap-2 rounded-xl transition-all`}
+                className={`w-full flex items-center justify-center ${theme.activeTabClass} hover:opacity-90 font-bold py-3 gap-2 rounded-xl transition-all`}
               >
                 {isPublishing ? <RefreshCw className="animate-spin" size={18} /> : <Globe size={18} />}
                 {isPublishing ? "Publishing..." : "Publish Website"}
-              </Button>
+              </button>
               
               {publishedUrl && (
                 <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">

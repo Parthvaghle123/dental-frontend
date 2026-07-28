@@ -50,12 +50,12 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
             // Removed inline font style to inherit from globals.css
           >
             {/* LUXURY TEMPLATE HEADER BAR */}
-            <header className="relative z-40 bg-white/95 backdrop-blur-md border-b border-teal-500/20 px-3 sm:px-6 py-2.5 overflow-hidden">
+            <header className="relative z-40 bg-white/95 backdrop-blur-md border-b border-teal-500/20 px-3 sm:px-6 py-1.5 overflow-hidden">
               <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 w-full">
               {/* Logo */}
               <div className="flex items-center gap-2 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
                 {data.logoUrl ? (
-                  <img src={data.logoUrl} alt="Logo" className="h-10 sm:h-12 w-auto object-contain shrink-0" />
+                  <img src={data.logoUrl} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
                 ) : (
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-600 shrink-0">
                     <Smile size={18} className="text-teal-600" />
