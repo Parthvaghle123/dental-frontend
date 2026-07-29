@@ -5,14 +5,19 @@ import NordicPureTemplate from "@/components/templates/NordicPureTemplate";
 import { INITIAL_TEMPLATE_DATA } from "@/lib/templateData";
 import { cookies } from "next/headers";
 
-export default async function PublicWebsiteRenderer({ subdomain }) {
+export default async function PublicWebsiteRenderer({ subdomain, preview = false }) {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   
   let data = null;
   
   try {
-    const res = await fetch(`${API_URL}/website/public?subdomain=${subdomain}`, {
-      next: { revalidate: 60 }
+    const fetchUrl = preview 
+      ? `${API_URL}/website/public?subdomain=${subdomain}&preview=true`
+      : `${API_URL}/website/public?subdomain=${subdomain}`;
+
+    const res = await fetch(fetchUrl, {
+      cache: preview ? "no-store" : "default",
+      next: preview ? { revalidate: 0 } : { revalidate: 60 }
     });
     
     if (!res.ok) {
@@ -57,7 +62,7 @@ export default async function PublicWebsiteRenderer({ subdomain }) {
       const result = await res.json();
       
       // Map API data back to frontend flat data model using our existing logic.
-      const apiData = result.data || result.config || result; 
+      const apiData = result.data?.config || result.config || result.data || result; 
       data = {
         ...INITIAL_TEMPLATE_DATA[apiData.template_id || 'royal_obsidian'],
         ...apiData.branding,
@@ -68,6 +73,7 @@ export default async function PublicWebsiteRenderer({ subdomain }) {
         ...apiData.gallery_section,
         ...apiData.doctors_section,
         ...apiData.contact_section,
+        template_id: apiData.template_id || 'royal_obsidian'
       };
     }
     

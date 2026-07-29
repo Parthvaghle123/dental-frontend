@@ -193,6 +193,15 @@ function CustomizerContent() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState("");
 
+  const [slug, setSlug] = useState("");
+  const [initialSlug, setInitialSlug] = useState("");
+  const [slugAvailable, setSlugAvailable] = useState(null);
+  const [isValidatingSlug, setIsValidatingSlug] = useState(false);
+
+  const [logoFile, setLogoFile] = useState(null);
+  const [heroImageFile, setHeroImageFile] = useState(null);
+  const [aboutImageFile, setAboutImageFile] = useState(null);
+
   const getThemeClasses = (id) => {
     switch (id) {
       case "apex_modern": 
@@ -239,8 +248,12 @@ function CustomizerContent() {
         if (res.ok && result.success && result.data && Object.keys(result.data).length > 0) {
           const mappedData = mapFromApiPayload(result.data);
           setData({ ...initialConfig, ...mappedData });
+          setSlug(result.data.slug || "");
+          setInitialSlug(result.data.slug || "");
         } else {
           setData(initialConfig);
+          setSlug("");
+          setInitialSlug("");
         }
       } catch (err) {
         console.error("Failed to load website config", err);
@@ -258,18 +271,101 @@ function CustomizerContent() {
     }
   }, [templateId]);
 
+  // Debounced Slug Validation
+  useEffect(() => {
+    if (!slug) {
+      setSlugAvailable(null);
+      return;
+    }
+    
+    if (slug === initialSlug) {
+      setSlugAvailable(true);
+      return;
+    }
+
+    setIsValidatingSlug(true);
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        const res = await apiFetch(`/admin/website/check-slug?slug=${slug}`, { skipCache: true });
+        if (res.ok) {
+          const result = await res.json();
+          setSlugAvailable(result.available);
+        } else {
+          setSlugAvailable(false);
+        }
+      } catch (err) {
+        setSlugAvailable(false);
+      } finally {
+        setIsValidatingSlug(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [slug, initialSlug]);
+
   const handleSave = async () => {
+    if (slugAvailable === false) {
+      toast.error("Please choose an available subdomain before saving.");
+      return;
+    }
     try {
       setIsSaving(true);
       const payload = mapToApiPayload(data, templateId);
+      
+      const formData = new FormData();
+      formData.append("slug", slug);
+      formData.append("template_id", templateId);
+      
+      // Append JSON stringified sections
+      Object.keys(payload).forEach(key => {
+        if (key !== "template_id") {
+          formData.append(key, JSON.stringify(payload[key]));
+        }
+      });
+      
+      // Append files with dynamic dot-notation paths
+      if (logoFile) {
+        formData.append("branding.logoUrl", logoFile);
+      }
+      if (heroImageFile) {
+        formData.append("hero_section.heroBannerImage", heroImageFile);
+      }
+      if (aboutImageFile) {
+        formData.append("about_section.aboutImage", aboutImageFile);
+      }
+      
+      if (data.galleryImages && data.galleryImages.length > 0) {
+        data.galleryImages.forEach((img, idx) => {
+          if (img.file) {
+            formData.append(`gallery_section.galleryImages.${idx}.url`, img.file);
+          }
+        });
+      }
+      
+      if (data.doctors && data.doctors.length > 0) {
+        data.doctors.forEach((doc, idx) => {
+          if (doc.file) {
+            formData.append(`doctors_section.doctors.${idx}.image`, doc.file);
+          }
+        });
+      }
+      
       const res = await apiFetch("/admin/website", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: formData
       });
       const result = await res.json();
       if (res.ok && result.success) {
         toast.success("Changes saved successfully!");
+        setInitialSlug(slug);
+        setLogoFile(null);
+        setHeroImageFile(null);
+        setAboutImageFile(null);
+        
+        if (result.data) {
+          const mappedData = mapFromApiPayload(result.data);
+          setData({ ...initialConfig, ...mappedData });
+        }
       } else {
         throw new Error(result.message || "Failed to save");
       }
@@ -477,21 +573,40 @@ function CustomizerContent() {
                   />
                 </div>
                 <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Website Subdomain / Slug</label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="text"
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                      className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-10 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                      placeholder="e.g. my-clinic-name"
+                    />
+                    <div className="absolute right-3 flex items-center">
+                      {isValidatingSlug && <RefreshCw size={16} className="animate-spin text-slate-400" />}
+                      {!isValidatingSlug && slugAvailable === true && <Check size={16} className="text-emerald-500 font-bold" />}
+                      {!isValidatingSlug && slugAvailable === false && <X size={16} className="text-red-500 font-bold" />}
+                    </div>
+                  </div>
+                  {slugAvailable === false && (
+                    <p className="text-red-500 text-[10px] mt-1 font-semibold">This subdomain is already taken</p>
+                  )}
+                  {slugAvailable === true && slug !== initialSlug && (
+                    <p className="text-emerald-500 text-[10px] mt-1 font-semibold">This subdomain is available!</p>
+                  )}
+                </div>
+                <div>
                   <label className="block text-slate-600 font-semibold mb-1">Clinic Logo</label>
                   <input
                     key="logo-upload"
                     type="file"
                     accept="image/*"
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files[0];
                       if (file) {
-                        try {
-                          const data = await uploadFile(file);
-                          updateField("logoUrl", data.url);
-                          toast.success("Logo uploaded successfully");
-                        } catch (err) {
-                          toast.error(err.message || "Failed to upload logo.");
-                        }
+                        const localUrl = URL.createObjectURL(file);
+                        updateField("logoUrl", localUrl);
+                        setLogoFile(file);
                       }
                     }}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
@@ -582,15 +697,12 @@ function CustomizerContent() {
                     key="hero-image-upload"
                     type="file"
                     accept="image/*"
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files[0];
                       if (file) {
-                        try {
-                          const data = await uploadFile(file);
-                          updateField("heroBannerImage", data.url);
-                        } catch (err) {
-                          alert(err.message || "Failed to upload image.");
-                        }
+                        const localUrl = URL.createObjectURL(file);
+                        updateField("heroBannerImage", localUrl);
+                        setHeroImageFile(file);
                       }
                     }}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
@@ -695,15 +807,12 @@ function CustomizerContent() {
                     key="about-image-upload"
                     type="file"
                     accept="image/*"
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files[0];
                       if (file) {
-                        try {
-                          const data = await uploadFile(file);
-                          updateField("aboutImage", data.url);
-                        } catch (err) {
-                          alert(err.message || "Failed to upload image.");
-                        }
+                        const localUrl = URL.createObjectURL(file);
+                        updateField("aboutImage", localUrl);
+                        setAboutImageFile(file);
                       }
                     }}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 ${theme.inputFocus} focus:outline-none`}
@@ -1126,15 +1235,11 @@ function CustomizerContent() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      try {
-                        const data = await uploadFile(file);
-                        setNewGalleryImage(prev => ({...prev, url: data.url}));
-                      } catch (err) {
-                        alert(err.message || "Failed to upload image.");
-                      }
+                      const localUrl = URL.createObjectURL(file);
+                      setNewGalleryImage(prev => ({ ...prev, url: localUrl, file }));
                     }
                   }}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
@@ -1167,7 +1272,8 @@ function CustomizerContent() {
                     galleryImages: [...prev.galleryImages, {
                       id: Date.now(),
                       url: newGalleryImage.url || "/templates/mod_gallery1.png",
-                      title: newGalleryImage.title || "New Image"
+                      title: newGalleryImage.title || "New Image",
+                      file: newGalleryImage.file
                     }]
                   }));
                   setNewGalleryImage({ url: "", title: "" });
@@ -1202,15 +1308,11 @@ function CustomizerContent() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      try {
-                        const data = await uploadFile(file);
-                        setNewDoctor(prev => ({...prev, image: data.url}));
-                      } catch (err) {
-                        alert(err.message || "Failed to upload image.");
-                      }
+                      const localUrl = URL.createObjectURL(file);
+                      setNewDoctor(prev => ({ ...prev, image: localUrl, file }));
                     }
                   }}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
@@ -1267,7 +1369,8 @@ function CustomizerContent() {
                       name: newDoctor.name || "New Doctor",
                       degree: newDoctor.degree || "BDS",
                       spec: newDoctor.spec || "Dentist",
-                      image: newDoctor.image || "/templates/mod_doc1.png"
+                      image: newDoctor.image || "/templates/mod_doc1.png",
+                      file: newDoctor.file
                     }]
                   }));
                   setNewDoctor({ name: "", degree: "", spec: "", image: "" });
