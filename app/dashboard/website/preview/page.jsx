@@ -426,14 +426,14 @@ function CustomizerContent() {
       </header>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative bg-slate-50">
         {/* Customizer Sidebar */}
         <aside
-          className={`bg-white border-r border-slate-200 flex flex-col transition-all duration-300 z-20 shrink-0 ${isSidebarOpen ? "w-full md:w-96 translate-x-0" : "w-0 overflow-hidden border-none -translate-x-full"
+          className={`flex flex-col gap-3 p-4 transition-all duration-300 z-20 shrink-0 border-r border-slate-200 ${isSidebarOpen ? "w-full md:w-96 translate-x-0" : "w-0 overflow-hidden px-0 -translate-x-full"
             }`}
         >
           {/* Sidebar Navigation Tabs */}
-          <div className="p-3 border-b border-slate-200 flex gap-1 overflow-x-auto scrollbar-none">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex gap-1 overflow-x-auto scrollbar-none shrink-0">
             {activeTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -449,7 +449,7 @@ function CustomizerContent() {
           </div>
 
           {/* Form Fields Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 text-xs scrollbar-thin scrollbar-thumb-slate-800">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 text-xs scrollbar-thin scrollbar-thumb-slate-200">
             {/* BRANDING TAB */}
             {activeTab === "branding" && (
               <div className="space-y-4">

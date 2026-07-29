@@ -196,7 +196,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
             <div className={`relative ${isMobileFrame ? "mt-8" : "mt-0"}`}>
               <div className="relative rounded-3xl overflow-hidden aspect-[4/3] w-full">
                 <img
-                  src={data.heroBannerImage || "/template/Luxry_1.png"}
+                  src="/templates/modern_dental_treatment.png"
                   alt="Hero Patient"
                   className="w-full h-full object-cover object-center"
                 />

@@ -3,14 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { 
-  Globe, 
-  Sparkles, 
-  Eye, 
-  Sliders, 
-  CheckCircle2, 
-  ExternalLink, 
-  Search, 
+import {
+  Globe,
+  Sparkles,
+  Eye,
+  Sliders,
+  CheckCircle2,
+  ExternalLink,
+  Search,
   ArrowRight,
   Palette,
   Laptop,
@@ -30,8 +30,8 @@ export default function WebsiteManagementPage() {
 
   const filteredTemplates = TEMPLATES_LIST.filter(template => {
     const matchesCategory = selectedCategory === "All" || template.category === selectedCategory;
-    const matchesSearch = template.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          template.tagline.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      template.tagline.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
@@ -40,7 +40,7 @@ export default function WebsiteManagementPage() {
       <div className="relative overflow-hidden rounded-2xl bg-white p-8 sm:p-10 shadow-sm border border-slate-200 flex flex-col">
         <div className="absolute right-0 top-0 -mt-10 -mr-10 w-96 h-96 rounded-full bg-slate-50 blur-3xl pointer-events-none"></div>
         <div className="absolute left-0 bottom-0 -mb-10 -ml-10 w-64 h-64 rounded-full bg-blue-50/50 blur-3xl pointer-events-none"></div>
-        
+
         <div className="relative z-10 space-y-4 max-w-3xl flex flex-col items-start text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-sm">
             <Sparkles size={14} className="text-amber-500" />
@@ -58,7 +58,7 @@ export default function WebsiteManagementPage() {
         <div className="relative z-10 mt-8 pt-6 border-t border-slate-100 w-full flex flex-wrap justify-start items-center gap-x-8 gap-y-4 text-sm">
           <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
             <Globe size={16} className="text-blue-500 shrink-0" />
-            <span>Domain: <strong className="text-slate-900 font-bold">dentcare.clinic</strong></span>
+            <span>Domain: <strong className="text-slate-900 font-bold">dentcare360.in</strong></span>
           </div>
           <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
             <Laptop size={16} className="text-purple-500 shrink-0" />
@@ -97,7 +97,7 @@ export default function WebsiteManagementPage() {
                   <h3 className="text-xl font-bold text-slate-900 transition-colors mb-2">
                     {template.name}
                   </h3>
-                  
+
                   <p className="text-slate-600 text-xs line-clamp-3 leading-relaxed">
                     {template.description}
                   </p>

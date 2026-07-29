@@ -174,7 +174,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
               {/* Background accent shape removed */}
               <div className="relative rounded-[40px] rounded-br-none overflow-hidden aspect-[4/3] w-full bg-slate-200">
                 <img
-                  src={data.heroBannerImage || "/templates/mod_hero.png"}
+                  src="/templates/minimal_dental_treatment.png"
                   alt="Hero Patient"
                   className="w-full h-full object-cover object-center"
                 />

@@ -17,6 +17,8 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
   const [activeNav, setActiveNav] = useState("home");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [showMessageSent, setShowMessageSent] = useState(false);
+  const [formData, setFormData] = useState({ name: "", phone: "", email: "", message: "" });
 
   const isMobileFrame = deviceMode === "mobile";
   const isTabletFrame = deviceMode === "tablet";
@@ -404,26 +406,34 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                       <input
                         type="text"
                         placeholder="Your Name"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
                       />
                       <input
                         type="text"
                         placeholder="Phone Number"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
                       />
                     </div>
                     <input
                       type="email"
                       placeholder="Email Address"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
                     />
                     <textarea
                       rows={3}
                       placeholder="Message or requested consultation..."
+                      value={formData.message}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
                     />
                     <button
-                      onClick={() => alert("Message sent! (Frontend Preview Mode)")}
+                      onClick={() => setShowMessageSent(true)}
                       className="w-full bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs py-3 rounded-lg shadow-md flex items-center justify-center gap-2 uppercase tracking-wider transition-all"
                     >
                       <Send size={14} />
@@ -440,6 +450,28 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                 <div>© 2026 {data.clinicName}. All rights reserved. Powered by DentCare360 Website Engine.</div>
               </div>
             </footer>
+
+            {/* Custom Message Sent Modal */}
+            {showMessageSent && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl relative animate-in fade-in zoom-in duration-200">
+                  <div className="mx-auto w-12 h-12 bg-teal-100 rounded-full flex items-center justify-center mb-4">
+                    <CheckCircle2 size={24} className="text-teal-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">Message Sent!</h3>
+                  <p className="text-sm text-slate-600 mb-6">Thank you for contacting us. We will get back to you shortly.</p>
+                  <button 
+                    onClick={() => {
+                      setShowMessageSent(false);
+                      setFormData({ name: "", phone: "", email: "", message: "" });
+                    }}
+                    className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-lg transition-colors"
+                  >
+                    Okay
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
     </>
   );
