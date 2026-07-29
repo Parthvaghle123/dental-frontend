@@ -2,8 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Smile, Calendar, Menu, X, ArrowRight, CheckCircle2, Shield, 
-  Users, Activity, Heart, Stethoscope, Sparkles, Layers, Phone, MapPin
+  Users, Activity, Heart, Stethoscope, Sparkles, Layers, Phone, MapPin, ShieldCheck, ChevronRight, Send
 } from "lucide-react";
+import { getImageUrl } from '@/lib/utils';
 
 const ICON_MAP = {
   Activity: Activity,
@@ -58,7 +59,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
             {/* Logo */}
             <div className="flex items-center gap-2 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
               {data.logoUrl ? (
-                <img src={data.logoUrl} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
+                <img src={getImageUrl(data.logoUrl)} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
               ) : (
                 <Smile size={28} className="text-emerald-600 shrink-0 stroke-[1.5]" />
               )}
@@ -251,7 +252,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                   <div key={`${doc.name}-${idx}`} className="w-56 sm:w-64 shrink-0 bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all p-4 space-y-4">
                     <div className="aspect-square bg-slate-100 rounded-xl overflow-hidden relative">
                       <img
-                        src={doc.image}
+                        src={getImageUrl(doc.image)}
                         alt={doc.name}
                         className="w-full h-full object-cover object-top"
                       />
@@ -280,7 +281,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
               <div className="flex w-max animate-marquee space-x-4">
                 {[...(data.galleryImages || []), ...(data.galleryImages || [])].map((img, idx) => (
                   <div key={`${img.id || idx}-${idx}`} className="group/item relative h-48 sm:h-56 w-64 sm:w-80 rounded-2xl overflow-hidden border border-slate-100 shadow-sm shrink-0">
-                    <img src={img.url} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
+                    <img src={getImageUrl(img.url)} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
                     <div className="absolute inset-0 bg-slate-900/0 group-hover/item:bg-slate-900/10 transition-colors"></div>
                   </div>
                 ))}

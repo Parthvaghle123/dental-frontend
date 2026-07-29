@@ -6,6 +6,7 @@ import {
   ShieldCheck, ChevronRight, Send,
   Users, Activity, Heart, ShieldAlert, BadgeCheck, Stethoscope, Mail, DollarSign, UserCheck, Globe
 } from "lucide-react";
+import { getImageUrl } from '@/lib/utils';
 
 const ICON_MAP = {
   Shield: Shield,
@@ -63,7 +64,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
             {/* Logo */}
             <div className="flex items-center gap-3 cursor-pointer shrink min-w-0" onClick={() => scrollToSection("home")}>
               {data.logoUrl ? (
-                <img src={data.logoUrl} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
+                <img src={getImageUrl(data.logoUrl)} alt="Logo" className="h-16 sm:h-20 w-auto object-contain shrink-0" />
               ) : (
                 <Smile size={32} className="text-blue-700 shrink-0 stroke-[1.5]" />
               )}
@@ -194,10 +195,10 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
 
             {/* Right Column Image */}
             <div className={`relative ${isMobileFrame ? "mt-8" : "mt-0"}`}>
-              <div className="relative rounded-3xl overflow-hidden aspect-[4/3] w-full">
+              <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-white group h-[280px] sm:h-[480px]">
                 <img
-                  src="/templates/modern_dental_treatment.png"
-                  alt="Hero Patient"
+                  src={getImageUrl(data.heroBannerImage) || "/templates/mod_hero.png"}
+                  alt="Modern Clinic"
                   className="w-full h-full object-cover object-center"
                 />
               </div>
@@ -275,9 +276,9 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
             <div className="relative overflow-hidden w-full group py-4">
               <div className="flex w-max animate-marquee space-x-6">
                 {[...(doctors || []), ...(doctors || [])].map((doc, idx) => (
-                  <div key={`${doc.name}-${idx}`} className="w-64 sm:w-72 shrink-0 bg-white rounded-2xl border border-slate-200 overflow-hidden text-center group hover:-translate-y-1 transition-transform duration-300">
-                    <div className="h-48 sm:h-56 bg-slate-100 overflow-hidden pt-4 px-4">
-                      <img src={doc.image} alt={doc.name} className="w-full h-full object-cover object-top rounded-t-xl group-hover:scale-105 transition-transform duration-500" />
+                  <div key={`${doc.name}-${idx}`} className="w-64 sm:w-72 shrink-0 bg-white rounded-2xl border border-slate-100 overflow-hidden text-center group shadow-md hover:-translate-y-1 transition-transform duration-300">
+                    <div className="h-48 sm:h-56 bg-slate-50 overflow-hidden relative">
+                      <img src={getImageUrl(doc.image)} alt={doc.name} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" />
                     </div>
                     <div className="p-5 space-y-1">
                       <h3 className="text-base font-bold text-slate-900">{doc.name}</h3>
@@ -303,8 +304,8 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
             <div className="relative overflow-hidden w-full group py-4">
               <div className="flex w-max animate-marquee space-x-4">
                 {[...(data.galleryImages || []), ...(data.galleryImages || [])].map((img, idx) => (
-                  <div key={`${img.id || idx}-${idx}`} className="group/item relative h-48 w-64 sm:w-72 rounded-xl overflow-hidden border border-slate-200 shadow-md shrink-0">
-                    <img src={img.url || null} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
+                  <div key={`${img.id}-${idx}`} className="group/item relative h-48 w-64 sm:w-72 rounded-xl overflow-hidden shadow-md shrink-0 bg-slate-100">
+                    <img src={getImageUrl(img.url) || null} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
                   </div>
                 ))}
               </div>
