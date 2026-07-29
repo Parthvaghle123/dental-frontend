@@ -382,15 +382,14 @@ function CustomizerContent() {
       const res = await apiFetch("/admin/website/publish", { method: "POST" });
       const result = await res.json();
       if (res.ok && result.success) {
-        // Generate a URL-friendly slug from the clinic name
-        const slug = (data.clinicName || "clinic").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
         const hostname = window.location.hostname;
+        const currentSlug = slug || (data.clinicName || "clinic").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
         
         let liveUrl = "";
         if (hostname === "localhost" || hostname === "127.0.0.1") {
-          liveUrl = `http://${hostname}:3000/website/preview/${slug}`;
+          liveUrl = `http://${hostname}:3000/website/preview/${currentSlug}`;
         } else {
-          liveUrl = `https://${slug}.dentcare360.in`;
+          liveUrl = `https://${currentSlug}.dentcare360.in`;
         }
         
         setPublishedUrl(liveUrl);
