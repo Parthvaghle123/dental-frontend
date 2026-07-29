@@ -15,6 +15,12 @@ export const config = {
 
 export default function middleware(req) {
   const url = req.nextUrl;
+  console.log("MIDDLEWARE RAN FOR:", url.pathname);
+
+  // Early exit for static files or API routes (fallback in case matcher fails)
+  if (url.pathname.includes('.') || url.pathname.startsWith('/api') || url.pathname.startsWith('/_next')) {
+    return NextResponse.next();
+  }
 
   // Get hostname of request (e.g. abc.dentcare360.in, localhost:3000)
   let hostname = req.headers.get('host') || 'localhost:3000';
