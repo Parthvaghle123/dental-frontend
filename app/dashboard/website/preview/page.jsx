@@ -49,6 +49,24 @@ import ApexModernTemplate from "@/components/templates/ApexModernTemplate";
 import RoyalObsidianTemplate from "@/components/templates/RoyalObsidianTemplate";
 import NordicPureTemplate from "@/components/templates/NordicPureTemplate";
 
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  TouchSensor
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
 const mapToApiPayload = (data, templateId) => {
   return {
     template_id: templateId,
@@ -61,6 +79,7 @@ const mapToApiPayload = (data, templateId) => {
       cardBg: data.cardBg,
       fontFamily: data.fontFamily,
       phone: data.phone,
+      whatsappNumber: data.whatsappNumber,
       email: data.email,
       address: data.address,
       workingHours: data.workingHours,
@@ -97,6 +116,10 @@ const mapToApiPayload = (data, templateId) => {
       galleryTitle: data.galleryTitle,
       galleryImages: data.galleryImages,
     },
+    branches_section: {
+      branchesTitle: data.branchesTitle,
+      branches: data.branches,
+    },
     doctors_section: {
       doctorsTitle: data.doctorsTitle,
       doctors: data.doctors,
@@ -118,11 +141,82 @@ const mapFromApiPayload = (apiData) => {
     ...apiData.about_section,
     ...apiData.services_section,
     ...apiData.gallery_section,
+    ...apiData.branches_section,
     ...apiData.doctors_section,
     ...apiData.contact_section,
   };
 };
 
+function SortableDoctorItem({ doc, index, theme, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: doc.id || doc.name });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : 1,
+    opacity: isDragging ? 0.8 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group ${isDragging ? 'ring-2 ring-blue-500 shadow-xl scale-105' : ''}`}
+    >
+      <div {...attributes} {...listeners} className="cursor-move outline-none flex flex-col">
+        <div className="w-full h-32 bg-slate-100 flex items-center justify-center">
+          <img src={doc.image} alt={doc.name} className="max-w-full max-h-full object-contain pointer-events-none" />
+        </div>
+        <div className="p-2 bg-white border-t border-slate-200">
+          <p className="text-[10px] text-slate-900 font-bold truncate" title={doc.name}>{doc.name}</p>
+          <p className="text-[9px] text-slate-500 truncate" title={doc.spec}>{doc.spec}</p>
+        </div>
+      </div>
+      <button
+        onClick={(e) => { e.stopPropagation(); onRemove(index); }}
+        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+        title="Remove Doctor"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
+
+function SortableGalleryItem({ img, index, theme, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: img.id || img.url });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : 1,
+    opacity: isDragging ? 0.8 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group ${isDragging ? 'ring-2 ring-blue-500 shadow-xl scale-105' : ''}`}
+    >
+      <div {...attributes} {...listeners} className="cursor-move outline-none flex flex-col">
+        <div className="w-full h-24 bg-slate-100 flex items-center justify-center">
+          <img src={img.url} alt={img.title} className="max-w-full max-h-full object-contain pointer-events-none" />
+        </div>
+        <div className="p-2 bg-white border-t border-slate-200">
+          <p className="text-[10px] text-slate-700 font-bold truncate" title={img.title}>{img.title}</p>
+        </div>
+      </div>
+      <button
+        onClick={(e) => { e.stopPropagation(); onRemove(index); }}
+        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+        title="Remove Image"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
 
 const ICON_MAP = {
   Activity: Activity,
@@ -140,9 +234,9 @@ const ICON_MAP = {
 };
 
 const TEMPLATE_SECTIONS = {
-  royal_obsidian: ["branding", "hero", "stats", "about", "services", "gallery", "doctors", "contact"],
-  apex_modern: ["branding", "hero", "services", "doctors", "gallery"],
-  nordic_pure: ["branding", "hero", "services", "doctors", "gallery"]
+  royal_obsidian: ["branding", "hero", "stats", "about", "services", "gallery", "doctors", "branches", "contact"],
+  apex_modern: ["branding", "hero", "services", "doctors", "gallery", "branches"],
+  nordic_pure: ["branding", "hero", "services", "doctors", "gallery", "branches"]
 };
 
 const TEMPLATE_NAMES = {
@@ -159,6 +253,7 @@ const ALL_TABS = [
   { id: "services", label: "Services" },
   { id: "doctors", label: "Doctors" },
   { id: "gallery", label: "Gallery" },
+  { id: "branches", label: "Branches" },
   { id: "testimonials", label: "Testimonials" },
   { id: "contact", label: "Contact" }
 ];
@@ -202,10 +297,57 @@ function CustomizerContent() {
   const [heroImageFile, setHeroImageFile] = useState(null);
   const [aboutImageFile, setAboutImageFile] = useState(null);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 250,
+        tolerance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEndDoctors = (event) => {
+    const { active, over } = event;
+    if (!over) return;
+    if (active.id !== over.id) {
+      setData((prev) => {
+        const oldIndex = prev.doctors.findIndex(d => (d.id || d.name) === active.id);
+        const newIndex = prev.doctors.findIndex(d => (d.id || d.name) === over.id);
+        return {
+          ...prev,
+          doctors: arrayMove(prev.doctors, oldIndex, newIndex),
+        };
+      });
+    }
+  };
+
+  const handleDragEndGallery = (event) => {
+    const { active, over } = event;
+    if (!over) return;
+    if (active.id !== over.id) {
+      setData((prev) => {
+        const oldIndex = prev.galleryImages.findIndex(img => (img.id || img.url) === active.id);
+        const newIndex = prev.galleryImages.findIndex(img => (img.id || img.url) === over.id);
+        return {
+          ...prev,
+          galleryImages: arrayMove(prev.galleryImages, oldIndex, newIndex),
+        };
+      });
+    }
+  };
+
   const getThemeClasses = (id) => {
     switch (id) {
-      case "apex_modern": 
-        return { 
+      case "apex_modern":
+        return {
           text: "text-blue-600",
           buttonSecondary: "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 border-blue-500/30",
           activeTabClass: "bg-blue-600 text-white border-blue-700 shadow-md",
@@ -213,8 +355,8 @@ function CustomizerContent() {
           cardBorder: "border-blue-200",
           badgeClass: "bg-blue-500/10 border-blue-500/20"
         };
-      case "nordic_pure": 
-        return { 
+      case "nordic_pure":
+        return {
           text: "text-emerald-600",
           buttonSecondary: "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border-emerald-500/30",
           activeTabClass: "bg-emerald-600 text-white border-emerald-700 shadow-md",
@@ -222,8 +364,8 @@ function CustomizerContent() {
           cardBorder: "border-emerald-200",
           badgeClass: "bg-emerald-500/10 border-emerald-500/20"
         };
-      default: 
-        return { 
+      default:
+        return {
           text: "text-teal-600",
           buttonSecondary: "bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 border-teal-500/30",
           activeTabClass: "bg-teal-600 text-white border-teal-700 shadow-md",
@@ -244,7 +386,7 @@ function CustomizerContent() {
         setIsLoading(true);
         const res = await apiFetch("/admin/website", { method: "GET", skipCache: true });
         const result = await res.json();
-        
+
         if (res.ok && result.success && result.data && Object.keys(result.data).length > 0) {
           const mappedData = mapFromApiPayload(result.data);
           setData({ ...initialConfig, ...mappedData });
@@ -262,7 +404,7 @@ function CustomizerContent() {
         setIsLoading(false);
       }
     };
-    
+
     loadConfig();
 
     const currentSections = TEMPLATE_SECTIONS[templateId] || TEMPLATE_SECTIONS.royal_obsidian;
@@ -277,7 +419,7 @@ function CustomizerContent() {
       setSlugAvailable(null);
       return;
     }
-    
+
     if (slug === initialSlug) {
       setSlugAvailable(true);
       return;
@@ -311,18 +453,18 @@ function CustomizerContent() {
     try {
       setIsSaving(true);
       const payload = mapToApiPayload(data, templateId);
-      
+
       const formData = new FormData();
       formData.append("slug", slug);
       formData.append("template_id", templateId);
-      
+
       // Append JSON stringified sections
       Object.keys(payload).forEach(key => {
         if (key !== "template_id") {
           formData.append(key, JSON.stringify(payload[key]));
         }
       });
-      
+
       // Append files with dynamic dot-notation paths
       if (logoFile) {
         formData.append("branding.logoUrl", logoFile);
@@ -333,7 +475,7 @@ function CustomizerContent() {
       if (aboutImageFile) {
         formData.append("about_section.aboutImage", aboutImageFile);
       }
-      
+
       if (data.galleryImages && data.galleryImages.length > 0) {
         data.galleryImages.forEach((img, idx) => {
           if (img.file) {
@@ -341,7 +483,7 @@ function CustomizerContent() {
           }
         });
       }
-      
+
       if (data.doctors && data.doctors.length > 0) {
         data.doctors.forEach((doc, idx) => {
           if (doc.file) {
@@ -349,7 +491,7 @@ function CustomizerContent() {
           }
         });
       }
-      
+
       const res = await apiFetch("/admin/website", {
         method: "PUT",
         body: formData
@@ -361,7 +503,7 @@ function CustomizerContent() {
         setLogoFile(null);
         setHeroImageFile(null);
         setAboutImageFile(null);
-        
+
         if (result.data) {
           const mappedData = mapFromApiPayload(result.data);
           setData({ ...initialConfig, ...mappedData });
@@ -384,14 +526,14 @@ function CustomizerContent() {
       if (res.ok && result.success) {
         const hostname = window.location.hostname;
         const currentSlug = slug || (data.clinicName || "clinic").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-        
+
         let liveUrl = "";
         if (hostname === "localhost" || hostname === "127.0.0.1") {
           liveUrl = `http://${hostname}:3000/website/preview/${currentSlug}`;
         } else {
           liveUrl = `https://${currentSlug}.dentcare360.in`;
         }
-        
+
         setPublishedUrl(liveUrl);
         toast.success("Website published successfully!");
       } else {
@@ -528,14 +670,14 @@ function CustomizerContent() {
             }`}
         >
           {/* Sidebar Navigation Tabs */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex gap-1 overflow-x-auto scrollbar-none shrink-0">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2 flex flex-wrap gap-1 shrink-0">
             {activeTabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border ${activeTab === tab.id
-                    ? theme.activeTabClass
-                    : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800"
+                className={`flex-1 min-w-[70px] text-center px-2 py-1.5 rounded-lg text-xs font-bold transition-all border ${activeTab === tab.id
+                  ? theme.activeTabClass
+                  : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800"
                   }`}
               >
                 {tab.label}
@@ -617,6 +759,16 @@ function CustomizerContent() {
                     type="text"
                     value={data.phone || ""}
                     onChange={(e) => updateField("phone", e.target.value)}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">WhatsApp Number</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +919876543210"
+                    value={data.whatsappNumber || ""}
+                    onChange={(e) => updateField("whatsappNumber", e.target.value)}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
@@ -870,7 +1022,7 @@ function CustomizerContent() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-1 gap-3 pt-2">
                   {data.services.map((srv, idx) => (
                     <div key={srv.id} className={`p-3 bg-slate-50 border ${theme.cardBorder} rounded-lg flex flex-col gap-2 group`}>
                       <div className="flex items-center justify-between">
@@ -931,28 +1083,29 @@ function CustomizerContent() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <label className="block text-slate-600 font-semibold mb-1 col-span-2">Doctors List</label>
-                  {(data.doctors || []).map((doc, idx) => (
-                    <div key={idx} className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group`}>
-                      <img src={doc.image} alt={doc.name} className="w-full h-32 object-cover object-top" />
-                      <div className="p-2 bg-white border-t border-slate-200">
-                        <p className="text-[10px] text-slate-900 font-bold truncate" title={doc.name}>{doc.name}</p>
-                        <p className="text-[9px] text-slate-500 truncate" title={doc.spec}>{doc.spec}</p>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndDoctors}>
+                  <div className="pt-2">
+                    <label className="block text-slate-600 font-semibold mb-1 col-span-2">Doctors List</label>
+                    <SortableContext items={(data.doctors || []).map(doc => doc.id || doc.name)} strategy={rectSortingStrategy}>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(data.doctors || []).map((doc, idx) => (
+                          <SortableDoctorItem
+                            key={doc.id || doc.name}
+                            doc={doc}
+                            index={idx}
+                            theme={theme}
+                            onRemove={(i) => {
+                              setData(prev => ({
+                                ...prev,
+                                doctors: prev.doctors.filter((_, idx2) => idx2 !== i)
+                              }));
+                            }}
+                          />
+                        ))}
                       </div>
-                      <button
-                        onClick={() => setData(prev => ({
-                          ...prev,
-                          doctors: prev.doctors.filter((_, i) => i !== idx)
-                        }))}
-                        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
-                        title="Remove Doctor"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                    </SortableContext>
+                  </div>
+                </DndContext>
 
                 <button
                   onClick={() => setIsDoctorModalOpen(true)}
@@ -980,27 +1133,29 @@ function CustomizerContent() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <label className="block text-slate-600 font-semibold mb-1 col-span-2">Gallery Images</label>
-                  {data.galleryImages.map((img, idx) => (
-                    <div key={img.id || idx} className={`relative bg-slate-50 border ${theme.cardBorder} rounded-lg overflow-hidden group`}>
-                      <img src={img.url} alt={img.title} className="w-full h-24 object-cover" />
-                      <div className="p-2 bg-white border-t border-slate-200">
-                        <p className="text-[10px] text-slate-700 font-bold truncate" title={img.title}>{img.title}</p>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndGallery}>
+                  <div className="pt-2">
+                    <label className="block text-slate-600 font-semibold mb-1 col-span-2">Gallery Images</label>
+                    <SortableContext items={(data.galleryImages || []).map(img => img.id || img.url)} strategy={rectSortingStrategy}>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(data.galleryImages || []).map((img, idx) => (
+                          <SortableGalleryItem
+                            key={img.id || img.url}
+                            img={img}
+                            index={idx}
+                            theme={theme}
+                            onRemove={(i) => {
+                              setData(prev => ({
+                                ...prev,
+                                galleryImages: prev.galleryImages.filter((_, idx2) => idx2 !== i)
+                              }));
+                            }}
+                          />
+                        ))}
                       </div>
-                      <button
-                        onClick={() => setData(prev => ({
-                          ...prev,
-                          galleryImages: prev.galleryImages.filter((_, i) => i !== idx)
-                        }))}
-                        className="absolute top-1 right-1 p-1 bg-white/80 rounded shadow-sm text-slate-600 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
-                        title="Remove Image"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                    </SortableContext>
+                  </div>
+                </DndContext>
 
                 <button
                   onClick={() => setIsGalleryModalOpen(true)}
@@ -1051,6 +1206,98 @@ function CustomizerContent() {
               </div>
             )}
 
+            {/* BRANCHES TAB */}
+            {activeTab === "branches" && (
+              <div className="space-y-4">
+                <h3 className={`text-sm font-bold ${theme.text} uppercase tracking-wider border-b border-slate-200 pb-2`}>
+                  Branches Information
+                </h3>
+
+                <div>
+                  <label className="block text-slate-600 font-semibold mb-1">Section Title</label>
+                  <input
+                    type="text"
+                    value={data.branchesTitle || "Our Branches"}
+                    onChange={(e) => updateField("branchesTitle", e.target.value)}
+                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <label className="block text-slate-600 font-semibold mb-2">Branches List</label>
+                  <div className="space-y-4">
+                    {(data.branches || []).map((branch, idx) => (
+                      <div key={branch.id || idx} className="bg-slate-50 border border-slate-200 rounded-lg p-4 relative group">
+                        <div className="grid grid-cols-1 gap-3">
+                          <div>
+                            <label className="block text-slate-500 text-xs font-semibold mb-1">Branch Name</label>
+                            <input
+                              type="text"
+                              value={branch.name}
+                              onChange={(e) => {
+                                const newBranches = [...(data.branches || [])];
+                                newBranches[idx].name = e.target.value;
+                                updateField("branches", newBranches);
+                              }}
+                              className={`w-full bg-white border border-slate-200 rounded p-2 text-slate-700 text-sm ${theme.inputFocus} focus:outline-none`}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-slate-500 text-xs font-semibold mb-1">Mobile Number</label>
+                            <input
+                              type="text"
+                              value={branch.phone}
+                              onChange={(e) => {
+                                const newBranches = [...(data.branches || [])];
+                                newBranches[idx].phone = e.target.value;
+                                updateField("branches", newBranches);
+                              }}
+                              className={`w-full bg-white border border-slate-200 rounded p-2 text-slate-700 text-sm ${theme.inputFocus} focus:outline-none`}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-slate-500 text-xs font-semibold mb-1">Address</label>
+                            <textarea
+                              rows={2}
+                              value={branch.address}
+                              onChange={(e) => {
+                                const newBranches = [...(data.branches || [])];
+                                newBranches[idx].address = e.target.value;
+                                updateField("branches", newBranches);
+                              }}
+                              className={`w-full bg-white border border-slate-200 rounded p-2 text-slate-700 text-sm ${theme.inputFocus} focus:outline-none`}
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            const newBranches = [...(data.branches || [])];
+                            newBranches.splice(idx, 1);
+                            updateField("branches", newBranches);
+                          }}
+                          className="absolute top-2 right-2 p-1.5 bg-white rounded-md shadow-sm text-slate-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                          title="Remove Branch"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      const newBranches = [...(data.branches || [])];
+                      newBranches.push({ id: Date.now(), name: "New Branch", phone: "", address: "" });
+                      updateField("branches", newBranches);
+                    }}
+                    className={`mt-4 w-full py-3 rounded-lg border-2 border-dashed border-slate-300 text-slate-500 font-semibold hover:border-slate-400 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2`}
+                  >
+                    + Add New Branch
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* CONTACT TAB */}
             {activeTab === "contact" && (
               <div className="space-y-4">
@@ -1082,7 +1329,7 @@ function CustomizerContent() {
 
             {/* Action Buttons */}
             <div className="pt-6 mt-6 border-t border-slate-200 flex flex-col gap-3">
-              <button 
+              <button
                 onClick={handleSave}
                 disabled={isSaving}
                 className={`w-full flex items-center justify-center bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 font-bold py-3 gap-2 rounded-xl transition-all`}
@@ -1090,7 +1337,7 @@ function CustomizerContent() {
                 {isSaving ? <RefreshCw className="animate-spin" size={18} /> : <CheckCircle2 size={18} />}
                 {isSaving ? "Saving..." : "Save Draft"}
               </button>
-              <button 
+              <button
                 onClick={handlePublish}
                 disabled={isPublishing}
                 className={`w-full flex items-center justify-center ${theme.activeTabClass} hover:opacity-90 font-bold py-3 gap-2 rounded-xl transition-all`}
@@ -1098,18 +1345,18 @@ function CustomizerContent() {
                 {isPublishing ? <RefreshCw className="animate-spin" size={18} /> : <Globe size={18} />}
                 {isPublishing ? "Publishing..." : "Publish Website"}
               </button>
-              
+
               {publishedUrl && (
                 <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
                   <p className="text-emerald-800 text-sm font-semibold mb-2">Live Website URL</p>
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="text" 
-                      readOnly 
-                      value={publishedUrl} 
+                    <input
+                      type="text"
+                      readOnly
+                      value={publishedUrl}
                       className="flex-1 bg-white border border-emerald-100 rounded-lg p-2 text-sm text-slate-700 outline-none"
                     />
-                    <Button 
+                    <Button
                       size="icon"
                       variant="outline"
                       className="bg-white border-emerald-200 hover:bg-emerald-50 text-emerald-600"
@@ -1121,9 +1368,9 @@ function CustomizerContent() {
                       <Copy size={16} />
                     </Button>
                   </div>
-                  <a 
-                    href={publishedUrl} 
-                    target="_blank" 
+                  <a
+                    href={publishedUrl}
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="mt-3 block text-center w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors"
                   >
@@ -1227,7 +1474,7 @@ function CustomizerContent() {
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="p-4 sm:p-6 space-y-4">
               <div>
                 <label className="block text-slate-600 mb-1 font-semibold">Upload Image</label>
@@ -1244,14 +1491,19 @@ function CustomizerContent() {
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
-              
+              {newGalleryImage.url && (
+                <div className="mt-3 relative w-full h-48 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-2">
+                  <img src={newGalleryImage.url} alt="Preview" className="max-h-full max-w-full object-contain drop-shadow-sm rounded" />
+                </div>
+              )}
+
               <div>
                 <label className="block text-slate-600 mb-1 font-semibold">Image Name / Title</label>
                 <input
                   type="text"
                   placeholder="e.g. Modern Operatory"
                   value={newGalleryImage.title}
-                  onChange={(e) => setNewGalleryImage(prev => ({...prev, title: e.target.value}))}
+                  onChange={(e) => setNewGalleryImage(prev => ({ ...prev, title: e.target.value }))}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
@@ -1300,7 +1552,7 @@ function CustomizerContent() {
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="p-4 sm:p-6 space-y-4 max-h-[60vh] overflow-y-auto">
               <div>
                 <label className="block text-slate-600 mb-1 font-semibold">Doctor Image</label>
@@ -1317,14 +1569,19 @@ function CustomizerContent() {
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
-              
+              {newDoctor.image && (
+                <div className="mt-3 relative w-full h-48 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-2">
+                  <img src={newDoctor.image} alt="Preview" className="max-h-full max-w-full object-contain drop-shadow-sm rounded" />
+                </div>
+              )}
+
               <div>
                 <label className="block text-slate-600 mb-1 font-semibold">Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Dr. Sarah Johnson"
                   value={newDoctor.name}
-                  onChange={(e) => setNewDoctor(prev => ({...prev, name: e.target.value}))}
+                  onChange={(e) => setNewDoctor(prev => ({ ...prev, name: e.target.value }))}
                   className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                 />
               </div>
@@ -1336,7 +1593,7 @@ function CustomizerContent() {
                     type="text"
                     placeholder="e.g. MDS"
                     value={newDoctor.degree}
-                    onChange={(e) => setNewDoctor(prev => ({...prev, degree: e.target.value}))}
+                    onChange={(e) => setNewDoctor(prev => ({ ...prev, degree: e.target.value }))}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                   />
                 </div>
@@ -1346,7 +1603,7 @@ function CustomizerContent() {
                     type="text"
                     placeholder="e.g. Orthodontist"
                     value={newDoctor.spec}
-                    onChange={(e) => setNewDoctor(prev => ({...prev, spec: e.target.value}))}
+                    onChange={(e) => setNewDoctor(prev => ({ ...prev, spec: e.target.value }))}
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none ${theme.inputFocus}`}
                   />
                 </div>
@@ -1365,6 +1622,7 @@ function CustomizerContent() {
                   setData(prev => ({
                     ...prev,
                     doctors: [...(prev.doctors || []), {
+                      id: Date.now(),
                       name: newDoctor.name || "New Doctor",
                       degree: newDoctor.degree || "BDS",
                       spec: newDoctor.spec || "Dentist",

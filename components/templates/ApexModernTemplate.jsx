@@ -20,6 +20,15 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
 
+  const handleBookAppointment = () => {
+    const contactNum = data.whatsappNumber || data.phone;
+    if (contactNum) {
+      const num = contactNum.replace(/[^0-9]/g, "");
+      window.open(`https://wa.me/${num}?text=Hello%2C%20I%20would%20like%20to%20book%20an%20appointment.`, "_blank");
+    } else {
+      alert("Booking contact number not available.");
+    }
+  };
   const isMobileFrame = deviceMode === "mobile";
   const isTabletFrame = deviceMode === "tablet";
   const isDesktopFrame = deviceMode === "desktop";
@@ -101,7 +110,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
             {/* Action Button & Hamburger Toggle */}
             <div className="flex items-center gap-2 sm:gap-4 shrink-0">
               <button
-                onClick={() => setIsBookingOpen(true)}
+                onClick={handleBookAppointment}
                 className="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-[11px] sm:text-sm px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg shadow-sm transition-all flex items-center gap-2 whitespace-nowrap"
               >
                 <Calendar size={16} />
@@ -164,7 +173,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
-                  onClick={() => setIsBookingOpen(true)}
+                  onClick={handleBookAppointment}
                   className="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm sm:text-base px-6 py-3 rounded-lg shadow-md transition-all flex items-center gap-2"
                 >
                   <Calendar size={18} />
@@ -253,10 +262,6 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
                       {srv.desc}
                     </p>
                   </div>
-                  <div className="pt-2 flex items-center gap-1 text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform">
-                    <span>Learn More</span>
-                    <ChevronRight size={14} />
-                  </div>
                 </div>
               ))}
             </div>
@@ -278,7 +283,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
                 {[...(doctors || []), ...(doctors || [])].map((doc, idx) => (
                   <div key={`${doc.name}-${idx}`} className="w-64 sm:w-72 shrink-0 bg-white rounded-2xl border border-slate-100 overflow-hidden text-center group shadow-md hover:-translate-y-1 transition-transform duration-300">
                     <div className="h-48 sm:h-56 bg-slate-50 overflow-hidden relative">
-                      <img src={getImageUrl(doc.image)} alt={doc.name} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" />
+                      <img src={getImageUrl(doc.image)} alt={doc.name} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
                     </div>
                     <div className="p-5 space-y-1">
                       <h3 className="text-base font-bold text-slate-900">{doc.name}</h3>
@@ -313,6 +318,65 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
           </div>
         </section>
 
+        {/* BRANCHES SECTION */}
+        <section id="preview-sec-branches" className="px-4 sm:px-8 py-16 bg-slate-50">
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="text-center space-y-3">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                {data.branchesTitle || "Our Branches"}
+              </h2>
+              <div className="w-16 h-1 bg-blue-600 mx-auto rounded-full"></div>
+            </div>
+
+            <div className={`grid ${isDesktopFrame ? "grid-cols-2" : "grid-cols-1"} gap-8`}>
+              {(data.branches || []).map((branch, idx) => (
+                <div key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 relative overflow-hidden flex flex-col sm:flex-row gap-5">
+                  {/* Left Icon Block */}
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-50 flex items-center justify-center shrink-0 border border-blue-100 relative">
+                    <div className="absolute inset-0 bg-blue-500/5 rounded-2xl animate-pulse"></div>
+                    <MapPin size={32} className="text-blue-600 relative z-10" fill="currentColor" fillOpacity={0.2} />
+                  </div>
+                  
+                  {/* Content Block */}
+                  <div className="flex-1 space-y-4 z-10">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-xl font-sans">{branch.name}</h3>
+                      <div className="w-12 h-0.5 bg-blue-500 mt-2 rounded-full"></div>
+                    </div>
+                    
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <Phone size={16} className="text-blue-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Phone</div>
+                          <div className="text-sm text-slate-800 font-medium leading-none">{branch.phone}</div>
+                        </div>
+                      </div>
+                      
+                      <div className="w-full h-px bg-slate-100"></div>
+                      
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <MapPin size={16} className="text-blue-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Address</div>
+                          <div className="text-sm text-slate-800 font-medium leading-snug">{branch.address}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Watermark Icon */}
+                  <MapPin size={160} className="absolute -bottom-10 -right-10 text-blue-50 opacity-[0.2] rotate-12 pointer-events-none" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* BOTTOM BLUE CALL TO ACTION */}
         <section id="preview-sec-contact" className="relative bg-[#1350D9] overflow-hidden text-white">
           {/* Subtle Background Pattern/Gradient */}
@@ -337,7 +401,7 @@ export default function ApexModernTemplate({ data, deviceMode, activeTab }) {
                 </div>
                 
                 <button
-                  onClick={() => setIsBookingOpen(true)}
+                  onClick={handleBookAppointment}
                   className="bg-white hover:bg-slate-50 text-blue-700 font-bold text-[15px] px-6 py-3.5 rounded-lg shadow-lg transition-all flex items-center justify-between gap-6 self-start w-auto min-w-[240px]"
                 >
                   <div className="flex items-center gap-3">

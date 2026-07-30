@@ -17,7 +17,16 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
   const [activeNav, setActiveNav] = useState("home");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
-  const [showMessageSent, setShowMessageSent] = useState(false);
+
+  const handleBookAppointment = () => {
+    const contactNum = data.whatsappNumber || data.phone;
+    if (contactNum) {
+      const num = contactNum.replace(/[^0-9]/g, "");
+      window.open(`https://wa.me/${num}?text=Hello%2C%20I%20would%20like%20to%20book%20an%20appointment.`, "_blank");
+    } else {
+      alert("Booking contact number not available.");
+    }
+  };  const [showMessageSent, setShowMessageSent] = useState(false);
   const [formData, setFormData] = useState({ name: "", phone: "", email: "", message: "" });
 
   const isMobileFrame = deviceMode === "mobile";
@@ -94,7 +103,7 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
             {/* Action Button & Hamburger Toggle */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
-                onClick={() => setIsBookingOpen(true)}
+                onClick={handleBookAppointment}
                 className="bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-[11px] sm:text-xs px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-lg shadow-md transition-all flex items-center gap-1 uppercase tracking-wider whitespace-nowrap"
                 title="Book Appointment"
               >
@@ -140,7 +149,7 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
 
             <button
               onClick={() => {
-                setIsBookingOpen(true);
+                handleBookAppointment();
                 setIsMobileMenuOpen(false);
               }}
               className="w-full bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs py-2.5 rounded-lg shadow-md flex items-center justify-center gap-2 uppercase tracking-wider"
@@ -176,7 +185,7 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                 {/* Buttons */}
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
-                    onClick={() => setIsBookingOpen(true)}
+                    onClick={handleBookAppointment}
                     className="bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 font-bold text-xs px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg shadow-md transition-all flex items-center gap-1.5 uppercase tracking-wider"
                   >
                     <Calendar size={14} />
@@ -308,10 +317,6 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                         {srv.desc}
                       </p>
                     </div>
-                    <div className="pt-2 flex items-center gap-1 text-xs font-bold text-teal-600 group-hover:translate-x-1 transition-transform">
-                      <span>Learn More</span>
-                      <ChevronRight size={14} />
-                    </div>
                   </div>
                 );
               })}
@@ -352,7 +357,7 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                 {[...(data.doctors || []), ...(data.doctors || [])].map((doc, idx) => (
                   <div key={`${doc.name}-${idx}`} className="w-64 sm:w-72 shrink-0 bg-white rounded-2xl border border-slate-200 overflow-hidden text-center group shadow-lg hover:-translate-y-1 transition-transform duration-300">
                     <div className="h-48 sm:h-56 bg-slate-100 overflow-hidden pt-4 px-4">
-                      <img src={doc.image} alt={doc.name} className="w-full h-full object-cover object-top rounded-t-xl group-hover:scale-105 transition-transform duration-500" />
+                      <img src={doc.image} alt={doc.name} className="w-full h-full object-contain rounded-t-xl group-hover:scale-105 transition-transform duration-500" />
                     </div>
                     <div className="p-5 space-y-1">
                       <h3 className="text-base font-bold text-slate-900">{doc.name}</h3>
@@ -362,6 +367,63 @@ export default function RoyalObsidianTemplate({ data, deviceMode, activeTab }) {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* BRANCHES SECTION */}
+        <section id="preview-sec-branches" className="px-4 sm:px-8 py-16 bg-slate-50 border-t border-slate-200">
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="text-center space-y-2 max-w-2xl mx-auto">
+              <div className="text-xs font-bold text-teal-600 uppercase tracking-widest">— BRANCH</div>
+              <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-sans">{data.branchesTitle || "Our Branches"}</h2>
+            </div>
+
+            <div className={`grid ${isDesktopFrame ? "grid-cols-2" : "grid-cols-1"} gap-8`}>
+              {(data.branches || []).map((branch, idx) => (
+                <div key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 relative overflow-hidden flex flex-col sm:flex-row gap-5">
+                  {/* Left Icon Block */}
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-teal-50 flex items-center justify-center shrink-0 border border-teal-100 relative">
+                    <div className="absolute inset-0 bg-teal-500/5 rounded-2xl animate-pulse"></div>
+                    <MapPin size={32} className="text-teal-600 relative z-10" fill="currentColor" fillOpacity={0.2} />
+                  </div>
+                  
+                  {/* Content Block */}
+                  <div className="flex-1 space-y-4 z-10">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-xl font-sans">{branch.name}</h3>
+                      <div className="w-12 h-0.5 bg-teal-500 mt-2 rounded-full"></div>
+                    </div>
+                    
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <Phone size={16} className="text-teal-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Phone</div>
+                          <div className="text-sm text-slate-800 font-medium leading-none">{branch.phone}</div>
+                        </div>
+                      </div>
+                      
+                      <div className="w-full h-px bg-slate-100"></div>
+                      
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <MapPin size={16} className="text-teal-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Address</div>
+                          <div className="text-sm text-slate-800 font-medium leading-snug">{branch.address}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Watermark Icon */}
+                  <MapPin size={160} className="absolute -bottom-10 -right-10 text-teal-50 opacity-[0.2] rotate-12 pointer-events-none" />
+                </div>
+              ))}
             </div>
           </div>
         </section>

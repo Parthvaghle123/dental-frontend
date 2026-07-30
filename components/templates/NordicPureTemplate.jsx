@@ -23,6 +23,15 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
 
+  const handleBookAppointment = () => {
+    const contactNum = data.whatsappNumber || data.phone;
+    if (contactNum) {
+      const num = contactNum.replace(/[^0-9]/g, "");
+      window.open(`https://wa.me/${num}?text=Hello%2C%20I%20would%20like%20to%20book%20an%20appointment.`, "_blank");
+    } else {
+      alert("Booking contact number not available.");
+    }
+  };
   const isMobileFrame = deviceMode === "mobile";
   const isTabletFrame = deviceMode === "tablet";
   const isDesktopFrame = deviceMode === "desktop";
@@ -93,7 +102,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
             {/* Action Button & Hamburger Toggle */}
             <div className="flex items-center gap-2 sm:gap-4 shrink-0">
               <button
-                onClick={() => setIsBookingOpen(true)}
+                onClick={handleBookAppointment}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-sm px-4 sm:px-6 py-2 sm:py-2.5 rounded-md shadow-sm transition-all flex items-center gap-2 whitespace-nowrap"
               >
                 <span className={isMobileFrame ? "hidden" : "inline"}>{data.ctaButtonText || "Book Appointment"}</span>
@@ -155,7 +164,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
 
               <div className="flex flex-wrap items-center gap-4 pt-4">
                 <button
-                  onClick={() => setIsBookingOpen(true)}
+                  onClick={handleBookAppointment}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-base px-6 py-3 rounded-md shadow-md transition-all flex items-center gap-2"
                 >
                   {data.heroPrimaryCta || "Book Appointment"}
@@ -228,10 +237,6 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                       {srv.desc}
                     </p>
                   </div>
-                  <div className="pt-2 flex items-center gap-1 text-xs font-bold text-emerald-600 group-hover:translate-x-1 transition-transform">
-                    <span>Learn More</span>
-                    <ArrowRight size={14} />
-                  </div>
                 </div>
               ))}
             </div>
@@ -254,7 +259,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                       <img
                         src={getImageUrl(doc.image)}
                         alt={doc.name}
-                        className="w-full h-full object-cover object-top"
+                        className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="text-center">
@@ -290,11 +295,68 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
           </div>
         </section>
 
+        {/* BRANCHES SECTION */}
+        <section id="preview-sec-branches" className="px-4 sm:px-8 py-16 bg-slate-50/50">
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="flex items-center justify-center gap-4">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 text-center">{data.branchesTitle || "Our Branches"}</h2>
+              <div className="w-12 h-0.5 bg-emerald-600"></div>
+            </div>
+
+            <div className={`grid ${isDesktopFrame ? "grid-cols-2" : "grid-cols-1"} gap-8`}>
+              {(data.branches || []).map((branch, idx) => (
+                <div key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 relative overflow-hidden flex flex-col sm:flex-row gap-5">
+                  {/* Left Icon Block */}
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0 border border-emerald-100 relative">
+                    <div className="absolute inset-0 bg-emerald-500/5 rounded-2xl animate-pulse"></div>
+                    <MapPin size={32} className="text-emerald-600 relative z-10" fill="currentColor" fillOpacity={0.2} />
+                  </div>
+                  
+                  {/* Content Block */}
+                  <div className="flex-1 space-y-4 z-10">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-xl font-sans">{branch.name}</h3>
+                      <div className="w-12 h-0.5 bg-emerald-500 mt-2 rounded-full"></div>
+                    </div>
+                    
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <Phone size={16} className="text-emerald-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Phone</div>
+                          <div className="text-sm text-slate-800 font-medium leading-none">{branch.phone}</div>
+                        </div>
+                      </div>
+                      
+                      <div className="w-full h-px bg-slate-100"></div>
+                      
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
+                          <MapPin size={16} className="text-emerald-600" />
+                        </div>
+                        <div className="flex flex-col justify-center">
+                          <div className="text-[11px] text-slate-500 mb-0.5">Address</div>
+                          <div className="text-sm text-slate-800 font-medium leading-snug">{branch.address}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Watermark Icon */}
+                  <MapPin size={160} className="absolute -bottom-10 -right-10 text-emerald-50 opacity-[0.2] rotate-12 pointer-events-none" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* FOOTER / CONTACT INFO */}
         <footer id="preview-sec-contact" className="bg-[#f2fcf8] border-t border-emerald-100 px-4 sm:px-8 py-10 mt-8">
           <div className={`max-w-7xl mx-auto flex ${isMobileFrame ? "flex-col gap-6 divide-y divide-emerald-200" : "flex-col md:flex-row gap-8 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-emerald-200"} items-start justify-between`}>
             
-            <div className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6 first:pt-0" : "pt-6 md:pt-0"} cursor-pointer group`} onClick={() => setIsBookingOpen(true)}>
+            <div className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6 first:pt-0" : "pt-6 md:pt-0"} cursor-pointer group`} onClick={handleBookAppointment}>
               <div className="flex items-center gap-4">
                 <div className="flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                   <Calendar size={28} className="text-emerald-600 stroke-[1.5]" />

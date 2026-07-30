@@ -36,7 +36,7 @@ export default function WebsiteManagementPage() {
   });
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+    <div className="p-1 md:p-2 space-y-6 animate-fadeIn w-full">
       <div className="relative overflow-hidden rounded-2xl bg-white p-8 sm:p-10 shadow-sm border border-slate-200 flex flex-col">
         <div className="absolute right-0 top-0 -mt-10 -mr-10 w-96 h-96 rounded-full bg-slate-50 blur-3xl pointer-events-none"></div>
         <div className="absolute left-0 bottom-0 -mb-10 -ml-10 w-64 h-64 rounded-full bg-blue-50/50 blur-3xl pointer-events-none"></div>
