@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 
-const Navbar = () => (
+const Navbar = ({ onPricingClick }) => (
   <nav className="py-4 px-6 md:px-12 bg-blue-50/70 backdrop-blur-md w-full sticky top-0 z-50 border-b border-white/20 transition-all">
     <div className="max-w-7xl mx-auto flex items-center justify-between">
       <div className="flex items-center gap-2">
@@ -31,6 +31,15 @@ const Navbar = () => (
           <img src="/main-page/logo.png" alt="DentCare360 Logo" className="w-full h-full object-contain scale-[1.5]" />
         </div>
         <span className="text-xl font-bold text-gray-900">DentCare360</span>
+      </div>
+
+      <div className="hidden md:flex items-center gap-8 font-bold text-gray-600">
+        <button onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-blue-600 transition-colors">Features</button>
+        <button onClick={() => document.getElementById('productivity')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-blue-600 transition-colors">Productivity</button>
+        <button onClick={() => document.getElementById('internships')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-blue-600 transition-colors">Internships</button>
+        <button onClick={() => document.getElementById('reels')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-blue-600 transition-colors">Reels</button>
+        <button onClick={() => document.getElementById('testimonials')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-blue-600 transition-colors">Testimonials</button>
+        <button onClick={onPricingClick} className="hover:text-blue-600 transition-colors">Pricing</button>
       </div>
 
       <div className="hidden md:flex items-center gap-4">
@@ -47,7 +56,7 @@ const Navbar = () => (
 );
 
 const Hero = () => (
-  <section className="relative px-6 md:px-12 pt-16 pb-24 overflow-hidden bg-transparent">
+  <section id="hero" className="relative px-6 md:px-12 pt-16 pb-24 overflow-hidden bg-transparent">
     <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
       {/* Left Content */}
       <div className="space-y-8 z-10 animate-fade-in-up">
@@ -103,7 +112,7 @@ const Hero = () => (
 );
 
 const Stats = () => (
-  <section className="px-6 md:px-12 -mt-12 relative z-20">
+  <section id="stats" className="px-6 md:px-12 -mt-12 relative z-20">
     <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 divide-y md:divide-y-0 md:divide-x divide-gray-100">
 
@@ -158,7 +167,7 @@ const Stats = () => (
 );
 
 const Features = () => (
-  <section className="px-6 md:px-12 py-24 bg-transparent">
+  <section id="features" className="px-6 md:px-12 py-24 bg-transparent">
     <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-16">
       <div className="lg:col-span-1 space-y-6">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/50 text-blue-700 text-sm font-medium border border-blue-200">
@@ -207,7 +216,7 @@ const Productivity = () => {
   const [activeView, setActiveView] = useState('Day');
 
   return (
-    <section className="px-6 md:px-12 pt-0 pb-24">
+    <section id="productivity" className="px-6 md:px-12 pt-0 pb-24">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-12 lg:gap-16 items-center">
         {/* Premium Calendar UI Mockup */}
         <div className="bg-white rounded-[2rem] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.08)] border border-gray-100 p-8 w-full">
@@ -386,7 +395,7 @@ const Productivity = () => {
 };
 
 const Testimonials = () => (
-  <section className="px-6 md:px-12 pt-0 pb-24 bg-transparent relative z-20">
+  <section id="testimonials" className="px-6 md:px-12 pt-0 pb-24 bg-transparent relative z-20">
     <div className="max-w-7xl mx-auto">
       <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f172a] text-center mb-16 tracking-tight">Loved by Dental Professionals</h2>
 
@@ -525,7 +534,7 @@ const Footer = ({ onPricingClick }) => (
 
 const InternSection = ({ onOpenModal }) => {
   return (
-    <section className="px-6 md:px-12 pt-0 pb-24 bg-transparent relative z-20">
+    <section id="internships" className="px-6 md:px-12 pt-0 pb-24 bg-transparent relative z-20">
       <div className="max-w-7xl mx-auto">
         <div className="relative overflow-hidden bg-white border border-slate-200 shadow-xl shadow-slate-200/40 rounded-[2.5rem] p-8 md:p-16">
           {/* Ambient light inside card */}
@@ -937,7 +946,7 @@ const VideoShowcase = () => {
   ];
 
   return (
-    <section className="px-6 md:px-12 pt-4 pb-24 bg-transparent relative z-20">
+    <section id="reels" className="px-6 md:px-12 pt-4 pb-24 bg-transparent relative z-20">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-extrabold text-[#0f172a] tracking-tight mb-4">See It In Action</h2>
@@ -996,7 +1005,7 @@ export default function Page() {
       <div className="fixed bottom-[-10%] left-[10%] w-[50%] h-[600px] bg-blue-200/30 rounded-full blur-[150px] pointer-events-none z-0"></div>
 
       <div className="relative z-10">
-        <Navbar />
+        <Navbar onPricingClick={() => setIsPricingModalOpen(true)} />
         <main>
           <Hero />
           <Stats />

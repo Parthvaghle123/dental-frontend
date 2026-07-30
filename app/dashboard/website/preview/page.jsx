@@ -479,7 +479,7 @@ function CustomizerContent() {
       if (data.galleryImages && data.galleryImages.length > 0) {
         data.galleryImages.forEach((img, idx) => {
           if (img.file) {
-            formData.append(`gallery_section.galleryImages.${idx}.url`, img.file);
+            formData.append(`gallery_section.galleryImages.${idx}.url`, img.file, img.file.name);
           }
         });
       }
@@ -487,7 +487,7 @@ function CustomizerContent() {
       if (data.doctors && data.doctors.length > 0) {
         data.doctors.forEach((doc, idx) => {
           if (doc.file) {
-            formData.append(`doctors_section.doctors.${idx}.image`, doc.file);
+            formData.append(`doctors_section.doctors.${idx}.image`, doc.file, doc.file.name);
           }
         });
       }

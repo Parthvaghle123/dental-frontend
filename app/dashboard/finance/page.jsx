@@ -75,10 +75,10 @@ export default function FinancePage() {
     const qs = queryParams();
     try {
       const [plRes, incomeRes, expenseReportRes, expensesRes] = await Promise.all([
-        apiFetch(`/finance/reports/pl${qs}`),
-        apiFetch(`/finance/reports/income${qs}`),
-        apiFetch(`/finance/reports/expenses${qs}`),
-        apiFetch(`/finance/expenses${qs}`),
+        apiFetch(`/finance/reports/pl${qs}`, { skipCache: true }),
+        apiFetch(`/finance/reports/income${qs}`, { skipCache: true }),
+        apiFetch(`/finance/reports/expenses${qs}`, { skipCache: true }),
+        apiFetch(`/finance/expenses${qs}`, { skipCache: true }),
       ]);
 
       if (plRes.ok) {

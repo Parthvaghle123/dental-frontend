@@ -90,9 +90,7 @@ export default function GeneralSettingsPage() {
     }
 
     if (!name && !key) {
-      name = "Pro Plan";
-      key = "pro";
-      price = "1999";
+      return null;
     }
 
     const keyClean = (key || name || "").toLowerCase();
@@ -257,77 +255,98 @@ export default function GeneralSettingsPage() {
 
       <div className="space-y-6">
         {/* 1. ACTIVE SUBSCRIPTION CARD (Matching design screenshot) */}
-        <div className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs">
-          {/* Top Right Ribbon Badge */}
-          <div className="absolute top-0 right-0 px-3.5 py-1 bg-[#fbbf24] text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5">
-            <Crown size={12} className="fill-slate-950 text-slate-950" />
-            <span>ACTIVE SUBSCRIPTION</span>
-          </div>
+        {subDetails ? (
+          <div className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs">
+            {/* Top Right Ribbon Badge */}
+            <div className="absolute top-0 right-0 px-3.5 py-1 bg-[#fbbf24] text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5">
+              <Crown size={12} className="fill-slate-950 text-slate-950" />
+              <span>ACTIVE SUBSCRIPTION</span>
+            </div>
 
-          {/* Top Title & Price Section */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-[#fde68a] text-slate-950 flex items-center justify-center shrink-0 font-black shadow-2xs">
-                <Crown size={22} className="fill-slate-950 text-slate-950" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-black text-slate-900 leading-tight">
-                    {subDetails.title}
-                  </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span>✓ Active</span>
-                  </span>
+            {/* Top Title & Price Section */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-[#fde68a] text-slate-950 flex items-center justify-center shrink-0 font-black shadow-2xs">
+                  <Crown size={22} className="fill-slate-950 text-slate-950" />
                 </div>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">
-                  {subDetails.type} • {subDetails.branches}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-black text-slate-900 leading-tight">
+                      {subDetails.title}
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      <span>✓ Active</span>
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-500 mt-0.5">
+                    {subDetails.type} • {subDetails.branches}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-left sm:text-right bg-white px-4 py-2 rounded-xl border border-amber-100 shadow-2xs shrink-0">
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+                  PLAN PRICE
+                </p>
+                <p className="text-xl font-black text-amber-600">
+                  {subDetails.price} <span className="text-xs font-medium text-slate-400">/mo</span>
                 </p>
               </div>
             </div>
 
-            <div className="text-left sm:text-right bg-white px-4 py-2 rounded-xl border border-amber-100 shadow-2xs shrink-0">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-                PLAN PRICE
+            {/* Features Box */}
+            <div className="bg-white rounded-xl border border-amber-100/90 p-4 mb-5 shadow-2xs">
+              <p className="text-[11px] font-black tracking-wider text-slate-700 uppercase flex items-center gap-1.5 mb-3">
+                <Sparkles size={13} className="text-amber-500 fill-amber-500" />
+                <span>INCLUDED FEATURES & LIMITS</span>
               </p>
-              <p className="text-xl font-black text-amber-600">
-                {subDetails.price} <span className="text-xs font-medium text-slate-400">/mo</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Features Box */}
-          <div className="bg-white rounded-xl border border-amber-100/90 p-4 mb-5 shadow-2xs">
-            <p className="text-[11px] font-black tracking-wider text-slate-700 uppercase flex items-center gap-1.5 mb-3">
-              <Sparkles size={13} className="text-amber-500 fill-amber-500" />
-              <span>INCLUDED FEATURES & LIMITS</span>
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold text-slate-700">
-              {subDetails.features.map((feat, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <CheckCircle2 size={12} className="text-emerald-600" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold text-slate-700">
+                {subDetails.features.map((feat, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                      <CheckCircle2 size={12} className="text-emerald-600" />
+                    </div>
+                    <span>{feat}</span>
                   </div>
-                  <span>{feat}</span>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            {/* Action Footer */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-slate-500 font-medium">
+                Want to unlock more branches, features, or marketing reels?
+              </p>
+              <Link
+                href="/pricing"
+                className="px-5 py-2.5 bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black text-xs rounded-xl transition-all shadow-2xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <span>Upgrade / Change Plan</span>
+                <ArrowRight size={14} />
+              </Link>
             </div>
           </div>
-
-          {/* Action Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-            <p className="text-xs text-slate-500 font-medium">
-              Want to unlock more branches, features, or marketing reels?
-            </p>
+        ) : (
+          <div className="bg-white rounded-2xl p-6 mb-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                <Crown size={22} className="text-slate-400" />
+              </div>
+              <div>
+                <h2 className="text-xl font-black text-slate-900 leading-tight">No Active Plan</h2>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">Subscribe to unlock premium software features, branches, and marketing.</p>
+              </div>
+            </div>
             <Link
               href="/pricing"
-              className="px-5 py-2.5 bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black text-xs rounded-xl transition-all shadow-2xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
-              <span>Upgrade / Change Plan</span>
+              <span>View Plans</span>
               <ArrowRight size={14} />
             </Link>
           </div>
-        </div>
+        )}
 
         {/* 2. PERSONAL DETAILS CARD */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
