@@ -1,7 +1,10 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Caveat } from 'next/font/google';
+
+const caveat = Caveat({ subsets: ['latin'], weight: '700' });
 import {
   Menu, X, Play, Shield, Users, Clock, Monitor, Building2,
   Settings, CreditCard, PieChart, CheckCircle2, ChevronRight,
@@ -9,7 +12,7 @@ import {
   MessageSquare, GraduationCap, Award, Calendar, Briefcase, Camera
 } from 'lucide-react';
 import { toast } from "sonner";
-import { motion } from 'framer-motion';
+import { motion, useInView, animate } from 'framer-motion';
 import {
   Dialog,
   DialogContent,
@@ -22,7 +25,71 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
+import FeatureTooltip from '@/components/FeatureTooltip';
 
+const AnimatedCounter = ({ from = 0, to, duration = 2, suffix = "", prefix = "", decimals = 0 }) => {
+  const nodeRef = useRef(null);
+  const inView = useInView(nodeRef, { once: false, amount: 0.2, margin: "-50px" });
+  useEffect(() => {
+    if (inView) {
+      const controls = animate(from, to, {
+        duration,
+        onUpdate(value) {
+          if (nodeRef.current) {
+            nodeRef.current.textContent = prefix + (decimals > 0 ? value.toFixed(decimals) : Math.round(value).toLocaleString()) + suffix;
+          }
+        },
+      });
+      return () => controls.stop();
+    }
+  }, [from, to, duration, inView, suffix, prefix, decimals]);
+  return <span ref={nodeRef}>{prefix}{from}{suffix}</span>;
+};
+
+const fadeUpVariant = {
+  hidden: { opacity: 0, y: 40 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
+};
+
+const TypewriterHeading = ({ text, className }) => {
+  const [displayedText, setDisplayedText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    let timer;
+    if (!isDeleting && displayedText === text) {
+      timer = setTimeout(() => setIsDeleting(true), 2000);
+    } else if (isDeleting && displayedText === "") {
+      timer = setTimeout(() => setIsDeleting(false), 500);
+    } else {
+      const timeoutTime = isDeleting ? 30 : 80;
+      timer = setTimeout(() => {
+        setDisplayedText(prev => {
+          if (isDeleting) return prev.slice(0, -1);
+          return text.slice(0, prev.length + 1);
+        });
+      }, timeoutTime);
+    }
+    return () => clearTimeout(timer);
+  }, [displayedText, isDeleting, text]);
+
+  return (
+    <h1 className={className}>
+      {displayedText}
+      <motion.span
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 0] }}
+        transition={{ repeat: Infinity, duration: 0.8 }}
+        className="inline-block ml-1 w-[4px] h-[0.8em] bg-blue-600 align-middle"
+      />
+    </h1>
+  );
+};
 const Navbar = ({ onPricingClick }) => (
   <nav className="py-4 px-6 md:px-12 bg-blue-50/70 backdrop-blur-md w-full sticky top-0 z-50 border-b border-white/20 transition-all">
     <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -59,69 +126,93 @@ const Hero = () => (
   <section id="hero" className="relative px-6 md:px-12 pt-16 pb-24 overflow-hidden bg-transparent">
     <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
       {/* Left Content */}
-      <div className="space-y-8 z-10 animate-fade-in-up">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/50 text-blue-700 text-sm font-medium border border-blue-200">
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: false, amount: 0.2 }}
+        className="space-y-8 z-10"
+      >
+        <motion.div variants={fadeUpVariant} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/50 text-blue-700 text-sm font-medium border border-blue-200">
           <Star size={14} className="fill-blue-700" />
           <span>All-in-One Dental Clinic Management Software</span>
-        </div>
+        </motion.div>
 
-        <h1 className="text-5xl md:text-6xl font-bold text-gray-900 leading-tight">
-          Smarter <span className="text-blue-600">Dental<br /> Management</span><br />
-          All in One Place
-        </h1>
+        <TypewriterHeading
+          text="Smarter Dental Management All in One Place"
+          className="text-5xl md:text-6xl font-bold text-gray-900 leading-tight"
+        />
 
-        <p className="text-lg text-gray-600 max-w-lg leading-relaxed">
+        <motion.p variants={fadeUpVariant} className="text-lg text-gray-600 max-w-lg leading-relaxed">
           Manage appointments, patients, treatments, billing, and multi-branch operations effortlessly.
-        </p>
+        </motion.p>
 
-        <div className="flex flex-wrap items-center gap-4 pt-4">
+        <motion.div variants={fadeUpVariant} className="flex flex-wrap items-center gap-4 pt-4 relative">
           <Link href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
             Get Started <ArrowRight size={18} />
           </Link>
+          <FeatureTooltip text="Start your clinic setup!" direction="left" position="bottom" className="left-4 top-[100%] mt-2 hidden sm:flex" />
           <button className="flex items-center gap-2 px-8 py-3.5 bg-white text-gray-700 font-bold rounded-xl border border-gray-200 hover:bg-gray-50 transition-all">
             <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
               <Play size={12} className="text-blue-600 ml-0.5 fill-blue-600" />
             </div>
             Explore Features
           </button>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-wrap items-center gap-6 pt-8 text-sm font-medium text-gray-600">
+        <motion.div variants={fadeUpVariant} className="flex flex-wrap items-center gap-6 pt-8 text-sm font-medium text-gray-600">
           <div className="flex items-center gap-2"><div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><CheckCircle2 size={12} /></div> Easy to Use</div>
           <div className="flex items-center gap-2"><div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><Shield size={12} /></div> Secure & Reliable</div>
           <div className="flex items-center gap-2"><div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><Building2 size={12} /></div> Multi-Branch</div>
           <div className="flex items-center gap-2"><div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><Clock size={12} /></div> 24/7 Support</div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Right Graphic Mockup */}
-      <div className="relative h-[500px] lg:h-[650px] hidden lg:block animate-fade-in-up animate-delay-200 w-full">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, x: 50 }}
+        whileInView={{ opacity: 1, scale: 1, x: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        viewport={{ once: false, amount: 0.2 }}
+        className="relative h-[500px] lg:h-[650px] hidden lg:block w-full"
+      >
         {/* Glow behind image */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-100/50 rounded-full w-[110%] max-w-[700px] aspect-square blur-[100px] z-0"></div>
 
-        {/* Image Container */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-[3rem] lg:rounded-[4rem] w-[90%] max-w-[600px] aspect-square shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] overflow-hidden z-10 border-[6px] border-white">
+        {/* Image Container with floating effect */}
+        <motion.div
+          animate={{ y: [0, -15, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-[3rem] lg:rounded-[4rem] w-[90%] max-w-[600px] aspect-square shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] overflow-hidden z-10 border-[6px] border-white"
+        >
           {/* Cartoon Doctor Image */}
-          <img src="/main-page/mixed_realism_dentist.png" alt="Doctor and Patient Mixed Realism" className="w-full h-full object-cover" />
-        </div>
+          <motion.img
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+            src="/main-page/mixed_realism_dentist.png"
+            alt="Doctor and Patient Mixed Realism"
+            className="w-full h-full object-cover"
+          />
+        </motion.div>
 
 
-      </div>
+      </motion.div>
     </div>
   </section>
 );
 
 const Stats = () => (
   <section id="stats" className="px-6 md:px-12 -mt-12 relative z-20">
-    <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+    <div className="max-w-6xl mx-auto relative">
+      <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 divide-y md:divide-y-0 md:divide-x divide-gray-100">
 
         <div className="flex items-center gap-4 px-4">
           <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
             <Users size={24} />
           </div>
           <div>
-            <div className="text-2xl font-bold text-gray-900">500+</div>
+            <div className="text-2xl font-bold text-gray-900"><AnimatedCounter from={0} to={500} suffix="+" /></div>
             <div className="text-sm text-gray-500">Dental Clinics<br />Trust Us</div>
           </div>
         </div>
@@ -131,7 +222,7 @@ const Stats = () => (
             <Smile size={24} />
           </div>
           <div>
-            <div className="text-2xl font-bold text-gray-900">50,000+</div>
+            <div className="text-2xl font-bold text-gray-900"><AnimatedCounter from={0} to={50000} suffix="+" /></div>
             <div className="text-sm text-gray-500">Patients Managed<br />Every Day</div>
           </div>
         </div>
@@ -141,7 +232,7 @@ const Stats = () => (
             <Settings size={24} />
           </div>
           <div>
-            <div className="text-2xl font-bold text-gray-900">100+</div>
+            <div className="text-2xl font-bold text-gray-900"><AnimatedCounter from={0} to={100} suffix="+" /></div>
             <div className="text-sm text-gray-500">Powerful<br />Features</div>
           </div>
         </div>
@@ -152,7 +243,7 @@ const Stats = () => (
               <Shield size={24} />
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900">99.9%</div>
+              <div className="text-2xl font-bold text-gray-900"><AnimatedCounter from={0} to={99.9} decimals={1} suffix="%" /></div>
               <div className="text-sm text-gray-500">Uptime & Data<br />Security</div>
             </div>
           </div>
@@ -162,14 +253,22 @@ const Stats = () => (
         </div>
 
       </div>
+      </div>
+      <FeatureTooltip text="100+ Powerful Features!" direction="left" className="-right-12 -top-6 hidden lg:flex z-50" />
     </div>
   </section>
 );
 
 const Features = () => (
-  <section id="features" className="px-6 md:px-12 py-24 bg-transparent">
+  <section id="features" className="px-6 md:px-12 py-24 bg-transparent overflow-hidden">
     <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-16">
-      <div className="lg:col-span-1 space-y-6">
+      <motion.div
+        initial={{ opacity: 0, x: -50 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        viewport={{ once: false, amount: 0.2 }}
+        className="lg:col-span-1 space-y-6"
+      >
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/50 text-blue-700 text-sm font-medium border border-blue-200">
           <Settings size={14} className="text-blue-600" />
           <span>Everything You Need</span>
@@ -183,9 +282,15 @@ const Features = () => (
         <button className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all shadow-md shadow-blue-600/20">
           View All Features <ArrowRight size={16} />
         </button>
-      </div>
+      </motion.div>
 
-      <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      <motion.div
+        initial={{ opacity: 0, x: 50 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        viewport={{ once: false, amount: 0.2 }}
+        className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 relative"
+      >
         {[
           { icon: <CheckCircle2 size={20} />, title: "Online Booking", desc: "Allow patients to book appointments 24/7.", color: "blue" },
           { icon: <CreditCard size={20} />, title: "Integrated Billing", desc: "Generate invoices and accept payments easily.", color: "green" },
@@ -207,7 +312,8 @@ const Features = () => (
             <p className="text-gray-500 text-xs leading-relaxed">{feature.desc}</p>
           </div>
         ))}
-      </div>
+        <FeatureTooltip text="Patients can book appointments 24/7  interaction" direction="left" className="-right-16 -top-16 hidden lg:flex" />
+      </motion.div>
     </div>
   </section>
 );
@@ -216,10 +322,16 @@ const Productivity = () => {
   const [activeView, setActiveView] = useState('Day');
 
   return (
-    <section id="productivity" className="px-6 md:px-12 pt-0 pb-24">
+    <section id="productivity" className="px-6 md:px-12 pt-12 pb-24 overflow-hidden">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-12 lg:gap-16 items-center">
         {/* Premium Calendar UI Mockup */}
-        <div className="bg-white rounded-[2rem] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.08)] border border-gray-100 p-8 w-full">
+        <motion.div
+          initial={{ opacity: 0, x: -50 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          viewport={{ once: false, amount: 0.2 }}
+          className="bg-white rounded-[2rem] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.08)] border border-gray-100 p-8 w-full relative"
+        >
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">Appointments</h3>
             <div className="flex gap-4">
@@ -356,10 +468,17 @@ const Productivity = () => {
               )}
             </div>
           </div>
-        </div>
+          <FeatureTooltip text="Schedule, Organize & Manage Appointments" direction="right" className="-left-20 -top-12 hidden xl:flex" />
+        </motion.div>
 
         {/* Content */}
-        <div className="space-y-8">
+        <motion.div
+          initial={{ opacity: 0, x: 50 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          viewport={{ once: false, amount: 0.2 }}
+          className="space-y-8"
+        >
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-100/50 text-blue-700 text-sm font-medium border border-blue-200">
             <Star size={14} className="fill-blue-700" />
             <span>Smart & Organized</span>
@@ -388,7 +507,7 @@ const Productivity = () => {
           <Link href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 inline-flex w-fit">
             Get Started <ArrowRight size={18} />
           </Link>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
@@ -423,7 +542,14 @@ const Testimonials = () => (
             image: "https://randomuser.me/api/portraits/men/45.jpg"
           }
         ].map((testimonial, i) => (
-          <div key={i} className="bg-white p-8 md:p-10 rounded-[1.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 relative mt-4 hover:-translate-y-1 transition-transform duration-300">
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: i * 0.15, ease: "easeOut" }}
+            viewport={{ once: false, amount: 0.2 }}
+            className="bg-white p-8 md:p-10 rounded-[1.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 relative mt-4 hover:-translate-y-1 transition-transform duration-300"
+          >
             <div className="flex gap-1 mb-6 text-[#FFC107]">
               {[...Array(testimonial.stars)].map((_, j) => <Star key={j} size={20} className="fill-current" />)}
             </div>
@@ -441,7 +567,7 @@ const Testimonials = () => (
                 <div className="text-sm text-[#64748b]">{testimonial.clinic}</div>
               </div>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -536,7 +662,13 @@ const InternSection = ({ onOpenModal }) => {
   return (
     <section id="internships" className="px-6 md:px-12 pt-0 pb-24 bg-transparent relative z-20">
       <div className="max-w-7xl mx-auto">
-        <div className="relative overflow-hidden bg-white border border-slate-200 shadow-xl shadow-slate-200/40 rounded-[2.5rem] p-8 md:p-16">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          viewport={{ once: false, amount: 0.2 }}
+          className="relative overflow-hidden bg-white border border-slate-200 shadow-xl shadow-slate-200/40 rounded-[2.5rem] p-8 md:p-16"
+        >
           {/* Ambient light inside card */}
           <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[300px] bg-blue-50/50 rounded-full blur-[100px] pointer-events-none"></div>
           <div className="absolute bottom-[-20%] left-[-10%] w-[50%] h-[250px] bg-indigo-50/30 rounded-full blur-[100px] pointer-events-none"></div>
@@ -557,15 +689,16 @@ const InternSection = ({ onOpenModal }) => {
                 Start your journey with DentCare360. Gain real-world dental clinic management insights, collaborate with seasoned professionals, and work on products powering thousands of practices.
               </p>
 
-              <div className="pt-4">
+              <div className="pt-4 relative w-fit">
                 <Link
                   href="/internships/apply"
-                  className="group relative inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
+                  className="group relative z-0 inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
                 >
                   <span className="relative z-10">Join Now</span>
                   <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
                   <div className="absolute inset-0 bg-white/10 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></div>
                 </Link>
+                <FeatureTooltip text="Keepstart your career!" direction="left" className="-right-16 -top-10 hidden md:flex" />
               </div>
             </div>
 
@@ -603,7 +736,7 @@ const InternSection = ({ onOpenModal }) => {
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
@@ -946,33 +1079,33 @@ const VideoShowcase = () => {
   ];
 
   return (
-    <section id="reels" className="px-6 md:px-12 pt-4 pb-24 bg-transparent relative z-20">
-      <div className="max-w-7xl mx-auto">
+    <section id="reels" className="px-6 md:px-12 pt-4 pb-24 bg-transparent relative z-20 overflow-hidden">
+      <div className="max-w-7xl mx-auto relative">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-extrabold text-[#0f172a] tracking-tight mb-4">See It In Action</h2>
           <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto">Discover how DentCare360 transforms dental practices through our advanced procedures and technology.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {videos.map((vid, idx) => (
-            <motion.div 
-              key={idx} 
-              initial={{ opacity: 0, x: 50 }} 
-              whileInView={{ opacity: 1, x: 0 }} 
-              transition={{ duration: 0.6, delay: idx * 0.15, type: 'spring', stiffness: 100 }} 
-              viewport={{ once: true, margin: "-100px" }}
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, x: idx < 2 ? -50 : 50 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: idx * 0.15, type: 'spring', stiffness: 100 }}
+              viewport={{ once: false, amount: 0.2 }}
               className="relative aspect-[9/16] rounded-[2rem] overflow-hidden shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] bg-black group hover:-translate-y-2 transition-all duration-500 border-[3px] border-white/50 hover:border-white"
             >
-              <video 
-                src={`/landing_page_video/${vid.src}`} 
+              <video
+                src={`/landing_page_video/${vid.src}`}
                 className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
-                autoPlay 
-                loop 
-                muted 
-                playsInline 
+                autoPlay
+                loop
+                muted
+                playsInline
               />
               {/* Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
-              
+
               {/* Bottom Content */}
               <div className="absolute bottom-0 left-0 w-full p-8 text-center transform translate-y-3 group-hover:translate-y-0 transition-transform duration-500">
                 <p className="text-orange-500 text-[11px] font-extrabold tracking-[0.2em] uppercase mb-3 drop-shadow-md">{vid.subtitle}</p>
@@ -981,6 +1114,7 @@ const VideoShowcase = () => {
             </motion.div>
           ))}
         </div>
+        <FeatureTooltip text="See real clinical workflows" direction="left" className="right-[12rem] top-[6rem] hidden lg:flex" />
       </div>
     </section>
   );

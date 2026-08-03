@@ -26,7 +26,8 @@ import {
   Home,
   ShieldAlert,
   GraduationCap,
-  Globe
+  Globe,
+  User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -367,7 +368,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                   <TooltipTrigger render={<button onClick={() => { toggleSettings(); }} className="w-10 h-10 flex items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-all" />}>
                     <Settings size={20} className="text-gray-500 shrink-0" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="font-semibold ml-2">Settings</TooltipContent>
+                  <TooltipContent side="right" className="font-semibold ml-2">Profile</TooltipContent>
                 </Tooltip>
               </div>
             ) : (
@@ -387,6 +388,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                 {settingsOpen && (
                   <ul className="ml-6 mt-1 space-y-1">
                     {settingsItems.map((item) => {
+                      ``
                       const isActive = pathname.startsWith(item.href);
                       return (
                         <li key={item.href}>
@@ -524,7 +526,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                     'patients': 'Patients',
                     'appointments': 'Appointments',
                     'finance': 'Finance',
-                    'settings': 'Settings',
+                    'settings': 'Profile',
                     'branches': 'Branches',
                     'staff': 'Staff',
                     'doctors': 'Doctors',
@@ -590,7 +592,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                   </div>
                 ) : (
                   <div className="relative" ref={userDropdownRef}>
-                    <button 
+                    <button
                       onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
                       className="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer text-left w-full focus:outline-none"
                     >
@@ -611,7 +613,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                         </div>
                         <div className="py-1.5 flex flex-col">
                           <Link href="/dashboard/settings" onClick={() => setIsUserDropdownOpen(false)} className="flex items-center gap-3 px-5 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 transition-colors">
-                            <Settings size={18} className="text-slate-400 shrink-0" /> Settings
+                            <User size={18} className="text-slate-400 shrink-0" /> Profile
                           </Link>
                           <Link href="/pricing" onClick={() => setIsUserDropdownOpen(false)} className="flex items-center gap-3 px-5 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 transition-colors">
                             <DollarSign size={18} className="text-slate-400 shrink-0" /> Pricing

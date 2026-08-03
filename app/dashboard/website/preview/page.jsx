@@ -114,7 +114,7 @@ const mapToApiPayload = (data, templateId) => {
     gallery_section: {
       galleryEyebrow: data.galleryEyebrow,
       galleryTitle: data.galleryTitle,
-      galleryImages: data.galleryImages,
+      galleryImages: (data.galleryImages || []).map(({ file, ...rest }) => rest),
     },
     branches_section: {
       branchesTitle: data.branchesTitle,
@@ -122,7 +122,7 @@ const mapToApiPayload = (data, templateId) => {
     },
     doctors_section: {
       doctorsTitle: data.doctorsTitle,
-      doctors: data.doctors,
+      doctors: (data.doctors || []).map(({ file, ...rest }) => rest),
     },
     contact_section: {
       contactEyebrow: data.contactEyebrow,
@@ -384,19 +384,91 @@ function CustomizerContent() {
     const loadConfig = async () => {
       try {
         setIsLoading(true);
+        
+        // 1. Fetch website config
         const res = await apiFetch("/admin/website", { method: "GET", skipCache: true });
         const result = await res.json();
+        const hasSavedConfig = res.ok && result.success && result.data && Object.keys(result.data).length > 0;
+        const mappedData = hasSavedConfig ? mapFromApiPayload(result.data) : {};
 
-        if (res.ok && result.success && result.data && Object.keys(result.data).length > 0) {
-          const mappedData = mapFromApiPayload(result.data);
-          setData({ ...initialConfig, ...mappedData });
+        // 2. Fetch fallback/prefill data from DB
+        let prefill = {};
+        try {
+          const promises = [
+            apiFetch("/organization/me", { skipCache: true }),
+            apiFetch("/auth/me", { skipCache: true }),
+            apiFetch("/branches", { skipCache: true })
+          ];
+          const [orgRes, authRes, branchesRes] = await Promise.all(promises);
+
+          if (orgRes.ok) {
+            const orgResult = await orgRes.json();
+            if (orgResult.success && orgResult.data) {
+              prefill.clinicName = orgResult.data.name || "";
+              prefill.phone = orgResult.data.phone || "";
+              prefill.whatsappNumber = orgResult.data.phone || "";
+            }
+          }
+          if (authRes.ok) {
+            const authResult = await authRes.json();
+            if (authResult.success && authResult.data) {
+              prefill.email = authResult.data.email || "";
+            }
+          }
+          if (branchesRes.ok) {
+            const branchesResult = await branchesRes.json();
+            if (branchesResult.success && branchesResult.data && branchesResult.data.length > 0) {
+              const branch = branchesResult.data[0];
+              prefill.address = branch.address || "";
+              
+              const formatTime = (timeStr) => {
+                if (!timeStr) return '';
+                const [hours, minutes] = timeStr.split(':');
+                const d = new Date();
+                d.setHours(parseInt(hours, 10));
+                d.setMinutes(parseInt(minutes, 10));
+                return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+              };
+              const start = formatTime(branch.start_time || branch.startTime);
+              const end = formatTime(branch.end_time || branch.endTime);
+              if (start && end) {
+                prefill.workingHours = `Mon - Sat: ${start} - ${end} | Sunday: By Appointment`;
+              }
+
+              // Populate database branches to prefill
+              prefill.branches = branchesResult.data.map(b => ({
+                id: b.id,
+                name: b.name,
+                phone: b.phone || "",
+                address: b.address || ""
+              }));
+            }
+          }
+        } catch (err) {
+          console.error("Failed to fetch prefill data", err);
+        }
+
+        // 3. Set the data
+        setData({ 
+          ...initialConfig, 
+          ...mappedData,
+          branches: mappedData.branches && mappedData.branches.length > 0 ? mappedData.branches : (prefill.branches || initialConfig.branches),
+          clinicName: mappedData.clinicName || prefill.clinicName || initialConfig.clinicName,
+          phone: mappedData.phone || prefill.phone || initialConfig.phone,
+          whatsappNumber: mappedData.whatsappNumber || prefill.whatsappNumber || initialConfig.whatsappNumber,
+          email: mappedData.email || prefill.email || initialConfig.email,
+          address: mappedData.address || prefill.address || initialConfig.address,
+          workingHours: mappedData.workingHours || prefill.workingHours || initialConfig.workingHours
+        });
+
+        if (hasSavedConfig) {
           setSlug(result.data.slug || "");
           setInitialSlug(result.data.slug || "");
         } else {
-          setData(initialConfig);
           setSlug("");
           setInitialSlug("");
         }
+
       } catch (err) {
         console.error("Failed to load website config", err);
         setData(initialConfig);
@@ -466,19 +538,19 @@ function CustomizerContent() {
       });
 
       // Append files with dynamic dot-notation paths
-      if (logoFile) {
+      if (logoFile && (logoFile instanceof Blob || logoFile instanceof File)) {
         formData.append("branding.logoUrl", logoFile);
       }
-      if (heroImageFile) {
+      if (heroImageFile && (heroImageFile instanceof Blob || heroImageFile instanceof File)) {
         formData.append("hero_section.heroBannerImage", heroImageFile);
       }
-      if (aboutImageFile) {
+      if (aboutImageFile && (aboutImageFile instanceof Blob || aboutImageFile instanceof File)) {
         formData.append("about_section.aboutImage", aboutImageFile);
       }
 
       if (data.galleryImages && data.galleryImages.length > 0) {
         data.galleryImages.forEach((img, idx) => {
-          if (img.file) {
+          if (img.file && (img.file instanceof Blob || img.file instanceof File)) {
             formData.append(`gallery_section.galleryImages.${idx}.url`, img.file, img.file.name);
           }
         });
@@ -486,7 +558,7 @@ function CustomizerContent() {
 
       if (data.doctors && data.doctors.length > 0) {
         data.doctors.forEach((doc, idx) => {
-          if (doc.file) {
+          if (doc.file && (doc.file instanceof Blob || doc.file instanceof File)) {
             formData.append(`doctors_section.doctors.${idx}.image`, doc.file, doc.file.name);
           }
         });
@@ -703,31 +775,26 @@ function CustomizerContent() {
                     className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
                   />
                 </div>
-
-                <div>
-                  <label className="block text-slate-600 font-semibold mb-1">Clinic Subtitle (Line 2)</label>
-                  <input
-                    type="text"
-                    value={data.clinicSub || ""}
-                    onChange={(e) => updateField("clinicSub", e.target.value)}
-                    className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 ${theme.inputFocus} focus:outline-none`}
-                  />
-                </div>
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">Website Subdomain / Slug</label>
-                  <div className="relative flex items-center">
-                    <input
-                      type="text"
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-                      className={`w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 pr-10 text-slate-900 ${theme.inputFocus} focus:outline-none`}
-                      placeholder="e.g. my-clinic-name"
-                    />
-                    <div className="absolute right-3 flex items-center">
-                      {isValidatingSlug && <RefreshCw size={16} className="animate-spin text-slate-400" />}
-                      {!isValidatingSlug && slugAvailable === true && <Check size={16} className="text-emerald-500 font-bold" />}
-                      {!isValidatingSlug && slugAvailable === false && <X size={16} className="text-red-500 font-bold" />}
+                  <div className="flex items-center">
+                    <div className="relative flex-1">
+                      <input
+                        type="text"
+                        value={slug}
+                        onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                        className={`w-full bg-slate-50 border border-slate-200 rounded-l-lg p-2.5 pr-10 text-slate-900 ${theme.inputFocus} focus:outline-none`}
+                        placeholder="e.g. my-clinic-name"
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                        {isValidatingSlug && <RefreshCw size={16} className="animate-spin text-slate-400" />}
+                        {!isValidatingSlug && slugAvailable === true && <Check size={16} className="text-emerald-500 font-bold" />}
+                        {!isValidatingSlug && slugAvailable === false && <X size={16} className="text-red-500 font-bold" />}
+                      </div>
                     </div>
+                    <span className="bg-slate-100 border border-l-0 border-slate-200 rounded-r-lg p-2.5 text-slate-500 text-xs font-medium select-none whitespace-nowrap">
+                      .dentcare360.in
+                    </span>
                   </div>
                   {slugAvailable === false && (
                     <p className="text-red-500 text-[10px] mt-1 font-semibold">This subdomain is already taken</p>

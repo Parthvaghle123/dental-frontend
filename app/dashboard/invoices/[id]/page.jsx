@@ -344,8 +344,8 @@ export default function InvoiceDetailsPage() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
 
-        <div className="relative flex flex-col xl:flex-row xl:items-start justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full">
+        <div className="relative flex flex-col min-[1800px]:flex-row min-[1800px]:items-start justify-between gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full min-[1800px]:w-auto min-[1800px]:flex-auto">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => router.back()}
@@ -382,11 +382,11 @@ export default function InvoiceDetailsPage() {
             </div>
           </div>
 
-          <div className="flex flex-row flex-wrap sm:flex-col gap-3 xl:items-end w-full xl:w-auto shrink-0 mt-2 xl:mt-0">
+          <div className="flex flex-row flex-wrap items-center gap-3 w-full min-[1800px]:w-auto shrink-0 mt-2 min-[1800px]:mt-0">
             <Button
               onClick={() => window.open(`/print/invoice/${invoiceId}`, '_blank')}
               variant="outline"
-              className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold"
+              className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-4 py-2 h-auto text-sm"
             >
               <Printer className="w-4 h-4 mr-2" />
               Print Invoice
@@ -397,7 +397,7 @@ export default function InvoiceDetailsPage() {
                   <Button
                     onClick={() => setShowEditModal(true)}
                     variant="outline"
-                    className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold"
+                    className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold px-4 py-2 h-auto text-sm"
                   >
                     <FileText className="w-4 h-4 mr-2" />
                     Edit Invoice
@@ -407,7 +407,7 @@ export default function InvoiceDetailsPage() {
                   onClick={handleCancelInvoiceClick}
                   disabled={cancelling}
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold"
+                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold px-4 py-2 h-auto text-sm"
                 >
                   {cancelling ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <XCircle className="w-4 h-4 mr-2" />}
                   Cancel Invoice

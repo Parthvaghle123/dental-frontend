@@ -506,9 +506,16 @@ export default function ClinicBranchesPage() {
 
               <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl flex items-center justify-center border shrink-0 overflow-hidden" style={{ backgroundColor: `${branch.color_code || '#3B82F6'}15`, color: branch.color_code || '#3B82F6', borderColor: `${branch.color_code || '#3B82F6'}30` }}>
+                  <div 
+                    className="h-10 w-10 rounded-xl flex items-center justify-center border shrink-0 overflow-hidden" 
+                    style={
+                      branch.logo_url 
+                        ? { backgroundColor: '#ffffff', borderColor: '#e2e8f0' } 
+                        : { backgroundColor: `${branch.color_code || '#3B82F6'}15`, color: branch.color_code || '#3B82F6', borderColor: `${branch.color_code || '#3B82F6'}30` }
+                    }
+                  >
                     {branch.logo_url ? (
-                      <img src={branch.logo_url} alt={branch.name} className="h-full w-full object-contain" />
+                      <img src={branch.logo_url} alt={branch.name} className="h-full w-full object-cover scale-[1.35] translate-y-[2px]" />
                     ) : (
                       <Building2 className="h-5 w-5" />
                     )}

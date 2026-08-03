@@ -48,6 +48,7 @@ export default async function PublicWebsiteRenderer({ subdomain, preview = false
           ...adminData.services_section,
           ...adminData.gallery_section,
           ...adminData.doctors_section,
+          ...adminData.branches_section,
           ...adminData.contact_section,
           template_id: adminData.template_id || 'royal_obsidian'
         };
@@ -72,6 +73,7 @@ export default async function PublicWebsiteRenderer({ subdomain, preview = false
         ...apiData.services_section,
         ...apiData.gallery_section,
         ...apiData.doctors_section,
+        ...apiData.branches_section,
         ...apiData.contact_section,
         template_id: apiData.template_id || 'royal_obsidian'
       };

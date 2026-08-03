@@ -37,7 +37,7 @@ export default function InvoicePrintPage() {
     const fetchInvoice = async () => {
       try {
         setLoading(true);
-        const res = await apiFetch(`/invoices/${invoiceId}`);
+        const res = await apiFetch(`/invoices/${invoiceId}`, { skipCache: true });
         if (res.ok) {
           const data = await res.json();
           const invoiceData = data.data || data;
@@ -45,7 +45,7 @@ export default function InvoicePrintPage() {
 
           const branchId = invoiceData.branch_id || invoiceData.branch?.id;
           if (branchId) {
-            apiFetch(`/branches/${branchId}`).then(async (branchRes) => {
+            apiFetch(`/branches/${branchId}`, { skipCache: true }).then(async (branchRes) => {
               if (branchRes.ok) {
                 const branchData = await branchRes.json();
                 setInvoice(prev => ({
@@ -189,13 +189,13 @@ export default function InvoicePrintPage() {
 
           {/* Left Details */}
           <div className="flex items-center gap-6 relative z-10 w-[65%]">
-            <div className="w-24 h-24 rounded-full border border-gray-200 shadow-sm flex items-center justify-center shrink-0 bg-white relative">
+            <div className={`w-24 h-24 rounded-full border border-gray-200 shadow-sm flex items-center justify-center shrink-0 bg-white relative overflow-hidden ${invoice?.branch?.logo_url ? 'p-0' : 'p-1'}`}>
               <div className="absolute top-4 left-4 text-[#0f2851] opacity-30"><Sparkle className="w-3 h-3" /></div>
               <div className="absolute top-6 right-5 text-[#0f2851] opacity-50"><Sparkle className="w-5 h-5" /></div>
               <img
                 src={invoice?.branch?.logo_url || "/main-page/dental-logo.png"}
                 alt={invoice?.branch?.name || "Dental Logo"}
-                className="max-w-full max-h-full object-contain"
+                className={invoice?.branch?.logo_url ? "h-full w-full object-cover scale-[1.35] translate-y-[2px]" : "max-w-full max-h-full object-contain"}
               />
             </div>
             <div>

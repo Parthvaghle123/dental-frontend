@@ -247,7 +247,7 @@ export default function GeneralSettingsPage() {
     <div className="space-y-6 pb-12 max-w-[860px] mx-auto pt-2">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">General Settings</h1>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Profile</h1>
         <p className="text-xs text-slate-400 font-medium mt-0.5">
           Manage your personal information, login credentials, and clinic details.
         </p>

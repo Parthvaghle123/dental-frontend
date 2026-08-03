@@ -21,7 +21,7 @@ export default function PrescriptionPrintPage() {
     const fetchPrescription = async () => {
       try {
         setLoading(true);
-        const res = await apiFetch(`/prescriptions/${prescriptionId}`);
+        const res = await apiFetch(`/prescriptions/${prescriptionId}`, { skipCache: true });
         if (res.ok) {
           const data = await res.json();
           const presData = data.data || data;
@@ -31,7 +31,7 @@ export default function PrescriptionPrintPage() {
           // Fetch full branch details asynchronously to not block rendering
           const branchId = presData.branch_id || presData.branch?.id;
           if (branchId) {
-            apiFetch(`/branches/${branchId}`).then(async (branchRes) => {
+            apiFetch(`/branches/${branchId}`, { skipCache: true }).then(async (branchRes) => {
               if (branchRes.ok) {
                 const branchData = await branchRes.json();
                 setPrescription(prev => ({
@@ -158,11 +158,11 @@ export default function PrescriptionPrintPage() {
           <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-5">
               {/* Dental Logo */}
-              <div className="w-[84px] h-[84px] shrink-0 flex items-center justify-center bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 p-1">
+              <div className={`w-[84px] h-[84px] shrink-0 flex items-center justify-center bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100 ${prescription?.branch?.logo_url ? 'p-0' : 'p-1'}`}>
                 <img 
                   src={prescription?.branch?.logo_url || "/main-page/dental-logo.png"} 
                   alt={prescription?.branch?.name || "Dental Logo"} 
-                  className="max-w-full max-h-full object-contain" 
+                  className={prescription?.branch?.logo_url ? "h-full w-full object-cover scale-[1.35] translate-y-[2px]" : "max-w-full max-h-full object-contain"} 
                 />
               </div>
               <div>

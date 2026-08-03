@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useInView, animate } from 'framer-motion';
 import { 
   Smile, Calendar, Menu, X, ArrowRight, CheckCircle2, Shield, 
   Users, Activity, Heart, Stethoscope, Sparkles, Layers, Phone, MapPin, ShieldCheck, ChevronRight, Send
@@ -16,6 +17,69 @@ const ICON_MAP = {
   Cpu: Shield, // Fallback
   Stethoscope: Stethoscope,
   Users: Users
+};
+
+const AnimatedCounter = ({ from = 0, to, duration = 2 }) => {
+  const nodeRef = useRef(null);
+  const inView = useInView(nodeRef, { once: false, amount: 0.2, margin: "-50px" });
+  useEffect(() => {
+    if (inView) {
+      const controls = animate(from, to, {
+        duration,
+        onUpdate(value) {
+          if (nodeRef.current) {
+            nodeRef.current.textContent = Math.round(value) + (to > 15 ? "+" : "");
+          }
+        },
+      });
+      return () => controls.stop();
+    }
+  }, [from, to, duration, inView]);
+  return <span ref={nodeRef}>{from}</span>;
+};
+
+const TypewriterHeading = ({ text, className }) => {
+  const [displayedText, setDisplayedText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  
+  useEffect(() => {
+    let timer;
+    if (!isDeleting && displayedText === text) {
+      timer = setTimeout(() => setIsDeleting(true), 2000);
+    } else if (isDeleting && displayedText === "") {
+      timer = setTimeout(() => setIsDeleting(false), 500);
+    } else {
+      const timeoutTime = isDeleting ? 30 : 80;
+      timer = setTimeout(() => {
+        setDisplayedText(prev => {
+          if (isDeleting) return prev.slice(0, -1);
+          return text.slice(0, prev.length + 1);
+        });
+      }, timeoutTime);
+    }
+    return () => clearTimeout(timer);
+  }, [displayedText, isDeleting, text]);
+
+  return (
+    <h1 className={className}>
+      {displayedText}
+      <motion.span
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 0] }}
+        transition={{ repeat: Infinity, duration: 0.8 }}
+        className="inline-block ml-1 w-[4px] h-[0.8em] bg-emerald-600 align-middle"
+      />
+    </h1>
+  );
+};
+
+const fadeUpVariant = {
+  hidden: { opacity: 0, y: 40 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
+};
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
 };
 
 export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
@@ -76,18 +140,14 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                 <div className="text-sm sm:text-base font-black tracking-tight text-slate-800 uppercase leading-none truncate">
                   {data.clinicName}
                 </div>
-                {!isMobileFrame && (
-                  <div className="text-[10px] sm:text-[11px] tracking-widest text-slate-500 font-bold uppercase mt-1 truncate">
-                    {data.clinicSub}
-                  </div>
-                )}
+
               </div>
             </div>
 
             {/* Desktop Nav Links */}
             {isDesktopFrame && (
               <nav className="hidden xl:flex items-center justify-center flex-1 gap-8 text-sm font-semibold text-slate-600">
-                {['home', 'about', 'services', 'doctors', 'gallery', 'contact'].map((id) => (
+                {['home', 'services', 'doctors', 'gallery', 'branches'].map((id) => (
                   <button
                     key={id}
                     onClick={() => scrollToSection(id)}
@@ -125,7 +185,7 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
         {isMobileMenuOpen && (
           <div className="bg-white border-b border-slate-100 p-4 space-y-3 shadow-lg z-30 animate-fadeIn">
             <div className="grid grid-cols-2 gap-2">
-              {['home', 'about', 'services', 'doctors', 'gallery', 'contact'].map((id) => (
+              {['home', 'services', 'doctors', 'gallery', 'branches'].map((id) => (
                 <button
                   key={id}
                   onClick={() => {
@@ -148,21 +208,28 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
         <section id="preview-sec-home" className="relative bg-white px-4 sm:px-8 py-12 sm:py-16 overflow-hidden">
           <div className={`grid grid-cols-1 ${isDesktopFrame ? "xl:grid-cols-2" : "grid-cols-1"} gap-10 max-w-7xl mx-auto items-center relative z-10`}>
             {/* Left Column */}
-            <div className="space-y-6">
+            <motion.div 
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: false, amount: 0.2 }}
+              className="space-y-6"
+            >
               {data.heroEyebrow && (
-                <div className="inline-block px-3 py-1 bg-emerald-50 text-emerald-600 font-bold text-xs tracking-wider uppercase rounded-full">
+                <motion.div variants={fadeUpVariant} className="inline-block px-3 py-1 bg-emerald-50 text-emerald-600 font-bold text-xs tracking-wider uppercase rounded-full">
                   {data.heroEyebrow}
-                </div>
+                </motion.div>
               )}
-              <h1 className={`font-black text-slate-800 leading-[1.15] ${isMobileFrame ? "text-4xl" : "text-5xl sm:text-6xl"} whitespace-pre-line`}>
-                {data.heroTitle}
-              </h1>
+              <TypewriterHeading 
+                text={data.heroTitle}
+                className={`font-black text-slate-800 leading-[1.15] ${isMobileFrame ? "text-xl sm:text-2xl" : "text-2xl sm:text-4xl xl:text-5xl"} whitespace-pre-line`}
+              />
 
-              <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-sm">
+              <motion.p variants={fadeUpVariant} className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-sm">
                 {data.heroSubtitle}
-              </p>
+              </motion.p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-4">
+              <motion.div variants={fadeUpVariant} className="flex flex-wrap items-center gap-4 pt-4">
                 <button
                   onClick={handleBookAppointment}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-base px-6 py-3 rounded-md shadow-md transition-all flex items-center gap-2"
@@ -176,31 +243,45 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                 >
                   {data.heroSecondaryCta || "Learn More"} <ArrowRight size={16} />
                 </button>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
             {/* Right Column Image */}
-            <div className={`relative ${isMobileFrame ? "mt-8" : "mt-0"}`}>
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, x: 50 }}
+              whileInView={{ opacity: 1, scale: 1, x: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              viewport={{ once: false, amount: 0.2 }}
+              className={`relative ${isMobileFrame ? "mt-8" : "mt-0"}`}
+            >
               {/* Background accent shape removed */}
               <div className="relative rounded-[40px] rounded-br-none overflow-hidden aspect-[4/3] w-full bg-slate-200">
-                <img
+                <motion.img
+                  animate={{ scale: [1, 1.05, 1] }}
+                  transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
                   src="/templates/minimal_dental_treatment.png"
                   alt="Hero Patient"
                   className="w-full h-full object-cover object-center"
                 />
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* FEATURES BANNER */}
         <section className="bg-white py-12 px-4 sm:px-8 relative z-20">
           <div className="max-w-7xl mx-auto">
-            <div className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-2 gap-y-6 gap-x-2" : isTabletFrame ? "grid-cols-2 gap-6" : "md:grid-cols-4 gap-4"} bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 p-4 sm:p-6`}>
+            <motion.div 
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: false, amount: 0.2 }}
+              className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-2 gap-y-6 gap-x-2" : isTabletFrame ? "grid-cols-2 gap-6" : "md:grid-cols-4 gap-4"} bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 p-4 sm:p-6`}
+            >
               {(data.heroBadges || []).map((b, i) => {
                 const Icon = ICON_MAP[b.icon] || CheckCircle2;
                 return (
-                  <div key={i} className={`flex ${isMobileFrame ? "flex-col items-center text-center gap-2" : "items-start gap-4"} p-2`}>
+                  <motion.div variants={fadeUpVariant} key={i} className={`flex ${isMobileFrame ? "flex-col items-center text-center gap-2" : "items-start gap-4"} p-2`}>
                     <div className="w-10 h-10 flex items-center justify-center shrink-0">
                       <Icon size={28} className="text-emerald-600 stroke-[1.5]" />
                     </div>
@@ -208,26 +289,42 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                       <div className="text-[11px] sm:text-sm font-bold text-slate-800 leading-tight">{b.title}</div>
                       <div className="text-[10px] sm:text-xs text-slate-500 leading-snug">{b.desc}</div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* OUR SERVICES */}
-        <section id="preview-sec-services" className="px-4 sm:px-8 py-16 bg-white">
+        <section id="preview-sec-services" className="px-4 sm:px-8 py-16 bg-white overflow-hidden">
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="flex items-center justify-center gap-4">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="flex items-center justify-center gap-4"
+            >
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">{data.servicesTitle || "Our Services"}</h2>
               <div className="w-12 h-0.5 bg-emerald-600"></div>
-            </div>
+            </motion.div>
 
-            <div className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-1" : isTabletFrame ? "grid-cols-2" : "md:grid-cols-3"} gap-6`}>
+            <motion.div 
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              viewport={{ once: false, amount: 0.2 }}
+              className={`grid grid-cols-1 ${isMobileFrame ? "grid-cols-1" : isTabletFrame ? "grid-cols-2" : "md:grid-cols-3"} gap-6`}
+            >
               {(data.services || []).map((srv, idx) => (
-                <div
-                  key={idx}
-                  className="p-6 rounded-2xl bg-white/80 border border-emerald-500/20 hover:border-emerald-500/60 transition-all duration-300 group hover:-translate-y-1 shadow-sm hover:shadow-md space-y-4 text-left"
+                <motion.div
+                  variants={{
+                    hidden: { opacity: 0, scale: 0.85 },
+                    visible: { opacity: 1, scale: 1, transition: { duration: 0.5, type: "spring", bounce: 0.4 } }
+                  }}
+                  whileHover={{ scale: 1.03, boxShadow: "0px 10px 30px rgba(0,0,0,0.08)" }}
+                  key={srv.id || idx}
+                  className="p-6 rounded-2xl bg-white border border-emerald-500/20 hover:border-emerald-500/60 transition-colors duration-300 group shadow-sm space-y-4 text-left"
                 >
                   <div>
                     <h3 className="text-lg font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">
@@ -237,75 +334,121 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                       {srv.desc}
                     </p>
                   </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* DOCTORS SECTION */}
-        <section id="preview-sec-doctors" className="px-4 sm:px-8 py-16 bg-slate-50/50">
+        <section id="preview-sec-doctors" className="px-4 sm:px-8 py-16 bg-slate-50/50 overflow-hidden">
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="flex items-center justify-center gap-4">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="flex items-center justify-center gap-4"
+            >
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 text-center">{data.doctorsTitle || "Our Doctors"}</h2>
               <div className="w-12 h-0.5 bg-emerald-600"></div>
-            </div>
+            </motion.div>
 
-            <div className="relative overflow-hidden w-full group py-4">
-              <div className="flex w-max animate-marquee space-x-4 sm:space-x-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              transition={{ duration: 1 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="relative overflow-hidden w-full group py-4"
+            >
+              <div className="flex w-max animate-marquee space-x-4 sm:space-x-6 hover:[animation-play-state:paused]">
                 {[...(data.doctors || []), ...(data.doctors || [])].map((doc, idx) => (
-                  <div key={`${doc.name}-${idx}`} className="w-56 sm:w-64 shrink-0 bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all p-4 space-y-4">
+                  <motion.div 
+                    whileHover={{ y: -8, scale: 1.02, boxShadow: "0px 15px 40px rgba(0,0,0,0.12)" }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                    key={`${doc.name}-${idx}`} 
+                    className="w-56 sm:w-64 shrink-0 bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm p-4 space-y-4 transition-colors duration-300 hover:border-emerald-200"
+                  >
                     <div className="aspect-square bg-slate-100 rounded-xl overflow-hidden relative">
+                      <div className="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/5 transition-colors duration-300 z-10" />
                       <img
                         src={getImageUrl(doc.image)}
                         alt={doc.name}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700 relative z-0"
                       />
                     </div>
-                    <div className="text-center">
+                    <div className="text-center relative z-20 bg-white">
                       <h3 className="font-bold text-slate-800 text-sm">{doc.name}</h3>
                       <p className="text-[10px] text-slate-500 mt-1 font-semibold">{doc.degree}</p>
                       <p className="text-[11px] text-slate-600 mt-1">{doc.spec}</p>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* CLINIC GALLERY */}
-        <section id="preview-sec-gallery" className="px-4 sm:px-8 py-16 bg-white">
+        <section id="preview-sec-gallery" className="px-4 sm:px-8 py-16 bg-white overflow-hidden">
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="flex items-center justify-center gap-4">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="flex items-center justify-center gap-4"
+            >
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 text-center">{data.galleryTitle || "Clinic Gallery"}</h2>
               <div className="w-12 h-0.5 bg-emerald-600"></div>
-            </div>
+            </motion.div>
 
-            <div className="relative overflow-hidden w-full group py-4">
-              <div className="flex w-max animate-marquee space-x-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              transition={{ duration: 1.2 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="relative overflow-hidden w-full group py-4"
+            >
+              <div className="flex w-max animate-marquee space-x-4 hover:[animation-play-state:paused]">
                 {[...(data.galleryImages || []), ...(data.galleryImages || [])].map((img, idx) => (
-                  <div key={`${img.id || idx}-${idx}`} className="group/item relative h-48 sm:h-56 w-64 sm:w-80 rounded-2xl overflow-hidden border border-slate-100 shadow-sm shrink-0">
-                    <img src={getImageUrl(img.url)} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
-                    <div className="absolute inset-0 bg-slate-900/0 group-hover/item:bg-slate-900/10 transition-colors"></div>
+                  <div key={`${img.id || idx}-${idx}`} className="group/item relative h-48 sm:h-56 w-64 sm:w-80 rounded-2xl overflow-hidden border border-slate-100 shadow-sm shrink-0 cursor-pointer">
+                    <img src={getImageUrl(img.url)} alt={img.title} className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-700 relative z-0" />
+                    <div className="absolute inset-0 bg-slate-900/0 group-hover/item:bg-slate-900/20 transition-colors duration-500 z-10"></div>
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* BRANCHES SECTION */}
-        <section id="preview-sec-branches" className="px-4 sm:px-8 py-16 bg-slate-50/50">
+        <section id="preview-sec-branches" className="px-4 sm:px-8 py-16 bg-slate-50/50 overflow-hidden">
           <div className="max-w-7xl mx-auto space-y-10">
-            <div className="flex items-center justify-center gap-4">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: false, amount: 0.2 }}
+              className="flex items-center justify-center gap-4"
+            >
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 text-center">{data.branchesTitle || "Our Branches"}</h2>
               <div className="w-12 h-0.5 bg-emerald-600"></div>
-            </div>
+            </motion.div>
 
-            <div className={`grid ${isDesktopFrame ? "grid-cols-2" : "grid-cols-1"} gap-8`}>
+            <motion.div 
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              viewport={{ once: false, amount: 0.2, margin: "-50px" }}
+              className={`grid ${isDesktopFrame ? "grid-cols-2" : "grid-cols-1"} gap-8`}
+            >
               {(data.branches || []).map((branch, idx) => (
-                <div key={idx} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 relative overflow-hidden flex flex-col sm:flex-row gap-5">
+                <motion.div 
+                  variants={{
+                    hidden: { opacity: 0, scale: 0.8 },
+                    visible: { opacity: 1, scale: 1, transition: { duration: 0.5, type: "spring", bounce: 0.3 } }
+                  }}
+                  key={branch.id || idx} 
+                  className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300 relative overflow-hidden flex flex-col sm:flex-row gap-5"
+                >
                   {/* Left Icon Block */}
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0 border border-emerald-100 relative">
                     <div className="absolute inset-0 bg-emerald-500/5 rounded-2xl animate-pulse"></div>
@@ -346,53 +489,59 @@ export default function NordicPureTemplate({ data, deviceMode, activeTab }) {
                   
                   {/* Watermark Icon */}
                   <MapPin size={160} className="absolute -bottom-10 -right-10 text-emerald-50 opacity-[0.2] rotate-12 pointer-events-none" />
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* FOOTER / CONTACT INFO */}
-        <footer id="preview-sec-contact" className="bg-[#f2fcf8] border-t border-emerald-100 px-4 sm:px-8 py-10 mt-8">
-          <div className={`max-w-7xl mx-auto flex ${isMobileFrame ? "flex-col gap-6 divide-y divide-emerald-200" : "flex-col md:flex-row gap-8 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-emerald-200"} items-start justify-between`}>
+        <footer id="preview-sec-contact" className="bg-[#f2fcf8] border-t border-emerald-100 px-4 sm:px-8 py-10 mt-8 overflow-hidden">
+          <motion.div 
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: false, amount: 0.2 }}
+            className={`max-w-7xl mx-auto flex ${isMobileFrame ? "flex-col gap-6 divide-y divide-emerald-200" : "flex-col md:flex-row gap-8 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-emerald-200"} items-start justify-between`}
+          >
             
-            <div className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6 first:pt-0" : "pt-6 md:pt-0"} cursor-pointer group`} onClick={handleBookAppointment}>
+            <motion.div variants={fadeUpVariant} className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6 first:pt-0" : "pt-6 md:pt-0"} cursor-pointer group`} onClick={handleBookAppointment}>
               <div className="flex items-center gap-4">
-                <div className="flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <div className="flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
                   <Calendar size={28} className="text-emerald-600 stroke-[1.5]" />
                 </div>
                 <div className="text-left">
-                  <p className="text-sm font-bold text-slate-800">Book Appointment</p>
+                  <p className="text-sm font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">Book Appointment</p>
                   <p className="text-xs font-semibold text-slate-500 mt-0.5">It's quick, easy & convenient.</p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6" : "pt-6 md:pt-0 md:pl-12"}`}>
+            <motion.div variants={fadeUpVariant} className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6" : "pt-6 md:pt-0 md:pl-12"}`}>
               <div className="flex items-center gap-4">
                 <div className="flex items-center justify-center shrink-0">
                   <Phone size={28} className="text-emerald-600 stroke-[1.5]" />
                 </div>
                 <div className="text-left">
                   <p className="text-xs font-semibold text-slate-500">Call Us</p>
-                  <p className="text-sm font-bold text-slate-800 mt-0.5">+91 98765 43210</p>
+                  <p className="text-sm font-bold text-slate-800 mt-0.5">{data.phone || "+91 98765 43210"}</p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6" : "pt-6 md:pt-0 md:pl-12"}`}>
+            <motion.div variants={fadeUpVariant} className={`flex-1 w-full text-left flex flex-col items-start ${isMobileFrame ? "pt-6" : "pt-6 md:pt-0 md:pl-12"}`}>
               <div className="flex items-center gap-4">
                 <div className="flex items-center justify-center shrink-0">
                   <MapPin size={28} className="text-emerald-600 stroke-[1.5]" />
                 </div>
                 <div className="text-left">
                   <p className="text-xs font-semibold text-slate-500">Visit Us</p>
-                  <p className="text-sm font-bold text-slate-800 mt-0.5">123, Smile Street,<br/>Surat, Gujarat 395001</p>
+                  <p className="text-sm font-bold text-slate-800 mt-0.5">{data.address || "123, Smile Street, Surat"}</p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-          </div>
+          </motion.div>
         </footer>
 
       </div>
