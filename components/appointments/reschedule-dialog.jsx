@@ -228,7 +228,7 @@ export default function RescheduleDialog({
                         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                           {morningSlots.map((timeStr, idx) => {
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                            const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : availableSlots.includes(timeStr);
+                            const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                             return (
                               <button
                                 key={`m-${idx}`}
@@ -254,7 +254,7 @@ export default function RescheduleDialog({
                         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                           {eveningSlots.map((timeStr, idx) => {
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                            const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : availableSlots.includes(timeStr);
+                            const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                             return (
                               <button
                                 key={`e-${idx}`}

@@ -68,13 +68,14 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     return () => window.removeEventListener('breadcrumb-update', handleUpdate);
   }, [pathname]);
 
-  const [settingsOpen, setSettingsOpen] = React.useState(() => {
-    const saved = typeof window !== "undefined" ? Cookies.get("settings_expanded") : null;
-    if (saved !== null) {
-      return saved === "true" || pathname.startsWith("/dashboard/settings");
+  const [settingsOpen, setSettingsOpen] = React.useState(initialSettingsExpanded || pathname.startsWith("/dashboard/settings"));
+
+  React.useEffect(() => {
+    const saved = Cookies.get("settings_expanded");
+    if (saved !== undefined) {
+      setSettingsOpen(saved === "true" || pathname.startsWith("/dashboard/settings"));
     }
-    return initialSettingsExpanded || pathname.startsWith("/dashboard/settings");
-  });
+  }, [pathname]);
 
   React.useEffect(() => {
     // Sync to cookie on initial load if we deduced it from pathname
@@ -107,10 +108,14 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   };
 
   const [isLoading, setIsLoading] = React.useState(true);
-  const [userProfile, setUserProfile] = React.useState(() => {
-    const role = typeof window !== "undefined" ? (Cookies.get("user_role") || initialRole) : initialRole;
-    return { name: "", role, initials: "", email: "" };
-  });
+  const [userProfile, setUserProfile] = React.useState({ name: "", role: initialRole, initials: "", email: "" });
+
+  React.useEffect(() => {
+    const role = Cookies.get("user_role");
+    if (role && role !== initialRole) {
+      setUserProfile(prev => ({ ...prev, role }));
+    }
+  }, [initialRole]);
 
   const [branches, setBranches] = React.useState([]);
   const [activeBranch, setActiveBranch] = React.useState(null);
@@ -121,6 +126,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
   React.useEffect(() => {
     const fetchBranches = async () => {
+      if (userProfile.role === "MAIN_ADMIN") return;
       try {
         const res = await apiFetch("/branches");
         if (res.ok) {
@@ -139,7 +145,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
       }
     };
     fetchBranches();
-  }, []);
+  }, [userProfile.role]);
 
   React.useEffect(() => {
     function handleClickOutside(event) {
@@ -198,7 +204,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     localStorage.clear();
     sessionStorage.clear();
     globalApiCache.clear();
-    router.push("/");
+    router.push("/login");
   };
 
   const isAdminRole = (role) => {
@@ -209,6 +215,12 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     { href: "/dashboard", icon: BarChart3, label: "Dashboard" },
     { href: "/dashboard/patients", icon: Users, label: "Patients" },
     { href: "/dashboard/appointments", icon: Calendar, label: "Appointments" },
+  ];
+
+  const adminMainItems = [
+    { href: "/admin/dashboard", icon: BarChart3, label: "Dashboard" },
+    { href: "/admin/users", icon: Users, label: "Users" },
+    { href: "/admin/plans", icon: ClipboardList, label: "Plan Management" },
   ];
 
   const adminNavItems = [
@@ -236,13 +248,15 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
           {!isCollapsed && (
             <div className="transition-opacity duration-300 relative" ref={dropdownRef}>
               <h2 className="text-lg font-bold text-gray-900">DentCare360</h2>
-              <button
-                onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mt-1 focus:outline-none"
-              >
-                <span>{activeBranch ? activeBranch.name : 'Select Branch'}</span>
-                <ChevronDown size={14} className={cn("transition-transform", isBranchDropdownOpen && "rotate-180")} />
-              </button>
+              {mounted && userProfile.role !== "MAIN_ADMIN" && (
+                <button
+                  onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
+                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mt-1 focus:outline-none"
+                >
+                  <span>{activeBranch ? activeBranch.name : 'Select Branch'}</span>
+                  <ChevronDown size={14} className={cn("transition-transform", isBranchDropdownOpen && "rotate-180")} />
+                </button>
+              )}
 
               {isBranchDropdownOpen && branches.length > 0 && (
                 <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1.5 z-50 overflow-hidden">
@@ -275,55 +289,15 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
       {/* Navigation */}
       <nav className={cn("flex-1 overflow-y-auto", isCollapsed ? "p-3 space-y-4" : "p-4 space-y-6")}>
 
-        {/* Core Section */}
-        <div>
-          {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Overview</div>}
-          <ul className="space-y-1">
-            {navItems.map((item) => {
-              const isActive = item.href === "/dashboard"
-                ? pathname === "/dashboard"
-                : pathname.startsWith(item.href);
-
-              const linkClassName = cn(
-                "flex items-center rounded-lg text-sm font-medium transition-all w-full",
-                isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
-                isActive
-                  ? "bg-blue-50 text-blue-700"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              );
-
-              if (isCollapsed) {
-                return (
-                  <li key={item.href} className="flex justify-center mb-1">
-                    <Tooltip delayDuration={0}>
-                      <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
-                        <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
-                      </TooltipTrigger>
-                      <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
-                    </Tooltip>
-                  </li>
-                );
-              }
-
-              return (
-                <li key={item.href}>
-                  <Link href={item.href} prefetch={false} className={linkClassName}>
-                    <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
-                    <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Management Section */}
-        {mounted && isAdminRole(userProfile.role) && (
+        {mounted && userProfile.role === "MAIN_ADMIN" ? (
           <div>
-            {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Management</div>}
+            {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Admin Panel</div>}
             <ul className="space-y-1">
-              {adminNavItems.map((item) => {
-                const isActive = pathname.startsWith(item.href);
+              {adminMainItems.map((item) => {
+                const isActive = item.href === "/admin/dashboard"
+                  ? pathname === "/admin/dashboard"
+                  : pathname.startsWith(item.href);
+
                 const linkClassName = cn(
                   "flex items-center rounded-lg text-sm font-medium transition-all w-full",
                   isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
@@ -356,63 +330,147 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
               })}
             </ul>
           </div>
-        )}
+        ) : (
+          <>
+            {/* Core Section */}
+            <div>
+              {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Overview</div>}
+              <ul className="space-y-1">
+                {navItems.map((item) => {
+                  const isActive = item.href === "/dashboard"
+                    ? pathname === "/dashboard"
+                    : pathname.startsWith(item.href);
 
-        {/* Settings Section */}
-        {mounted && isAdminRole(userProfile.role) && (
-          <div>
-            {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">System</div>}
-            {isCollapsed ? (
-              <div className="flex justify-center">
-                <Tooltip delayDuration={0}>
-                  <TooltipTrigger render={<button onClick={() => { toggleSettings(); }} className="w-10 h-10 flex items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-all" />}>
-                    <Settings size={20} className="text-gray-500 shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="font-semibold ml-2">Profile</TooltipContent>
-                </Tooltip>
-              </div>
-            ) : (
+                  const linkClassName = cn(
+                    "flex items-center rounded-lg text-sm font-medium transition-all w-full",
+                    isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
+                    isActive
+                      ? "bg-blue-50 text-blue-700"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  );
+
+                  if (isCollapsed) {
+                    return (
+                      <li key={item.href} className="flex justify-center mb-1">
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
+                            <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
+                          </TooltipTrigger>
+                          <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
+                        </Tooltip>
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li key={item.href}>
+                      <Link href={item.href} prefetch={false} className={linkClassName}>
+                        <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
+                        <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Management Section */}
+            {mounted && isAdminRole(userProfile.role) && (
               <div>
-                <button
-                  onClick={() => {
-                    toggleSettings();
-                  }}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <Settings size={18} className="text-gray-400 shrink-0" />
-                    <span className="transition-opacity duration-300 whitespace-nowrap">Settings</span>
-                  </div>
-                  {settingsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                </button>
-                {settingsOpen && (
-                  <ul className="ml-6 mt-1 space-y-1">
-                    {settingsItems.map((item) => {
-                      ``
-                      const isActive = pathname.startsWith(item.href);
+                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Management</div>}
+                <ul className="space-y-1">
+                  {adminNavItems.map((item) => {
+                    const isActive = pathname.startsWith(item.href);
+                    const linkClassName = cn(
+                      "flex items-center rounded-lg text-sm font-medium transition-all w-full",
+                      isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
+                      isActive
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    );
+
+                    if (isCollapsed) {
                       return (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            prefetch={false}
-                            className={cn(
-                              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                              isActive
-                                ? "bg-blue-50 text-blue-700"
-                                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                            )}
-                          >
-                            <item.icon size={16} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
-                            <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
-                          </Link>
+                        <li key={item.href} className="flex justify-center mb-1">
+                          <Tooltip delayDuration={0}>
+                            <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
+                              <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
+                            </TooltipTrigger>
+                            <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
+                          </Tooltip>
                         </li>
                       );
-                    })}
-                  </ul>
+                    }
+
+                    return (
+                      <li key={item.href}>
+                        <Link href={item.href} prefetch={false} className={linkClassName}>
+                          <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
+                          <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {/* Settings Section */}
+            {mounted && isAdminRole(userProfile.role) && (
+              <div>
+                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">System</div>}
+                {isCollapsed ? (
+                  <div className="flex justify-center">
+                    <Tooltip delayDuration={0}>
+                      <TooltipTrigger render={<button onClick={() => { toggleSettings(); }} className="w-10 h-10 flex items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-all" />}>
+                        <Settings size={20} className="text-gray-500 shrink-0" />
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="font-semibold ml-2">Profile</TooltipContent>
+                    </Tooltip>
+                  </div>
+                ) : (
+                  <div>
+                    <button
+                      onClick={() => {
+                        toggleSettings();
+                      }}
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Settings size={18} className="text-gray-400 shrink-0" />
+                        <span className="transition-opacity duration-300 whitespace-nowrap">Settings</span>
+                      </div>
+                      {settingsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    </button>
+                    {settingsOpen && (
+                      <ul className="ml-6 mt-1 space-y-1">
+                        {settingsItems.map((item) => {
+                          const isActive = pathname.startsWith(item.href);
+                          return (
+                            <li key={item.href}>
+                              <Link
+                                href={item.href}
+                                prefetch={false}
+                                className={cn(
+                                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                                  isActive
+                                    ? "bg-blue-50 text-blue-700"
+                                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                )}
+                              >
+                                <item.icon size={16} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
+                                <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </div>
             )}
-          </div>
+          </>
         )}
       </nav>
 
@@ -510,7 +568,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
               {/* Dynamic Breadcrumbs */}
               <nav className="flex items-center gap-2 text-sm text-gray-500">
-                <Link href="/dashboard" className="hover:text-blue-600 transition-colors flex items-center gap-1.5">
+                <Link href={userProfile.role === "MAIN_ADMIN" ? "/admin/dashboard" : "/dashboard"} className="hover:text-blue-600 transition-colors flex items-center gap-1.5">
                   <Home size={14} />
                   Dashboard
                 </Link>
@@ -535,7 +593,10 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                     'consultations': 'Consultations',
                     'treatment-plans': 'Treatment Plans',
                     'invoices': 'Invoices',
-                    'internships': 'Internship Applications'
+                    'internships': 'Internship Applications',
+                    'admin': 'Admin',
+                    'users': 'Users',
+                    'plans': 'Plan Management'
                   };
 
                   // Skip "dashboard" since it's first

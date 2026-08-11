@@ -279,20 +279,26 @@ export default function BookAppointmentDialog({
 
   // Fetch Slots
   useEffect(() => {
-    const fetchSlots = async () => {
+    let isMounted = true;
+    const fetchSlots = async (skipCache = false) => {
       if (formData.branch_id && formData.doctor_id && formData.date) {
-        setFetchingSlots(true);
-        setAvailableSlots([]);
-        setAllSlots([]);
-        setSlotsUnavailableReason("");
-        setFormData((prev) => ({ ...prev, time: "" }));
+        if (!skipCache) {
+          setFetchingSlots(true);
+          setAvailableSlots([]);
+          setAllSlots([]);
+          setSlotsUnavailableReason("");
+          setFormData((prev) => ({ ...prev, time: "" }));
+        }
         try {
           const result = await fetchAvailableSlots({
             doctorId: formData.doctor_id,
             branchId: formData.branch_id,
             date: formData.date,
             slotDurationMinutes: procedureDuration,
+            skipCache,
           });
+
+          if (!isMounted) return false;
 
           if (result.available || (result.all_slots && result.all_slots.length > 0)) {
             setAvailableSlots(result.slots || []);
@@ -306,16 +312,28 @@ export default function BookAppointmentDialog({
             setEveningSlots([]);
             setSlotsUnavailableReason(result.reason || "No available slots for this date.");
           }
+          return result.fromCache;
         } catch (error) {
           console.error("Error fetching slots:", error);
           toast.error("Failed to load available slots");
+          return false;
         } finally {
-          setFetchingSlots(false);
+          if (!skipCache && isMounted) setFetchingSlots(false);
         }
       }
+      return false;
     };
-    fetchSlots();
-  }, [formData.branch_id, formData.doctor_id, formData.date, procedureDuration]);
+
+    if (isOpen) {
+      fetchSlots(false).then((fromCache) => {
+        if (fromCache && isMounted) fetchSlots(true);
+      });
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [formData.branch_id, formData.doctor_id, formData.date, procedureDuration, isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -518,7 +536,7 @@ export default function BookAppointmentDialog({
                           <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                             {morningSlots.map((timeStr, idx) => {
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                              const isAvailable = slotObj ? slotObj.available !== false : false;
+                              const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                               return (
                                 <button
                                   key={`m-${idx}`}
@@ -544,7 +562,7 @@ export default function BookAppointmentDialog({
                           <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                             {eveningSlots.map((timeStr, idx) => {
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                              const isAvailable = slotObj ? slotObj.available !== false : false;
+                              const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                               return (
                                 <button
                                   key={`e-${idx}`}

@@ -40,7 +40,6 @@ import EditPatientDialog from "@/components/patients/edit-patient-dialog";
 import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import MedicalHistoryTab from "@/components/patients/tabs/medical-history-tab";
-import DentalHistoryTab from "@/components/patients/tabs/dental-history-tab";
 import PrescriptionsTab from "@/components/patients/tabs/prescriptions-tab";
 
 const getPaginationGroup = (currentPage, totalPages) => {
@@ -108,7 +107,6 @@ const TABS = [
   { id: "appointments", label: "Appointments", icon: Calendar },
   { id: "invoices", label: "Invoices", icon: CreditCard },
   { id: "medical-history", label: "Medical History", icon: ShieldAlert },
-  { id: "dental-history", label: "Dental History", icon: FileText },
 ];
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) => {
@@ -154,8 +152,8 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
                 <div
                   key={opt.value}
                   className={`flex items-center px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt.value
-                      ? 'bg-blue-50 text-blue-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                    ? 'bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
                     }`}
                   onClick={() => {
                     onChange(opt.value);
@@ -420,7 +418,7 @@ export default function PatientHubPage() {
   const loadAllData = async (skipCache = false) => {
     const isSkip = typeof skipCache === 'boolean' ? skipCache : true;
     if (!isSkip) setLoading(true);
-    
+
     const exec = async (fn) => {
       const fromCache = await fn(isSkip);
       if (fromCache && !isSkip) {
@@ -439,7 +437,7 @@ export default function PatientHubPage() {
       exec(fetchMedicalConditions),
       exec(fetchPrescriptions),
     ]);
-    
+
     if (!isSkip) setLoading(false);
   };
 
@@ -648,8 +646,8 @@ export default function PatientHubPage() {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-bold transition-all cursor-pointer shrink-0 ${activeTab === tab.id
-                      ? "bg-white text-blue-600 shadow-sm border-2 border-blue-600"
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 border-2 border-transparent"
+                    ? "bg-white text-blue-600 shadow-sm border-2 border-blue-600"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 border-2 border-transparent"
                     }`}
                 >
                   <Icon size={18} strokeWidth={2.5} />
@@ -672,23 +670,23 @@ export default function PatientHubPage() {
               />
             )}
             {activeTab === "treatment-plans" && (
-              <TreatmentPlansTab 
-                key="treatment-plans" 
-                treatmentPlans={treatmentPlans} 
+              <TreatmentPlansTab
+                key="treatment-plans"
+                treatmentPlans={treatmentPlans}
                 onAdd={() => setShowCreateTreatmentPlanModal(true)}
               />
             )}
             {activeTab === "appointments" && (
-              <AppointmentsTab 
-                key="appointments" 
-                appointments={appointments} 
+              <AppointmentsTab
+                key="appointments"
+                appointments={appointments}
                 onAdd={() => setShowBookAppointmentModal(true)}
               />
             )}
             {activeTab === "invoices" && (
-              <InvoicesTab 
-                key="invoices" 
-                invoices={invoices} 
+              <InvoicesTab
+                key="invoices"
+                invoices={invoices}
                 onAdd={() => setShowCreateInvoiceModal(true)}
               />
             )}
@@ -700,13 +698,10 @@ export default function PatientHubPage() {
                 onRefresh={() => fetchMedicalConditions(true)}
               />
             )}
-            {activeTab === "dental-history" && (
-              <DentalHistoryTab key="dental-history" patientId={patientId} />
-            )}
             {activeTab === "prescriptions" && (
-              <PrescriptionsTab 
-                key="prescriptions" 
-                patientId={patientId} 
+              <PrescriptionsTab
+                key="prescriptions"
+                patientId={patientId}
                 prescriptions={prescriptions}
                 onRefresh={() => fetchPrescriptions(true)}
               />
@@ -928,144 +923,144 @@ function ConsultationsTab({ consultations, onRefresh, onAdd }) {
           </h2>
           <p className="text-sm text-slate-500">View and manage consultations for this patient.</p>
         </div>
-        <Button 
-          onClick={onAdd} 
+        <Button
+          onClick={onAdd}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
         >
           <Plus size={18} /> Add Consultation
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {safeConsultations.length === 0 ? (
-        <div className="text-center py-12">
-          <Stethoscope size={40} className="text-gray-300 mx-auto mb-3" />
-          <p className="font-semibold text-gray-800">No consultations yet</p>
-          <p className="text-gray-400 text-sm mt-1">
-            Start by creating a new consultation
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
-          <table className="w-full text-center border-collapse block xl:table">
-            <thead className="hidden xl:table-header-group">
-              <tr className="border-b border-gray-100">
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Date
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Chief Complaint
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Doctor
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
-              {paginatedItems.map((consultation) => (
-                <React.Fragment key={consultation.id}>
-                  {/* Desktop Table Row */}
-                  <tr
-                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
-                    onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}
-                  >
-                    <td className="py-4 px-4">
-                      <span className="text-sm font-semibold text-gray-700">
-                        {formatDate(consultation.consultation_date)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {consultation.chief_complaint || "—"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatDoctorName(consultation.doctor)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${consultation.is_completed
+        {safeConsultations.length === 0 ? (
+          <div className="text-center py-12">
+            <Stethoscope size={40} className="text-gray-300 mx-auto mb-3" />
+            <p className="font-semibold text-gray-800">No consultations yet</p>
+            <p className="text-gray-400 text-sm mt-1">
+              Start by creating a new consultation
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+            <table className="w-full text-center border-collapse block xl:table">
+              <thead className="hidden xl:table-header-group">
+                <tr className="border-b border-gray-100">
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Chief Complaint
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Doctor
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+                {paginatedItems.map((consultation) => (
+                  <React.Fragment key={consultation.id}>
+                    {/* Desktop Table Row */}
+                    <tr
+                      className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}
+                    >
+                      <td className="py-4 px-4">
+                        <span className="text-sm font-semibold text-gray-700">
+                          {formatDate(consultation.consultation_date)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {consultation.chief_complaint || "—"}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatDoctorName(consultation.doctor)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${consultation.is_completed
                             ? "bg-green-50 text-green-600 border-green-100"
                             : "bg-yellow-50 text-yellow-600 border-yellow-100"
-                          }`}
-                      >
-                        {consultation.is_completed ? (
-                          <CheckCircle2 size={12} />
-                        ) : (
-                          <Clock size={12} />
-                        )}
-                        {consultation.is_completed ? "Completed" : "Open"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <button
-                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Mobile / Tablet Card Row */}
-                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date</p>
-                          <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(consultation.consultation_date)}</p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${consultation.is_completed
-                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
-                              : "bg-yellow-50 text-yellow-700 border-yellow-200 shadow-sm"
                             }`}
                         >
-                          {consultation.is_completed ? <CheckCircle2 size={14} className="text-green-600" /> : <Clock size={14} className="text-yellow-600" />}
+                          {consultation.is_completed ? (
+                            <CheckCircle2 size={12} />
+                          ) : (
+                            <Clock size={12} />
+                          )}
                           {consultation.is_completed ? "Completed" : "Open"}
                         </span>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Chief Complaint</p>
-                      <p className="text-[15px] font-semibold text-[#1a2538]">{consultation.chief_complaint || "—"}</p>
-                    </td>
-                    <td className="block w-full p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
-                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(consultation.doctor)}</p>
-                        </div>
+                      </td>
+                      <td className="py-4 px-4">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                          }}
-                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
                         >
-                          <MoreHorizontal className="h-5 w-5" />
+                          <MoreHorizontal size={16} />
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={safeConsultations.length}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
-      />
+                      </td>
+                    </tr>
+
+                    {/* Mobile / Tablet Card Row */}
+                    <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/consultations/${consultation.id}`)}>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date</p>
+                            <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(consultation.consultation_date)}</p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${consultation.is_completed
+                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
+                              : "bg-yellow-50 text-yellow-700 border-yellow-200 shadow-sm"
+                              }`}
+                          >
+                            {consultation.is_completed ? <CheckCircle2 size={14} className="text-green-600" /> : <Clock size={14} className="text-yellow-600" />}
+                            {consultation.is_completed ? "Completed" : "Open"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Chief Complaint</p>
+                        <p className="text-[15px] font-semibold text-[#1a2538]">{consultation.chief_complaint || "—"}</p>
+                      </td>
+                      <td className="block w-full p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
+                            <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(consultation.doctor)}</p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                            }}
+                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          >
+                            <MoreHorizontal className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={safeConsultations.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );
@@ -1090,155 +1085,155 @@ function TreatmentPlansTab({ treatmentPlans, onAdd }) {
           </h2>
           <p className="text-sm text-slate-500">View and manage treatment plans for this patient.</p>
         </div>
-        <Button 
-          onClick={onAdd} 
+        <Button
+          onClick={onAdd}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
         >
           <Plus size={18} /> Add Plan
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {safePlans.length === 0 ? (
-        <div className="text-center py-12">
-          <Activity size={40} className="text-gray-300 mx-auto mb-3" />
-          <p className="font-semibold text-gray-800">No treatment plans yet</p>
-          <p className="text-gray-400 text-sm mt-1">
-            Treatment plans will appear here
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
-          <table className="w-full text-center border-collapse block xl:table">
-            <thead className="hidden xl:table-header-group">
-              <tr className="border-b border-gray-100">
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Plan Title
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Progress
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Cost
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
-              {paginatedItems.map((plan) => (
-                <React.Fragment key={plan.id}>
-                  <tr
-                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
-                    onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}
-                  >
-                    <td className="py-4 px-4">
-                      <span className="text-sm font-semibold text-gray-700">
-                        {plan.title || "Untitled Plan"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-2 justify-center">
-                        <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-blue-600"
-                            style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-bold text-gray-600">
-                          {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
+        {safePlans.length === 0 ? (
+          <div className="text-center py-12">
+            <Activity size={40} className="text-gray-300 mx-auto mb-3" />
+            <p className="font-semibold text-gray-800">No treatment plans yet</p>
+            <p className="text-gray-400 text-sm mt-1">
+              Treatment plans will appear here
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+            <table className="w-full text-center border-collapse block xl:table">
+              <thead className="hidden xl:table-header-group">
+                <tr className="border-b border-gray-100">
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Plan Title
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Progress
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Cost
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+                {paginatedItems.map((plan) => (
+                  <React.Fragment key={plan.id}>
+                    <tr
+                      className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}
+                    >
+                      <td className="py-4 px-4">
+                        <span className="text-sm font-semibold text-gray-700">
+                          {plan.title || "Untitled Plan"}
                         </span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatCurrency(plan.final_cost || plan.total_cost || 0)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${plan.status === "COMPLETED"
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-2 justify-center">
+                          <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-blue-600"
+                              style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-bold text-gray-600">
+                            {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatCurrency(plan.final_cost || plan.total_cost || 0)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${plan.status === "COMPLETED"
                             ? "bg-green-50 text-green-600 border-green-100"
                             : "bg-blue-50 text-blue-600 border-blue-100"
-                          }`}
-                      >
-                        {plan.status || "ACTIVE"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <button
-                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Mobile / Tablet Card Row */}
-                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Plan Title</p>
-                          <p className="text-[15px] font-bold text-[#1a2538]">{plan.title || "Untitled Plan"}</p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${plan.status === "COMPLETED"
-                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
-                              : "bg-blue-50 text-blue-700 border-blue-200 shadow-sm"
                             }`}
                         >
                           {plan.status || "ACTIVE"}
                         </span>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Progress</p>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden shadow-inner border border-gray-200/50">
-                          <div
-                            className="h-full bg-blue-600 rounded-full"
-                            style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
-                          />
-                        </div>
-                        <span className="text-sm font-bold text-[#1a2538]">
-                          {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
-                        </span>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cost</p>
-                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatCurrency(plan.final_cost || plan.total_cost || 0)}</p>
-                        </div>
+                      </td>
+                      <td className="py-4 px-4">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                          }}
-                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
                         >
-                          <MoreHorizontal className="h-5 w-5" />
+                          <MoreHorizontal size={16} />
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={safePlans.length}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
-      />
+                      </td>
+                    </tr>
+
+                    {/* Mobile / Tablet Card Row */}
+                    <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/treatment-plans/${plan.id}`)}>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Plan Title</p>
+                            <p className="text-[15px] font-bold text-[#1a2538]">{plan.title || "Untitled Plan"}</p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border ${plan.status === "COMPLETED"
+                              ? "bg-green-50 text-green-700 border-green-200 shadow-sm"
+                              : "bg-blue-50 text-blue-700 border-blue-200 shadow-sm"
+                              }`}
+                          >
+                            {plan.status || "ACTIVE"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Progress</p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden shadow-inner border border-gray-200/50">
+                            <div
+                              className="h-full bg-blue-600 rounded-full"
+                              style={{ width: `${typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%` }}
+                            />
+                          </div>
+                          <span className="text-sm font-bold text-[#1a2538]">
+                            {typeof plan.progress === 'object' ? plan.progress?.percentage : (plan.progress || 0)}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cost</p>
+                            <p className="text-[15px] font-semibold text-[#1a2538]">{formatCurrency(plan.final_cost || plan.total_cost || 0)}</p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                            }}
+                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          >
+                            <MoreHorizontal className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={safePlans.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );
@@ -1263,146 +1258,146 @@ function AppointmentsTab({ appointments, onAdd }) {
           </h2>
           <p className="text-sm text-slate-500">View and manage appointments for this patient.</p>
         </div>
-        <Button 
-          onClick={onAdd} 
+        <Button
+          onClick={onAdd}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
         >
           <Plus size={18} /> Add Appointment
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {safeAppointments.length === 0 ? (
-        <div className="text-center py-12">
-          <Calendar size={40} className="text-gray-300 mx-auto mb-3" />
-          <p className="font-semibold text-gray-800">No appointments yet</p>
-          <p className="text-gray-400 text-sm mt-1">
-            Book an appointment to get started
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
-          <table className="w-full text-center border-collapse block xl:table">
-            <thead className="hidden xl:table-header-group">
-              <tr className="border-b border-gray-100">
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Date & Time
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Doctor
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Linked To
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
-              {paginatedItems.map((appointment) => (
-                <React.Fragment key={appointment.id}>
-                  {/* Desktop Table Row */}
-                  <tr
-                    className="hidden xl:table-row border-b border-gray-50 transition-colors"
-                  >
-                    <td className="py-4 px-4">
-                      <span className="block text-sm font-semibold text-gray-700">
-                        {formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
-                      </span>
-                      <span className="block text-xs font-medium text-gray-500 mt-0.5">
-                        {formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatDoctorName(appointment.doctor)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${appointment.status === "COMPLETED"
+        {safeAppointments.length === 0 ? (
+          <div className="text-center py-12">
+            <Calendar size={40} className="text-gray-300 mx-auto mb-3" />
+            <p className="font-semibold text-gray-800">No appointments yet</p>
+            <p className="text-gray-400 text-sm mt-1">
+              Book an appointment to get started
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+            <table className="w-full text-center border-collapse block xl:table">
+              <thead className="hidden xl:table-header-group">
+                <tr className="border-b border-gray-100">
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Date & Time
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Doctor
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Linked To
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+                {paginatedItems.map((appointment) => (
+                  <React.Fragment key={appointment.id}>
+                    {/* Desktop Table Row */}
+                    <tr
+                      className="hidden xl:table-row border-b border-gray-50 transition-colors"
+                    >
+                      <td className="py-4 px-4">
+                        <span className="block text-sm font-semibold text-gray-700">
+                          {formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
+                        </span>
+                        <span className="block text-xs font-medium text-gray-500 mt-0.5">
+                          {formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatDoctorName(appointment.doctor)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${appointment.status === "COMPLETED"
                             ? "bg-green-50 text-green-600 border-green-100"
                             : appointment.status === "CONFIRMED"
                               ? "bg-blue-50 text-blue-600 border-blue-100"
                               : "bg-yellow-50 text-yellow-600 border-yellow-100"
-                          }`}
-                      >
-                        {appointment.status || "Scheduled"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <button
-                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Mobile / Tablet Card Row */}
-                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm transition-shadow block p-0 text-left">
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date & Time</p>
-                          <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
-                          <p className="text-sm font-medium text-slate-500 mt-0.5">{formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${appointment.status === "COMPLETED"
-                              ? "bg-green-50 text-green-700 border-green-200"
-                              : appointment.status === "CONFIRMED"
-                                ? "bg-blue-50 text-blue-700 border-blue-200"
-                                : "bg-yellow-50 text-yellow-700 border-yellow-200"
                             }`}
                         >
                           {appointment.status || "Scheduled"}
                         </span>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
-                          <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(appointment.doctor)}</p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Linked To</p>
-                          <p className="text-[15px] font-semibold text-[#1a2538] truncate">{appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4 border-t border-slate-100/50">
-                      <div className="flex items-center justify-end">
+                      </td>
+                      <td className="py-4 px-4">
                         <button
-                          className="p-2 bg-blue-50 text-blue-600 rounded-xl transition-colors border border-blue-100 flex items-center justify-center"
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
                         >
-                          <MoreHorizontal className="h-5 w-5" />
+                          <MoreHorizontal size={16} />
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={safeAppointments.length}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
-      />
+                      </td>
+                    </tr>
+
+                    {/* Mobile / Tablet Card Row */}
+                    <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm transition-shadow block p-0 text-left">
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date & Time</p>
+                            <p className="text-[15px] font-bold text-[#1a2538]">{formatDate(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
+                            <p className="text-sm font-medium text-slate-500 mt-0.5">{formatTime(appointment.rescheduled_at || appointment.rescheduled_time || appointment.scheduled_at)}</p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${appointment.status === "COMPLETED"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : appointment.status === "CONFIRMED"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : "bg-yellow-50 text-yellow-700 border-yellow-200"
+                              }`}
+                          >
+                            {appointment.status || "Scheduled"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
+                            <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(appointment.doctor)}</p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Linked To</p>
+                            <p className="text-[15px] font-semibold text-[#1a2538] truncate">{appointment.treatment_phase?.title || appointment.treatment_plan?.title || "—"}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4 border-t border-slate-100/50">
+                        <div className="flex items-center justify-end">
+                          <button
+                            className="p-2 bg-blue-50 text-blue-600 rounded-xl transition-colors border border-blue-100 flex items-center justify-center"
+                          >
+                            <MoreHorizontal className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={safeAppointments.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );
@@ -1427,156 +1422,156 @@ function InvoicesTab({ invoices, onAdd }) {
           </h2>
           <p className="text-sm text-slate-500">View and manage invoices for this patient.</p>
         </div>
-        <Button 
-          onClick={onAdd} 
+        <Button
+          onClick={onAdd}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
         >
           <Plus size={18} /> Add Invoice
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      {safeInvoices.length === 0 ? (
-        <div className="text-center py-12">
-          <CreditCard size={40} className="text-gray-300 mx-auto mb-3" />
-          <p className="font-semibold text-gray-800">No invoices yet</p>
-          <p className="text-gray-400 text-sm mt-1">
-            Invoices will appear here
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
-          <table className="w-full text-center border-collapse block xl:table">
-            <thead className="hidden xl:table-header-group">
-              <tr className="border-b border-gray-100">
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Invoice No.
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Date
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Total
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Paid
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
-              {paginatedItems.map((invoice) => (
-                <React.Fragment key={invoice.id}>
-                  {/* Desktop Table Row */}
-                  <tr
-                    className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
-                    onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}
-                  >
-                    <td className="py-4 px-4">
-                      <span className="text-sm font-mono font-bold text-gray-700">
-                        {invoice.invoice_number || "—"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatDate(invoice.invoice_date)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatCurrency(invoice.total)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="text-sm text-gray-600">
-                        {formatCurrency(invoice.paid_amount || invoice.paid || 0)}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${invoice.status === "PAID"
+        {safeInvoices.length === 0 ? (
+          <div className="text-center py-12">
+            <CreditCard size={40} className="text-gray-300 mx-auto mb-3" />
+            <p className="font-semibold text-gray-800">No invoices yet</p>
+            <p className="text-gray-400 text-sm mt-1">
+              Invoices will appear here
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto xl:overflow-visible bg-slate-50 xl:bg-white rounded-xl xl:rounded-none p-2 xl:p-0">
+            <table className="w-full text-center border-collapse block xl:table">
+              <thead className="hidden xl:table-header-group">
+                <tr className="border-b border-gray-100">
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Invoice No.
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Total
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Paid
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="py-3 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 xl:space-y-0">
+                {paginatedItems.map((invoice) => (
+                  <React.Fragment key={invoice.id}>
+                    {/* Desktop Table Row */}
+                    <tr
+                      className="hidden xl:table-row border-b border-gray-50 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}
+                    >
+                      <td className="py-4 px-4">
+                        <span className="text-sm font-mono font-bold text-gray-700">
+                          {invoice.invoice_number || "—"}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatDate(invoice.invoice_date)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatCurrency(invoice.total)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-gray-600">
+                          {formatCurrency(invoice.paid_amount || invoice.paid || 0)}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${invoice.status === "PAID"
                             ? "bg-green-50 text-green-600 border-green-100"
                             : invoice.status === "PARTIAL"
                               ? "bg-yellow-50 text-yellow-600 border-yellow-100"
                               : "bg-red-50 text-red-600 border-red-100"
-                          }`}
-                      >
-                        {invoice.status || "UNPAID"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <button
-                        className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Mobile / Tablet Card Row */}
-                  <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Invoice No & Date</p>
-                          <p className="text-[15px] font-bold font-mono text-[#1a2538]">{invoice.invoice_number || "—"}</p>
-                          <p className="text-sm font-medium text-slate-500 mt-0.5">{formatDate(invoice.invoice_date)}</p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${invoice.status === "PAID"
-                              ? "bg-green-50 text-green-700 border-green-200"
-                              : invoice.status === "PARTIAL"
-                                ? "bg-yellow-50 text-yellow-700 border-yellow-200"
-                                : "bg-red-50 text-red-700 border-red-200"
                             }`}
                         >
                           {invoice.status || "UNPAID"}
                         </span>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4 border-b border-slate-100">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Amount</p>
-                          <p className="text-lg font-bold text-[#1a2538]">{formatCurrency(invoice.total)}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Paid Amount</p>
-                          <p className="text-[15px] font-semibold text-green-600">{formatCurrency(invoice.paid_amount || invoice.paid || 0)}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="block w-full p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-500">View details</span>
+                      </td>
+                      <td className="py-4 px-4">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                          }}
-                          className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
                         >
-                          <MoreHorizontal className="h-5 w-5" />
+                          <MoreHorizontal size={16} />
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <PaginationControls
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={safeInvoices.length}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
-      />
+                      </td>
+                    </tr>
+
+                    {/* Mobile / Tablet Card Row */}
+                    <tr className="xl:hidden bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 text-left" onClick={() => router.push(`/dashboard/invoices/${invoice.id}`)}>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Invoice No & Date</p>
+                            <p className="text-[15px] font-bold font-mono text-[#1a2538]">{invoice.invoice_number || "—"}</p>
+                            <p className="text-sm font-medium text-slate-500 mt-0.5">{formatDate(invoice.invoice_date)}</p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border shadow-sm ${invoice.status === "PAID"
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : invoice.status === "PARTIAL"
+                                ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                              }`}
+                          >
+                            {invoice.status || "UNPAID"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4 border-b border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Amount</p>
+                            <p className="text-lg font-bold text-[#1a2538]">{formatCurrency(invoice.total)}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Paid Amount</p>
+                            <p className="text-[15px] font-semibold text-green-600">{formatCurrency(invoice.paid_amount || invoice.paid || 0)}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="block w-full p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-slate-500">View details</span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                            }}
+                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                          >
+                            <MoreHorizontal className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={safeInvoices.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

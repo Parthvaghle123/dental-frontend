@@ -264,28 +264,41 @@ function LoginContent() {
       const nextWeek = new Date();
       nextWeek.setDate(nextWeek.getDate() + 14);
 
+      const isMainAdmin = userObj?.role === "MAIN_ADMIN";
+
       toast.success(data.message || "Login successful! Loading dashboard...");
       
       try {
-        await Promise.all([
-          apiFetch("/auth/me"),
-          apiFetch("/organization/me"),
-          apiFetch("/branches"),
-          apiFetch("/staff?role=DOCTOR&is_active=true"),
-          apiFetch("/staff?is_active=true"),
-          apiFetch("/patients"),
-          apiFetch("/patients?is_active=true"),
-          apiFetch("/medical-conditions"),
-          apiFetch("/catalog?is_active=true&limit=1000"),
-          apiFetch(`/appointments/today?`),
-          apiFetch(`/appointments?date_from=${getYesterdayString()}&date_to=${getYesterdayString()}&`),
-          apiFetch(`/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&`)
-        ]);
+        if (isMainAdmin) {
+          await Promise.all([
+            apiFetch("/auth/me"),
+            apiFetch("/admin/dashboard-stats")
+          ]);
+        } else {
+          await Promise.all([
+            apiFetch("/auth/me"),
+            apiFetch("/organization/me"),
+            apiFetch("/branches"),
+            apiFetch("/staff?role=DOCTOR&is_active=true"),
+            apiFetch("/staff?is_active=true"),
+            apiFetch("/patients"),
+            apiFetch("/patients?is_active=true"),
+            apiFetch("/medical-conditions"),
+            apiFetch("/catalog?is_active=true&limit=1000"),
+            apiFetch(`/appointments/today?`),
+            apiFetch(`/appointments?date_from=${getYesterdayString()}&date_to=${getYesterdayString()}&`),
+            apiFetch(`/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&`)
+          ]);
+        }
       } catch (e) {
         console.error("Preload error", e);
       }
 
-      router.push("/dashboard"); // Redirect to dashboard or wherever
+      if (isMainAdmin) {
+        router.push("/admin/dashboard");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       toast.error(err.message || "Invalid OTP. Please try again.");
     } finally {
