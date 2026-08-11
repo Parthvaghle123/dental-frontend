@@ -292,7 +292,7 @@ export default function UserDetailPage({ params }) {
     { name: "Completed", value: parseInt(appointmentStatus.completed || 0), color: "#10b981" },
     { name: "Pending", value: parseInt(appointmentStatus.pending || 0), color: "#f59e0b" },
     { name: "Cancelled", value: parseInt(appointmentStatus.cancelled || 0), color: "#ef4444" },
-  ].filter(item => item.value > 0);
+  ];
 
   const totalApptStatus = formattedApptStatus.reduce((acc, curr) => acc + curr.value, 0);
   const apptStatusWithPercentages = formattedApptStatus.map(item => ({
@@ -427,7 +427,7 @@ export default function UserDetailPage({ params }) {
       </motion.div>
 
       {/* Row 3: Appointment Overview & Appointment Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Appointment Overview Area Chart */}
         <motion.div
           variants={itemVariants}
