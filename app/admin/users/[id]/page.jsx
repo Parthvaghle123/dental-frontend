@@ -301,7 +301,7 @@ export default function UserDetailPage({ params }) {
   }));
 
   const formattedIncomeExpense = profitLoss.map(item => ({
-    name: item.period,
+    name: item.date,
     Income: parseFloat(item.income || 0),
     Expense: parseFloat(item.expenses || 0)
   }));
