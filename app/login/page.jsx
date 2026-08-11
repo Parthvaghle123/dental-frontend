@@ -244,6 +244,7 @@ function LoginContent() {
         if (userObj.branch_ids) Cookies.set("branch_ids", JSON.stringify(userObj.branch_ids), cookieOpts);
         if (userObj.first_name) Cookies.set("first_name", userObj.first_name, cookieOpts);
         if (userObj.last_name) Cookies.set("last_name", userObj.last_name, cookieOpts);
+        Cookies.set("is_read_only", userObj.isReadOnly ? "true" : "false", cookieOpts);
       }
 
       // Clear caches for fresh session

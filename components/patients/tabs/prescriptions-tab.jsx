@@ -8,6 +8,7 @@ import { Printer, FileText, Activity, MapPin, Phone, Building2, Stethoscope, Loa
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import Cookies from "js-cookie";
 
 const TimingDropdown = ({ value, onChange, disabled }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -173,6 +174,7 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
 };
 
 export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh }) {
+  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -382,8 +384,9 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
           <p className="text-sm text-slate-500">View and manage prescriptions issued to this patient.</p>
         </div>
         <Button 
+          disabled={isReadOnly}
           onClick={handleAddClick} 
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} />
           Add Prescription
@@ -427,16 +430,17 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
                 <div className="flex flex-col items-end gap-3 shrink-0">
                   <div className="flex items-center gap-2">
                     <button 
+                      disabled={isReadOnly}
                       onClick={() => handleEditClick(prescription)} 
-                      className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm bg-white"
+                      className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       title="Edit Prescription"
                     >
                       <Edit3 size={16} />
                     </button>
                     <button 
+                      disabled={isReadOnly || deletingId === prescription.id}
                       onClick={() => setDeleteConfirmId(prescription.id)} 
-                      disabled={deletingId === prescription.id}
-                      className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-100 transition-colors shadow-sm bg-white"
+                      className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-100 transition-colors shadow-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       title="Delete Prescription"
                     >
                       {deletingId === prescription.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}

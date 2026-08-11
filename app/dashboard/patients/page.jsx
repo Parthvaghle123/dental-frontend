@@ -36,6 +36,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
+import Cookies from "js-cookie";
 
 const getPaginationGroup = (currentPage, totalPages) => {
     if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -46,6 +47,7 @@ const getPaginationGroup = (currentPage, totalPages) => {
 
 export default function PatientsPage() {
     const router = useRouter();
+    const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
     
     // Patients List States
     const [patients, setPatients] = useState([]);
@@ -209,8 +211,9 @@ export default function PatientsPage() {
                     </div>
                 </div>
                 <Button
+                    disabled={isReadOnly}
                     onClick={() => setShowRegisterDialog(true)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-6 py-3 h-12 flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold"
+                    className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-6 py-3 h-12 flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <Plus size={18} />
                     Register Patient
@@ -462,11 +465,12 @@ export default function PatientsPage() {
                                                                             <User className="h-4 w-4 text-slate-400" /> View Profile
                                                                         </button>
                                                                         <button
+                                                                            disabled={isReadOnly}
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 handleToggleStatus(patient.id, patient.is_active);
                                                                             }}
-                                                                            className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
+                                                                            className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                                         >
                                                                             {patient.is_active ? <Ban className="h-4 w-4 text-orange-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
                                                                             {patient.is_active ? "Deactivate" : "Activate"}

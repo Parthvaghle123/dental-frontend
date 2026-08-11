@@ -10,11 +10,13 @@ import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import AddMedicalConditionDialog from "@/components/patients/add-medical-condition-dialog";
 import { formatDate } from "@/lib/consultation-constants";
+import Cookies from "js-cookie";
 
 export default function MedicalHistoryTab({ patientId, conditions = [], onRefresh }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingRecord, setEditingRecord] = useState(null);
+  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   const handleDelete = async (conditionRecordId) => {
     setDeletingId(conditionRecordId);
@@ -53,8 +55,9 @@ export default function MedicalHistoryTab({ patientId, conditions = [], onRefres
           <p className="text-sm text-slate-500">Manage patient's medical history</p>
         </div>
         <Button
+          disabled={isReadOnly}
           onClick={() => setShowAddModal(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md shadow-blue-500/20 h-11 px-6 min-w-[160px]"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md shadow-blue-500/20 h-11 px-6 min-w-[160px] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} className="mr-2" />
           Add Condition
@@ -86,19 +89,20 @@ export default function MedicalHistoryTab({ patientId, conditions = [], onRefres
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    disabled={isReadOnly}
                     onClick={() => {
                       setEditingRecord(record);
                       setShowAddModal(true);
                     }}
-                    className="p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg transition-colors"
+                    className="p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     title="Edit Condition"
                   >
                     <FileText size={16} />
                   </button>
                   <button
+                    disabled={isReadOnly || deletingId === record.id}
                     onClick={() => handleDelete(record.id)}
-                    disabled={deletingId === record.id}
-                    className="p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors disabled:opacity-50"
+                    className="p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     title="Remove Condition"
                   >
                     {deletingId === record.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}

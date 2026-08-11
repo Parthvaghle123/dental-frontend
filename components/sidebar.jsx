@@ -108,7 +108,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   };
 
   const [isLoading, setIsLoading] = React.useState(true);
-  const [userProfile, setUserProfile] = React.useState({ name: "", role: initialRole, initials: "", email: "" });
+  const [userProfile, setUserProfile] = React.useState({ name: "", role: initialRole, initials: "", email: "", isReadOnly: false });
 
   React.useEffect(() => {
     const role = Cookies.get("user_role");
@@ -180,7 +180,12 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
           name: name,
           role: userData.role || "Dentist",
           initials: initials,
-          email: userData.email || ""
+          email: userData.email || "",
+          isReadOnly: userData.isReadOnly,
+          plan: userData.plan,
+          planStatus: userData.planStatus,
+          isTrial: userData.isTrial,
+          planExpiresAt: userData.planExpiresAt,
         };
         setUserProfile(newProfile);
         Cookies.set("user_role", newProfile.role, { path: '/' });
@@ -695,6 +700,22 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
           {/* Page Content */}
           <main className="flex-1 pt-20 pb-6 px-4 sm:px-6 lg:p-8 overflow-y-auto">
+            {userProfile.isReadOnly && (
+              <div className="mb-6 bg-rose-50 border border-rose-200/90 text-rose-800 p-4 rounded-xl text-sm flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <ShieldAlert className="text-rose-600 shrink-0" size={20} />
+                  <span className="font-semibold text-rose-950">
+                    Your Ultra Pro trial plan has expired. You are now in read-only mode. Please upgrade your plan to modify data.
+                  </span>
+                </div>
+                <Link
+                  href="/pricing"
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0 text-center w-full sm:w-auto"
+                >
+                  Upgrade Plan
+                </Link>
+              </div>
+            )}
             {children}
           </main>
         </div>

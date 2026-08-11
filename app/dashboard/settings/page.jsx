@@ -24,15 +24,18 @@ import {
 } from "lucide-react";
 
 export default function GeneralSettingsPage() {
+  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
   const [personalForm, setPersonalForm] = useState({ first_name: "", last_name: "", phone: "" });
   const [emailForm, setEmailForm] = useState({ email: "" });
   const [orgForm, setOrgForm] = useState({ name: "" });
   const [subscription, setSubscription] = useState(null);
+  const [mounted, setMounted] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [savingCombined, setSavingCombined] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const fetchData = async () => {
       try {
         const [meRes, orgRes, subRes] = await Promise.all([
@@ -82,7 +85,8 @@ export default function GeneralSettingsPage() {
     let key = subscription?.plan_key || subscription?.key || subscription?.type;
     let price = subscription?.plan?.price_monthly || subscription?.price_monthly;
     let maxBranches = subscription?.plan?.max_branches || subscription?.max_branches;
-    let isActive = subscription?.is_active ?? true;
+    let isActive = subscription?.is_active ?? (subscription?.status === "ACTIVE");
+    const isExpired = subscription?.status === "EXPIRED";
 
     if (!name && typeof window !== "undefined") {
       name = localStorage.getItem("active_plan_name") || Cookies.get("active_plan_name");
@@ -94,6 +98,7 @@ export default function GeneralSettingsPage() {
     }
 
     const keyClean = (key || name || "").toLowerCase();
+    const statusVal = isExpired ? "Expired" : (isActive ? "Active" : "Inactive");
 
     if (keyClean.includes("premium") || keyClean.includes("plan_4")) {
       return {
@@ -107,7 +112,7 @@ export default function GeneralSettingsPage() {
           "Ads Management & Leads",
           "Dedicated Account Manager",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     } else if (keyClean.includes("practice") || keyClean.includes("plan_3") || keyClean.includes("bundle")) {
       return {
@@ -121,7 +126,7 @@ export default function GeneralSettingsPage() {
           "12 Professional Reels",
           "20 Graphics & Google SEO",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     } else if (keyClean.includes("growth") || keyClean.includes("plan_2")) {
       return {
@@ -135,7 +140,7 @@ export default function GeneralSettingsPage() {
           "Review Collection Campaign",
           "WhatsApp CTA",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     } else if (keyClean.includes("ultra")) {
       return {
@@ -149,7 +154,7 @@ export default function GeneralSettingsPage() {
           "Invoice & Finance Mgmt",
           "WhatsApp SMS Integration",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     } else if (keyClean.includes("pro")) {
       return {
@@ -163,7 +168,7 @@ export default function GeneralSettingsPage() {
           "Invoice & Finance Mgmt",
           "WhatsApp SMS Integration",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     } else {
       return {
@@ -177,7 +182,7 @@ export default function GeneralSettingsPage() {
           "8 Posters & 2 Reels",
           "Monthly Report",
         ],
-        status: isActive ? "Active" : "Inactive",
+        status: statusVal,
       };
     }
   };
@@ -255,12 +260,12 @@ export default function GeneralSettingsPage() {
 
       <div className="space-y-6">
         {/* 1. ACTIVE SUBSCRIPTION CARD (Matching design screenshot) */}
-        {subDetails ? (
+        {mounted && subDetails ? (
           <div className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs">
             {/* Top Right Ribbon Badge */}
-            <div className="absolute top-0 right-0 px-3.5 py-1 bg-[#fbbf24] text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5">
-              <Crown size={12} className="fill-slate-950 text-slate-950" />
-              <span>ACTIVE SUBSCRIPTION</span>
+            <div className={`absolute top-0 right-0 px-3.5 py-1 text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5 ${subDetails.status === "Active" ? "bg-[#fbbf24]" : "bg-rose-500 text-white"}`}>
+              <Crown size={12} className={`fill-current ${subDetails.status === "Active" ? "text-slate-950" : "text-white"}`} />
+              <span>{subDetails.status === "Active" ? "ACTIVE SUBSCRIPTION" : "EXPIRED TRIAL"}</span>
             </div>
 
             {/* Top Title & Price Section */}
@@ -274,9 +279,9 @@ export default function GeneralSettingsPage() {
                     <h2 className="text-xl font-black text-slate-900 leading-tight">
                       {subDetails.title}
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      <span>✓ Active</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 ${subDetails.status === "Active" ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-rose-100 text-rose-700 border-rose-200"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${subDetails.status === "Active" ? "bg-emerald-500" : "bg-rose-500"}`}></span>
+                      <span>{subDetails.status === "Active" ? "✓ Active" : "✕ Expired"}</span>
                     </span>
                   </div>
                   <p className="text-xs font-medium text-slate-500 mt-0.5">
@@ -459,8 +464,8 @@ export default function GeneralSettingsPage() {
             <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                disabled={savingCombined}
-                className="px-6 py-2.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-extrabold text-xs rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                disabled={savingCombined || isReadOnly}
+                className="px-6 py-2.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-extrabold text-xs rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 {savingCombined ? (
                   <Loader2 size={15} className="animate-spin" />

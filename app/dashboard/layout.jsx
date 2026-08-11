@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/sidebar";
 import { apiFetch } from "@/lib/api";
 import { Loader2 } from "lucide-react";
+import Cookies from "js-cookie";
 
 export default function DashboardLayout({ children }) {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function DashboardLayout({ children }) {
         if (userData.role === "MAIN_ADMIN") {
           router.push("/admin/dashboard");
         } else {
+          Cookies.set("is_read_only", userData.isReadOnly ? "true" : "false", { expires: 7, secure: true, sameSite: "strict" });
           setAuthorized(true);
         }
       } catch (err) {

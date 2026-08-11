@@ -78,6 +78,42 @@ export default function PricingPage() {
   const [activePlanId, setActivePlanId] = React.useState(null);
   const [activePlanName, setActivePlanName] = React.useState(null);
   const [activePlanKey, setActivePlanKey] = React.useState(null);
+  const [currentSubscription, setCurrentSubscription] = React.useState(null);
+  const [trialTimeRemaining, setTrialTimeRemaining] = React.useState("");
+
+  React.useEffect(() => {
+    if (currentSubscription && currentSubscription.isTrial) {
+      if (currentSubscription.status === "EXPIRED") {
+        setTrialTimeRemaining("Expired");
+        return;
+      }
+
+      const updateTimer = () => {
+        const expiresAt = new Date(currentSubscription.end_date).getTime();
+        const now = new Date().getTime();
+        const diff = expiresAt - now;
+
+        if (diff <= 0) {
+          setTrialTimeRemaining("Expired");
+          Cookies.set("is_read_only", "true", { expires: 7, secure: true, sameSite: "strict" });
+          setCurrentSubscription(prev => {
+            if (prev && prev.status !== "EXPIRED") {
+              return { ...prev, status: "EXPIRED", is_active: false };
+            }
+            return prev;
+          });
+        } else {
+          const minutes = Math.floor(diff / 60000);
+          const seconds = Math.floor((diff % 60000) / 1000);
+          setTrialTimeRemaining(`${minutes}m ${seconds}s remaining`);
+        }
+      };
+
+      updateTimer();
+      const interval = setInterval(updateTimer, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [currentSubscription]);
 
   React.useEffect(() => {
     fetchSubscriptionPlans().then((plans) => {
@@ -125,6 +161,7 @@ export default function PricingPage() {
         })
         .then((data) => {
           const sub = data?.data || data;
+          setCurrentSubscription(sub);
           if (sub && (sub.plan_id || sub.plan?.id || sub.id)) {
             const pId = sub.plan_id || sub.plan?.id || sub.id;
             const pName = sub.plan?.name || sub.name;
@@ -159,6 +196,9 @@ export default function PricingPage() {
   }, []);
 
   const isPlanActive = (planKey) => {
+    if (planKey === "ultra_pro" && currentSubscription?.isTrial && currentSubscription?.status === "EXPIRED") {
+      return false;
+    }
     if (!activePlanId && !activePlanName && !activePlanKey) return false;
 
     // 1. Strict key matching (exact match or explicit alias)
@@ -1251,10 +1291,17 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
+                {/* Dynamic Trial Expiration & Remaining Countdown */}
+                {currentSubscription?.isTrial && (currentSubscription.status === "ACTIVE" || currentSubscription.status === "EXPIRED") && (
+                  <div className={`mb-4 text-xs font-bold text-center p-3 rounded-xl border ${currentSubscription.status === "EXPIRED" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-purple-50 text-purple-700 border-purple-200 animate-pulse"}`}>
+                    Trial Status: {currentSubscription.status === "EXPIRED" ? "Expired (Access Restricted)" : `Active (${trialTimeRemaining})`}
+                  </div>
+                )}
+
                 {/* CTA Button */}
                 <button
                   type="button"
-                  disabled={!!loadingPlanId}
+                  disabled={!!loadingPlanId || (currentSubscription?.isTrial && currentSubscription?.status !== "EXPIRED")}
                   onClick={() => handleSubscribe("ultra_pro", "Ultra Pro Software Plan")}
                   className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("ultra_pro") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/20"}`}
                 >
@@ -1263,7 +1310,7 @@ export default function PricingPage() {
                   ) : isPlanActive("ultra_pro") ? (
                     <>
                       <Crown size={15} className="fill-slate-950 text-slate-950" />
-                      <span>Current Active Plan</span>
+                      <span>{currentSubscription?.isTrial ? "Active Trial Plan" : "Current Active Plan"}</span>
                     </>
                   ) : (
                     <>

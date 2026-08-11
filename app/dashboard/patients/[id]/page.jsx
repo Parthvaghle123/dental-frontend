@@ -41,6 +41,7 @@ import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import MedicalHistoryTab from "@/components/patients/tabs/medical-history-tab";
 import PrescriptionsTab from "@/components/patients/tabs/prescriptions-tab";
+import Cookies from "js-cookie";
 
 const getPaginationGroup = (currentPage, totalPages) => {
   if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -175,6 +176,7 @@ export default function PatientHubPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id;
+  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   const [patient, setPatient] = useState({});
   const [balance, setBalance] = useState({ billed: 0, paid: 0, pending: 0 });
@@ -578,16 +580,18 @@ export default function PatientHubPage() {
           </div>
           <div className="shrink-0 flex flex-col items-center justify-center mt-4 md:mt-0 gap-2">
             <Button
+              disabled={isReadOnly}
               variant="outline"
               onClick={handleToggleStatus}
-              className={`w-full font-semibold rounded-xl border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'}`}
+              className={`w-full font-semibold rounded-xl border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'} disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               {patient.is_active ? 'Deactivate Patient' : 'Activate Patient'}
             </Button>
             <Button
+              disabled={isReadOnly}
               variant="outline"
               onClick={() => setShowEditPatientModal(true)}
-              className="w-full font-semibold rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"
+              className="w-full font-semibold rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Edit3 size={16} />
               Edit Patient
@@ -667,6 +671,7 @@ export default function PatientHubPage() {
                 consultations={consultations}
                 onRefresh={() => fetchConsultations(true)}
                 onAdd={() => setShowNewConsultationModal(true)}
+                isReadOnly={isReadOnly}
               />
             )}
             {activeTab === "treatment-plans" && (
@@ -674,6 +679,7 @@ export default function PatientHubPage() {
                 key="treatment-plans"
                 treatmentPlans={treatmentPlans}
                 onAdd={() => setShowCreateTreatmentPlanModal(true)}
+                isReadOnly={isReadOnly}
               />
             )}
             {activeTab === "appointments" && (
@@ -681,6 +687,7 @@ export default function PatientHubPage() {
                 key="appointments"
                 appointments={appointments}
                 onAdd={() => setShowBookAppointmentModal(true)}
+                isReadOnly={isReadOnly}
               />
             )}
             {activeTab === "invoices" && (
@@ -688,6 +695,7 @@ export default function PatientHubPage() {
                 key="invoices"
                 invoices={invoices}
                 onAdd={() => setShowCreateInvoiceModal(true)}
+                isReadOnly={isReadOnly}
               />
             )}
             {activeTab === "medical-history" && (
@@ -905,7 +913,7 @@ export default function PatientHubPage() {
 }
 
 // Consultations Tab Component
-function ConsultationsTab({ consultations, onRefresh, onAdd }) {
+function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
   const router = useRouter();
   const safeConsultations = Array.isArray(consultations) ? consultations : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -924,8 +932,9 @@ function ConsultationsTab({ consultations, onRefresh, onAdd }) {
           <p className="text-sm text-slate-500">View and manage consultations for this patient.</p>
         </div>
         <Button
+          disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} /> Add Consultation
         </Button>
@@ -1067,7 +1076,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd }) {
 }
 
 // Treatment Plans Tab Component
-function TreatmentPlansTab({ treatmentPlans, onAdd }) {
+function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
   const router = useRouter();
   const safePlans = Array.isArray(treatmentPlans) ? treatmentPlans : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1086,8 +1095,9 @@ function TreatmentPlansTab({ treatmentPlans, onAdd }) {
           <p className="text-sm text-slate-500">View and manage treatment plans for this patient.</p>
         </div>
         <Button
+          disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} /> Add Plan
         </Button>
@@ -1240,7 +1250,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd }) {
 }
 
 // Appointments Tab Component
-function AppointmentsTab({ appointments, onAdd }) {
+function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
   const router = useRouter();
   const safeAppointments = Array.isArray(appointments) ? appointments : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1259,8 +1269,9 @@ function AppointmentsTab({ appointments, onAdd }) {
           <p className="text-sm text-slate-500">View and manage appointments for this patient.</p>
         </div>
         <Button
+          disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} /> Add Appointment
         </Button>
@@ -1404,7 +1415,7 @@ function AppointmentsTab({ appointments, onAdd }) {
 }
 
 // Invoices Tab Component
-function InvoicesTab({ invoices, onAdd }) {
+function InvoicesTab({ invoices, onAdd, isReadOnly }) {
   const router = useRouter();
   const safeInvoices = Array.isArray(invoices) ? invoices : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1423,8 +1434,9 @@ function InvoicesTab({ invoices, onAdd }) {
           <p className="text-sm text-slate-500">View and manage invoices for this patient.</p>
         </div>
         <Button
+          disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} /> Add Invoice
         </Button>

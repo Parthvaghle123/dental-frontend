@@ -59,10 +59,12 @@ export default function PlanLimitModal() {
 
         {/* Title */}
         <h3 className="text-xl font-black text-slate-900 tracking-tight mb-1">
-          Plan Limit Reached
+          {errorMessage.toLowerCase().includes("expired") || errorMessage.toLowerCase().includes("trial") ? "Trial Plan Expired" : "Plan Limit Reached"}
         </h3>
         <p className="text-xs text-slate-500 font-medium mb-4">
-          You have reached the maximum allowed limit for your current subscription.
+          {errorMessage.toLowerCase().includes("expired") || errorMessage.toLowerCase().includes("trial")
+            ? "Your Ultra Pro trial plan has expired. Please upgrade to continue modifying records."
+            : "You have reached the maximum allowed limit for your current subscription."}
         </p>
 
         {/* Error Detail Box */}
