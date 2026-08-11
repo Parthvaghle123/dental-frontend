@@ -1112,24 +1112,55 @@ const PricingLeadModal = ({ isOpen, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
-    email: ''
+    email: '',
+    phone: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === 'phone') {
+      const numericValue = value.replace(/\D/g, '').slice(0, 10);
+      setFormData(prev => ({ ...prev, [name]: numericValue }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.phone.length !== 10) {
+      toast.error("Please provide a valid 10-digit phone number.");
+      return;
+    }
+
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:7001/api/v1";
+      const response = await fetch(`${apiUrl}/pricing-inquiry`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to submit pricing inquiry.");
+      }
+
+      toast.success("Thank you! Your pricing inquiry has been submitted successfully.");
+      setFormData({ firstName: '', lastName: '', email: '', phone: '' });
       onSubmit(formData);
-      setFormData({ firstName: '', lastName: '', email: '' });
-    }, 600);
+    } catch (err) {
+      toast.error(err.message || "Failed to submit pricing inquiry. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -1180,6 +1211,20 @@ const PricingLeadModal = ({ isOpen, onClose, onSubmit }) => {
               type="email"
               placeholder="john.doe@example.com"
               value={formData.email}
+              onChange={handleChange}
+              required
+              className="h-11 w-full px-4 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:ring-offset-0 transition-all duration-200 text-sm outline-none shadow-sm"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="phone" className="text-sm font-semibold text-slate-700">Phone Number <span className="text-red-500">*</span></Label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              placeholder="9876543210"
+              value={formData.phone}
               onChange={handleChange}
               required
               className="h-11 w-full px-4 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:ring-offset-0 transition-all duration-200 text-sm outline-none shadow-sm"
@@ -1282,7 +1327,6 @@ export default function Page() {
 
   const handlePricingSubmit = (formData) => {
     setIsPricingModalOpen(false);
-    toast.success(`Thank you, ${formData.firstName}! Opening pricing plans...`);
     router.push('/pricing');
   };
 
