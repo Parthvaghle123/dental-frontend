@@ -263,8 +263,8 @@ export default function SupportPage() {
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, "image")}
               className={`border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 ${imageFile
-                  ? "border-slate-200 bg-slate-50/50"
-                  : "border-blue-200/80 bg-blue-50/5 hover:border-blue-400 hover:bg-blue-50/20"
+                ? "border-slate-200 bg-slate-50/50"
+                : "border-blue-200/80 bg-blue-50/5 hover:border-blue-400 hover:bg-blue-50/20"
                 }`}
             >
               <input
@@ -330,8 +330,8 @@ export default function SupportPage() {
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, "video")}
               className={`border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 ${videoFile
-                  ? "border-slate-200 bg-slate-50/50"
-                  : "border-blue-200/80 bg-blue-50/5 hover:border-blue-400 hover:bg-blue-50/20"
+                ? "border-slate-200 bg-slate-50/50"
+                : "border-blue-200/80 bg-blue-50/5 hover:border-blue-400 hover:bg-blue-50/20"
                 }`}
             >
               <input

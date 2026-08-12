@@ -400,7 +400,7 @@ export default function PricingPage() {
             {isPlanActive("digital_presence") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>👑 YOUR ACTIVE PLAN</span>
+                <span>YOUR ACTIVE PLAN</span>
               </div>
             )}
             <div className={isPlanActive("digital_presence") ? "pt-4" : ""}>
@@ -501,7 +501,7 @@ export default function PricingPage() {
             {isPlanActive("growth_plan") ? (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>👑 YOUR ACTIVE PLAN</span>
+                <span>YOUR ACTIVE PLAN</span>
               </div>
             ) : (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 text-white text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1 shadow-xs">
@@ -611,7 +611,7 @@ export default function PricingPage() {
             {isPlanActive("practice_growth") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>👑 YOUR ACTIVE PLAN</span>
+                <span>YOUR ACTIVE PLAN</span>
               </div>
             )}
             <div className={isPlanActive("practice_growth") ? "pt-4" : ""}>
@@ -799,7 +799,7 @@ export default function PricingPage() {
                 {isPlanActive("bundle") && (
                   <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                     <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>👑 YOUR ACTIVE PLAN</span>
+                    <span>YOUR ACTIVE PLAN</span>
                   </div>
                 )}
 
@@ -1021,7 +1021,7 @@ export default function PricingPage() {
                 {isPlanActive("pro") && (
                   <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                     <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>👑 YOUR ACTIVE PLAN</span>
+                    <span>YOUR ACTIVE PLAN</span>
                   </div>
                 )}
                 <div className={isPlanActive("pro") ? "pt-4" : ""}>
@@ -1114,7 +1114,7 @@ export default function PricingPage() {
                 {isPlanActive("ultra_pro") && (
                   <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                     <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>👑 YOUR ACTIVE PLAN</span>
+                    <span>YOUR ACTIVE PLAN</span>
                   </div>
                 )}
                 <div className={isPlanActive("ultra_pro") ? "pt-4" : ""}>

@@ -22,11 +22,8 @@ import {
   ChevronRight
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle
-} from "@/components/ui/dialog";
+import { useRouter } from "next/navigation";
+
 
 const getPaginationGroup = (currentPage, totalPages) => {
   if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -41,7 +38,7 @@ export default function AdminSupportPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [updatingId, setUpdatingId] = useState(null);
-  const [selectedTicket, setSelectedTicket] = useState(null);
+  const router = useRouter();
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -285,7 +282,7 @@ export default function AdminSupportPage() {
                 {paginatedTickets.map((ticket) => (
                   <tr
                     key={ticket.id}
-                    onClick={() => setSelectedTicket(ticket)}
+                    onClick={() => router.push(`/admin/support/${ticket.id}`)}
                     className="hover:bg-slate-50/50 transition-colors cursor-pointer"
                   >
                     <td className="px-6 py-4 text-center">
@@ -434,106 +431,6 @@ export default function AdminSupportPage() {
           </div>
         )}
       </div>
-
-      {/* Ticket Details Dialog */}
-      {selectedTicket && (
-        <Dialog open={!!selectedTicket} onOpenChange={(open) => !open && setSelectedTicket(null)}>
-          <DialogContent className="sm:max-w-2xl p-0 overflow-hidden [&>button]:text-slate-500 [&>button:hover]:text-slate-800 [&>button:hover]:bg-slate-100 [&>button]:top-5 [&>button]:right-5 [&>button]:transition-all rounded-3xl border border-slate-100 shadow-2xl">
-            {/* Header */}
-            <div className="bg-slate-50/80 px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Support Request</span>
-                <DialogTitle className="text-lg font-extrabold text-slate-800 tracking-tight mt-0.5 leading-snug">
-                  {selectedTicket.problem_name}
-                </DialogTitle>
-              </div>
-              <div className="mr-8">
-                <span className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold ${getStatusBadgeClass(selectedTicket.status)}`}>
-                  {selectedTicket.status}
-                </span>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Reporter details */}
-              <div className="bg-slate-50/50 rounded-2xl p-4 border border-slate-100 flex flex-col sm:flex-row justify-between gap-4 text-xs font-medium text-slate-500">
-                <div className="space-y-1.5">
-                  <p className="flex items-center gap-1.5 text-slate-700 font-bold text-sm">
-                    <User size={14} className="text-slate-400" />
-                    {selectedTicket.user?.first_name} {selectedTicket.user?.last_name} ({selectedTicket.user?.role})
-                  </p>
-                  {selectedTicket.organization && (
-                    <p className="flex items-center gap-1.5">
-                      <Building size={12} className="text-slate-400" />
-                      {selectedTicket.organization.name}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5 sm:text-right">
-                  <p>{selectedTicket.user?.email}</p>
-                  <p>{selectedTicket.user?.phone || "No phone number"}</p>
-                  <p className="text-[10px] text-slate-400 font-bold flex items-center sm:justify-end gap-1">
-                    <Calendar size={11} />
-                    Submitted: {formatDateTime(selectedTicket.created_at)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Problem Description</h4>
-                <p className="text-sm text-slate-700 leading-relaxed bg-white border border-slate-100 rounded-2xl p-4 shadow-sm whitespace-pre-wrap font-medium">
-                  {selectedTicket.description}
-                </p>
-              </div>
-
-              {/* Attachments */}
-              {(selectedTicket.image_url || selectedTicket.video_url) && (
-                <div className="space-y-4 pt-4 border-t border-slate-100">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Attachments</h4>
-                  
-                  {selectedTicket.image_url && (
-                    <div className="space-y-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                        <ImageIcon size={13} /> Screenshot
-                      </span>
-                      <a
-                        href={selectedTicket.image_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50"
-                      >
-                        <img
-                          src={selectedTicket.image_url}
-                          alt="Attachment"
-                          className="w-full max-h-[300px] object-contain mx-auto"
-                        />
-                      </a>
-                    </div>
-                  )}
-
-                  {selectedTicket.video_url && (
-                    <div className="space-y-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                        <Video size={13} /> Recording Video
-                      </span>
-                      <div className="rounded-2xl border border-slate-200/80 bg-black overflow-hidden aspect-video max-w-lg mx-auto">
-                        <video
-                          src={selectedTicket.video_url}
-                          controls
-                          className="w-full h-full"
-                          preload="metadata"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   );
 }
