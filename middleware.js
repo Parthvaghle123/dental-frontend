@@ -22,6 +22,22 @@ export default function middleware(req) {
     return NextResponse.next();
   }
 
+  // Authentication check for root and login pages
+  if (url.pathname === '/' || url.pathname === '/login') {
+    const accessToken = req.cookies.get('access_token')?.value;
+    const refreshToken = req.cookies.get('refresh_token')?.value;
+    
+    // If user has any auth token, redirect them to appropriate dashboard
+    if (accessToken || refreshToken) {
+      const userRole = req.cookies.get('user_role')?.value;
+      if (userRole === 'MAIN_ADMIN') {
+        return NextResponse.redirect(new URL('/admin/dashboard', req.url));
+      } else {
+        return NextResponse.redirect(new URL('/dashboard', req.url));
+      }
+    }
+  }
+
   // Get hostname of request (e.g. abc.dentcare360.in, localhost:3000)
   let hostname = req.headers.get('host') || 'localhost:3000';
 
