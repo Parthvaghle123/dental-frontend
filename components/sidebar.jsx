@@ -27,7 +27,8 @@ import {
   ShieldAlert,
   GraduationCap,
   Globe,
-  User
+  User,
+  MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -230,6 +231,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     { href: "/admin/dashboard", icon: BarChart3, label: "Dashboard" },
     { href: "/admin/users", icon: Users, label: "Users" },
     { href: "/admin/plans", icon: ClipboardList, label: "Plan Management" },
+    { href: "/admin/support", icon: MessageSquare, label: "Support" },
   ];
 
   const adminNavItems = [
@@ -752,6 +754,9 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                           </Link>
                           <Link href="/pricing" onClick={() => setIsUserDropdownOpen(false)} className="flex items-center gap-3 px-5 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 transition-colors">
                             <DollarSign size={18} className="text-slate-400 shrink-0" /> Pricing
+                          </Link>
+                          <Link href="/dashboard/support" onClick={() => setIsUserDropdownOpen(false)} className="flex items-center gap-3 px-5 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 transition-colors">
+                            <MessageSquare size={18} className="text-slate-400 shrink-0" /> Support
                           </Link>
                         </div>
                         <div className="border-t border-slate-100 py-1.5">

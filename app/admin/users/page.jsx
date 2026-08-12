@@ -20,10 +20,19 @@ import {
   XCircle,
   User,
   Ban,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const getPaginationGroup = (currentPage, totalPages) => {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  if (currentPage <= 3) return [1, 2, 3, 4, '...', totalPages];
+  if (currentPage >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+};
 
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -34,6 +43,8 @@ export default function AdminUsersPage() {
   const [togglingId, setTogglingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState("Active");
   const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     let isMounted = true;
@@ -145,6 +156,9 @@ export default function AdminUsersPage() {
     return fullName.includes(query) || email.includes(query) || orgName.includes(query);
   });
 
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+  const paginatedUsers = filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   if (loading && users.length === 0) {
     return (
       <div className="space-y-6 w-full animate-pulse">
@@ -199,7 +213,10 @@ export default function AdminUsersPage() {
               type="text"
               placeholder="Search by name, file number, mobile..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="pl-10 h-10 w-full text-sm text-gray-900 border border-gray-200 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-400 shadow-sm"
             />
           </div>
@@ -210,13 +227,19 @@ export default function AdminUsersPage() {
             {/* Active / Inactive Toggle */}
             <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
               <button 
-                onClick={() => setStatusFilter("Active")}
+                onClick={() => {
+                  setStatusFilter("Active");
+                  setCurrentPage(1);
+                }}
                 className={`px-4 py-1.5 text-sm font-semibold rounded-lg transition-colors ${statusFilter === "Active" ? "bg-blue-50 text-blue-600" : "text-gray-500 hover:text-gray-700"}`}
               >
                 Active
               </button>
               <button 
-                onClick={() => setStatusFilter("Inactive")}
+                onClick={() => {
+                  setStatusFilter("Inactive");
+                  setCurrentPage(1);
+                }}
                 className={`px-4 py-1.5 text-sm font-semibold rounded-lg transition-colors ${statusFilter === "Inactive" ? "bg-gray-50 text-gray-700" : "text-gray-500 hover:text-gray-700"}`}
               >
                 Inactive
@@ -238,8 +261,8 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredUsers.length > 0 ? (
-                filteredUsers.map((user) => (
+              {paginatedUsers.length > 0 ? (
+                paginatedUsers.map((user) => (
                   <tr 
                     key={user.id} 
                     onClick={() => router.push(`/admin/users/${user.id}`)}
@@ -353,6 +376,50 @@ export default function AdminUsersPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-white rounded-b-2xl">
+            <span className="text-sm text-slate-500">
+              Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</span> of <span className="font-medium text-slate-900">{filteredUsers.length}</span> users
+            </span>
+            
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              
+              <div className="flex items-center gap-1">
+                {getPaginationGroup(currentPage, totalPages).map((item, index) => {
+                  if (item === '...') {
+                    return <span key={`ellipsis-${index}`} className="px-1 text-slate-400">...</span>;
+                  }
+                  return (
+                    <button
+                      key={item}
+                      onClick={() => setCurrentPage(item)}
+                      className={`h-8 w-8 rounded-md text-sm font-medium transition-colors ${currentPage === item ? 'bg-blue-600 text-white border-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                    >
+                      {item}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button 
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
