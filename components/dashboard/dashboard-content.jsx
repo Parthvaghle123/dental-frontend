@@ -28,6 +28,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area } from "recha
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import {
   STATUS_STYLES,
   STATUS_LEGEND,
@@ -596,12 +597,15 @@ function DashboardSkeleton() {
 
 export default function DashboardContent() {
   const router = useRouter();
+  // ફીચર પરમિશન ચેક કરવા માટે useFeatureAccess હૂક
+  const { hasAccess } = useFeatureAccess();
   const [isFinanceVisible, setIsFinanceVisible] = useState(false);
 
   useEffect(() => {
-    const userRole = Cookies.get("user_role") || "";
-    setIsFinanceVisible(userRole === "OWNER" || userRole === "BRANCH_ADMIN");
-  }, []);
+    // ફાઇનાન્સ ફીચરની પરમિશન ચેક કરો
+    setIsFinanceVisible(hasAccess("finance_mgmt"));
+  }, [hasAccess]);
+
 
   const [loading, setLoading] = useState(true);
   const [branches, setBranches] = useState([]);

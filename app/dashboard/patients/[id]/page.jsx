@@ -176,7 +176,7 @@ export default function PatientHubPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id;
-  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
+  const isReadOnly = false;
 
   const [patient, setPatient] = useState({});
   const [balance, setBalance] = useState({ billed: 0, paid: 0, pending: 0 });

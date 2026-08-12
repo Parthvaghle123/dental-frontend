@@ -30,6 +30,7 @@ export default function GeneralSettingsPage() {
   const [orgForm, setOrgForm] = useState({ name: "" });
   const [subscription, setSubscription] = useState(null);
   const [mounted, setMounted] = useState(false);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [savingCombined, setSavingCombined] = useState(false);
@@ -41,7 +42,7 @@ export default function GeneralSettingsPage() {
         const [meRes, orgRes, subRes] = await Promise.all([
           apiFetch("/auth/me").catch(() => null),
           apiFetch("/organization/me").catch(() => null),
-          apiFetch("/subscription/current", { requireAuth: false }).catch(() => null),
+          apiFetch("/subscription/current", { requireAuth: true, skipCache: true }).catch(() => null),
         ]);
 
         if (meRes && meRes.ok) {
@@ -80,6 +81,40 @@ export default function GeneralSettingsPage() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    if (subscription && subscription.isTrial) {
+      if (subscription.status === "EXPIRED") {
+        setTrialTimeRemaining("Expired");
+        return;
+      }
+
+      const updateTimer = () => {
+        const expiresAt = new Date(subscription.end_date).getTime();
+        const now = new Date().getTime();
+        const diff = expiresAt - now;
+
+        if (diff <= 0) {
+          setTrialTimeRemaining("Expired");
+          Cookies.set("is_read_only", "true", { expires: 7, secure: true, sameSite: "strict" });
+          setSubscription((prev) => {
+            if (prev && prev.status !== "EXPIRED") {
+              return { ...prev, status: "EXPIRED", is_active: false };
+            }
+            return prev;
+          });
+        } else {
+          const minutes = Math.floor(diff / 60000);
+          const seconds = Math.floor((diff % 60000) / 1000);
+          setTrialTimeRemaining(`${minutes}m ${seconds}s remaining`);
+        }
+      };
+
+      updateTimer();
+      const interval = setInterval(updateTimer, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [subscription]);
+
   const getSubscriptionDetails = () => {
     let name = subscription?.plan?.name || subscription?.name;
     let key = subscription?.plan_key || subscription?.key || subscription?.type;
@@ -100,24 +135,10 @@ export default function GeneralSettingsPage() {
     const keyClean = (key || name || "").toLowerCase();
     const statusVal = isExpired ? "Expired" : (isActive ? "Active" : "Inactive");
 
-    if (keyClean.includes("premium") || keyClean.includes("plan_4")) {
+    if (keyClean.includes("premium") || keyClean.includes("practice") || keyClean.includes("plan_3") || keyClean.includes("bundle")) {
       return {
         title: name || "Premium Growth Plan",
-        price: price ? `₹${Number(price).toLocaleString("en-IN")}` : "₹16,999",
-        type: "Full Suite & Agency",
-        branches: "Multi-Branch Supported",
-        features: [
-          "Everything in Plan 3",
-          "Professional Video Shoot",
-          "Ads Management & Leads",
-          "Dedicated Account Manager",
-        ],
-        status: statusVal,
-      };
-    } else if (keyClean.includes("practice") || keyClean.includes("plan_3") || keyClean.includes("bundle")) {
-      return {
-        title: name || "Practice Growth Plan",
-        price: price ? `₹${Number(price).toLocaleString("en-IN")}` : "₹8,999",
+        price: price ? `₹${Number(price).toLocaleString("en-IN")}` : "₹9,999",
         type: "Software + Marketing + Website",
         branches: "1 Main Branch",
         features: [
@@ -263,9 +284,17 @@ export default function GeneralSettingsPage() {
         {mounted && subDetails ? (
           <div className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs">
             {/* Top Right Ribbon Badge */}
-            <div className={`absolute top-0 right-0 px-3.5 py-1 text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5 ${subDetails.status === "Active" ? "bg-[#fbbf24]" : "bg-rose-500 text-white"}`}>
-              <Crown size={12} className={`fill-current ${subDetails.status === "Active" ? "text-slate-950" : "text-white"}`} />
-              <span>{subDetails.status === "Active" ? "ACTIVE SUBSCRIPTION" : "EXPIRED TRIAL"}</span>
+            <div className={`absolute top-0 right-0 px-3.5 py-1 text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5 ${subscription?.isTrial ? (subscription.status === "EXPIRED" ? "bg-rose-600 text-white" : "bg-purple-600 text-white") : (subDetails.status === "Active" ? "bg-[#fbbf24]" : "bg-rose-500 text-white")}`}>
+              <Crown size={12} className={`fill-current ${(!subscription?.isTrial && subDetails.status === "Active") ? "text-slate-950" : "text-white"}`} />
+              <span>
+                {subscription?.isTrial
+                  ? subscription.status === "EXPIRED"
+                    ? "EXPIRED TRIAL"
+                    : "ACTIVE TRIAL"
+                  : subDetails.status === "Active"
+                  ? "ACTIVE SUBSCRIPTION"
+                  : "EXPIRED PLAN"}
+              </span>
             </div>
 
             {/* Top Title & Price Section */}
@@ -279,14 +308,27 @@ export default function GeneralSettingsPage() {
                     <h2 className="text-xl font-black text-slate-900 leading-tight">
                       {subDetails.title}
                     </h2>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 ${subDetails.status === "Active" ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-rose-100 text-rose-700 border-rose-200"}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${subDetails.status === "Active" ? "bg-emerald-500" : "bg-rose-500"}`}></span>
-                      <span>{subDetails.status === "Active" ? "✓ Active" : "✕ Expired"}</span>
-                    </span>
+                    {subDetails.status === "Active" && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 bg-emerald-100 text-emerald-700 border-emerald-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>✓ Active</span>
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs font-medium text-slate-500 mt-0.5">
                     {subDetails.type} • {subDetails.branches}
                   </p>
+
+                  {subscription?.isTrial && subscription.status !== "EXPIRED" && (
+                    <div className="mt-2.5">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border bg-purple-50 text-purple-700 border-purple-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-ping"></span>
+                        <span>
+                          Trial Status: Active ({trialTimeRemaining})
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

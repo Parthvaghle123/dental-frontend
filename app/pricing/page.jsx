@@ -10,7 +10,7 @@ import {
 
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, globalApiCache } from '@/lib/api';
 import { fetchSubscriptionPlans, initiateSubscriptionCheckout } from '@/lib/subscription';
 
 // Color Checkmarks
@@ -58,7 +58,7 @@ function findBackendPlan(planKey, plans) {
   } else if (planKey === "growth_plan" || planKey === "plan_2") {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 4999);
   } else if (planKey === "practice_growth" || planKey === "plan_3" || planKey === "bundle") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 8999 || p.type === "BUNDLE");
+    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 9999 || p.type === "BUNDLE");
   } else if (planKey === "premium_growth" || planKey === "plan_4") {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) >= 14999);
   } else if (planKey === "pro") {
@@ -79,41 +79,7 @@ export default function PricingPage() {
   const [activePlanName, setActivePlanName] = React.useState(null);
   const [activePlanKey, setActivePlanKey] = React.useState(null);
   const [currentSubscription, setCurrentSubscription] = React.useState(null);
-  const [trialTimeRemaining, setTrialTimeRemaining] = React.useState("");
 
-  React.useEffect(() => {
-    if (currentSubscription && currentSubscription.isTrial) {
-      if (currentSubscription.status === "EXPIRED") {
-        setTrialTimeRemaining("Expired");
-        return;
-      }
-
-      const updateTimer = () => {
-        const expiresAt = new Date(currentSubscription.end_date).getTime();
-        const now = new Date().getTime();
-        const diff = expiresAt - now;
-
-        if (diff <= 0) {
-          setTrialTimeRemaining("Expired");
-          Cookies.set("is_read_only", "true", { expires: 7, secure: true, sameSite: "strict" });
-          setCurrentSubscription(prev => {
-            if (prev && prev.status !== "EXPIRED") {
-              return { ...prev, status: "EXPIRED", is_active: false };
-            }
-            return prev;
-          });
-        } else {
-          const minutes = Math.floor(diff / 60000);
-          const seconds = Math.floor((diff % 60000) / 1000);
-          setTrialTimeRemaining(`${minutes}m ${seconds}s remaining`);
-        }
-      };
-
-      updateTimer();
-      const interval = setInterval(updateTimer, 1000);
-      return () => clearInterval(interval);
-    }
-  }, [currentSubscription]);
 
   React.useEffect(() => {
     fetchSubscriptionPlans().then((plans) => {
@@ -196,7 +162,7 @@ export default function PricingPage() {
   }, []);
 
   const isPlanActive = (planKey) => {
-    if (planKey === "ultra_pro" && currentSubscription?.isTrial && currentSubscription?.status === "EXPIRED") {
+    if (currentSubscription?.status === "EXPIRED") {
       return false;
     }
     if (!activePlanId && !activePlanName && !activePlanKey) return false;
@@ -289,9 +255,41 @@ export default function PricingPage() {
     await initiateSubscriptionCheckout({
       planId: planUuid,
       planName: matchedPlan.name || planDisplayName,
-      onSuccess: (result) => {
+      onSuccess: async (result) => {
         setLoadingPlanId(null);
         setActivePlanKey(planKey);
+        
+        // 1. Clear the frontend API cache immediately
+        globalApiCache.clear();
+
+        // 2. Fetch /auth/me with skipCache: true to update frontend profile and cookies
+        try {
+          const profileRes = await apiFetch("/auth/me", { requireAuth: true, skipCache: true });
+          if (profileRes.ok) {
+            const profileData = await profileRes.json();
+            const me = profileData.data || profileData;
+            
+            // 3. Immediately set the cookies and local storage items with the latest backend state
+            if (me) {
+              const cookieOpts = { expires: 7, secure: typeof window !== "undefined" && window.location.protocol === "https:", sameSite: "strict" };
+              Cookies.set("is_read_only", me.isReadOnly ? "true" : "false", cookieOpts);
+              if (me.allowed_features) {
+                Cookies.set("allowed_features", JSON.stringify(me.allowed_features), cookieOpts);
+              }
+              if (me.plan) {
+                Cookies.set("active_plan_name", me.plan, cookieOpts);
+                localStorage.setItem("active_plan_name", me.plan);
+              }
+              if (me.role) {
+                Cookies.set("user_role", me.role, cookieOpts);
+              }
+            }
+          }
+        } catch (e) {
+          console.error("Failed to refresh user profile on checkout success:", e);
+        }
+
+        // 4. Update the active plan IDs/names
         if (matchedPlan) {
           setActivePlanId(matchedPlan.id);
           setActivePlanName(matchedPlan.name);
@@ -392,7 +390,7 @@ export default function PricingPage() {
 
       {/* -------------------- 2. TOP 4 MAIN PRICING CARDS -------------------- */}
       <section className="px-4 sm:px-6 max-w-7xl mx-auto pt-4 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
 
           {/* PLAN 1: DIGITAL PRESENCE */}
           <motion.div
@@ -490,10 +488,7 @@ export default function PricingPage() {
                   </>
                 )}
               </button>
-              <div className="mt-3.5 p-2.5 rounded-xl bg-emerald-50/90 border border-emerald-200/80 text-[10px] text-emerald-900 flex items-start gap-1.5">
-                <span className="text-emerald-600 font-bold shrink-0">🎯</span>
-                <span className="font-semibold leading-tight">Target: New clinics, Single dentist, Budget conscious</span>
-              </div>
+
             </div>
           </motion.div>
 
@@ -604,14 +599,11 @@ export default function PricingPage() {
                   </>
                 )}
               </button>
-              <div className="mt-3.5 p-2.5 rounded-xl bg-blue-50 border border-blue-200/80 text-[10px] text-blue-950 flex items-start gap-1.5">
-                <span className="text-amber-500 font-bold shrink-0">⭐</span>
-                <span className="font-semibold leading-tight">Best for growing clinics & single location practices</span>
-              </div>
+
             </div>
           </motion.div>
 
-          {/* PLAN 3: PRACTICE GROWTH */}
+          {/* PLAN 3: PREMIUM GROWTH */}
           <motion.div
             whileHover={{ y: -6 }}
             className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("practice_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group`}
@@ -638,7 +630,7 @@ export default function PricingPage() {
                   Plan 3
                 </span>
                 <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
-                  <span>Practice Growth</span>
+                  <span>Premium Growth</span>
                   {isPlanActive("practice_growth") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
                 </h3>
                 <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
@@ -648,7 +640,7 @@ export default function PricingPage() {
 
               {/* Price Callout */}
               <div className="text-center py-3 px-4 rounded-2xl bg-white border border-purple-100 shadow-2xs mb-5">
-                <span className="text-3xl font-black text-purple-600">₹8,999</span>
+                <span className="text-3xl font-black text-purple-600">₹9,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
@@ -694,7 +686,7 @@ export default function PricingPage() {
               <button
                 type="button"
                 disabled={!!loadingPlanId}
-                onClick={() => handleSubscribe("practice_growth", "Practice Growth Plan")}
+                onClick={() => handleSubscribe("practice_growth", "Premium Growth Plan")}
                 className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("practice_growth") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"}`}
               >
                 {loadingPlanId === "practice_growth" ? (
@@ -711,115 +703,11 @@ export default function PricingPage() {
                   </>
                 )}
               </button>
-              <div className="mt-3.5 p-2.5 rounded-xl bg-purple-50 border border-purple-200/80 text-[10px] text-purple-950 flex items-start gap-1.5">
-                <span className="text-purple-600 font-bold shrink-0">📈</span>
-                <span className="font-semibold leading-tight">Ideal for clinics earning ₹5 - 20 lakh/month</span>
-              </div>
+
             </div>
           </motion.div>
 
-          {/* PLAN 4: PREMIUM GROWTH */}
-          <motion.div
-            whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-rose-50/40 via-white to-rose-50/20 rounded-3xl border-2 ${isPlanActive("premium_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-rose-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group`}
-          >
-            {isPlanActive("premium_growth") && (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>👑 YOUR ACTIVE PLAN</span>
-              </div>
-            )}
-            <div className={isPlanActive("premium_growth") ? "pt-4" : ""}>
-              {/* Header Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("premium_growth") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-600/25"}`}>
-                <Crown size={28} className={isPlanActive("premium_growth") ? "fill-slate-950 text-slate-950" : "fill-white text-white"} />
-              </div>
 
-              {/* Title & Tagline */}
-              <div className="text-center mb-4">
-                <span className="text-[11px] font-black text-rose-700 uppercase tracking-widest bg-rose-100 px-2.5 py-0.5 rounded-full border border-rose-200">
-                  Plan 4
-                </span>
-                <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
-                  <span>Premium Growth</span>
-                  {isPlanActive("premium_growth") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
-                </h3>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
-                  For multi-branch clinics & serious growth.
-                </p>
-              </div>
-
-              {/* Price Callout */}
-              <div className="text-center py-3 px-4 rounded-2xl bg-white border border-rose-100 shadow-2xs mb-5">
-                <span className="text-3xl font-black text-rose-600">₹16,999</span>
-                <span className="text-slate-400 text-xs font-bold"> /month</span>
-              </div>
-
-              {/* Features List */}
-              <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
-                <li className="flex items-center gap-2 font-extrabold text-rose-900">
-                  <RedCheck />
-                  <span>Everything in Plan 3</span>
-                </li>
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <RedCheck />
-                  <span>Professional Video Shoot</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <RedCheck />
-                  <span>Ads Management & Leads</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <RedCheck />
-                  <span>Personal Content Strategy</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <RedCheck />
-                  <span>Monthly Doctor Interview</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <RedCheck />
-                  <span>YouTube Shorts & Blog</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-rose-700">
-                  <RedCheck />
-                  <span>Dedicated Account Manager</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-rose-700">
-                  <RedCheck />
-                  <span>Priority Support</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Bottom Actions */}
-            <div>
-              <button
-                type="button"
-                disabled={!!loadingPlanId}
-                onClick={() => handleSubscribe("premium_growth", "Premium Growth Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("premium_growth") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-rose-600/25"}`}
-              >
-                {loadingPlanId === "premium_growth" ? (
-                  <span>Processing...</span>
-                ) : isPlanActive("premium_growth") ? (
-                  <>
-                    <Crown size={15} className="fill-slate-950 text-slate-950" />
-                    <span>Current Active Plan</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Get Started</span>
-                    <ArrowRight size={15} />
-                  </>
-                )}
-              </button>
-              <div className="mt-3.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200/80 text-[10px] text-rose-950 flex items-start gap-1.5">
-                <span className="text-rose-600 font-bold shrink-0">🏛️</span>
-                <span className="font-semibold leading-tight">Best for multi-branch clinics & premium brands</span>
-              </div>
-            </div>
-          </motion.div>
 
         </div>
       </section>
@@ -926,7 +814,7 @@ export default function PricingPage() {
                       type="button"
                       onClick={() => setShowBundleInfo(!showBundleInfo)}
                       className="p-1 rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all shadow-2xs flex items-center justify-center cursor-pointer"
-                      title="View Practice Growth Plan Details"
+                      title="View Premium Growth Plan Details"
                     >
                       <Info size={14} />
                     </button>
@@ -936,7 +824,7 @@ export default function PricingPage() {
                 {/* Price Display */}
                 <div className="my-3 py-3 px-4 bg-white/90 rounded-xl border border-emerald-200 shadow-2xs">
                   <p className="text-3xl sm:text-4xl font-black text-emerald-600">
-                    ₹8,999 <span className="text-xs font-bold text-slate-400">/month</span>
+                    ₹9,999 <span className="text-xs font-bold text-slate-400">/month</span>
                   </p>
                   <p className="text-[11px] font-medium text-slate-500 mt-1 flex items-center justify-center gap-1">
                     <span>Includes Software + Marketing + Website</span>
@@ -1291,12 +1179,7 @@ export default function PricingPage() {
                   </ul>
                 </div>
 
-                {/* Dynamic Trial Expiration & Remaining Countdown */}
-                {currentSubscription?.isTrial && (currentSubscription.status === "ACTIVE" || currentSubscription.status === "EXPIRED") && (
-                  <div className={`mb-4 text-xs font-bold text-center p-3 rounded-xl border ${currentSubscription.status === "EXPIRED" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-purple-50 text-purple-700 border-purple-200 animate-pulse"}`}>
-                    Trial Status: {currentSubscription.status === "EXPIRED" ? "Expired (Access Restricted)" : `Active (${trialTimeRemaining})`}
-                  </div>
-                )}
+
 
                 {/* CTA Button */}
                 <button
@@ -1327,134 +1210,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* -------------------- 4. SPECIAL OFFERS & WALLET (2 CARDS) -------------------- */}
-      <section className="px-4 sm:px-6 max-w-7xl mx-auto pb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
 
-          {/* CARD 1: FOUNDER'S OFFER */}
-          <div className="bg-gradient-to-br from-rose-50/60 via-white to-amber-50/30 rounded-3xl border-2 border-rose-200/90 shadow-sm hover:shadow-md transition-all duration-200 p-6 flex flex-col justify-between relative overflow-hidden">
-            <div>
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-rose-100/80">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-rose-100/80 text-rose-600 flex items-center justify-center text-xl shrink-0 shadow-xs">
-                    🎉
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900 tracking-tight">Founder's Offer</h3>
-                    <p className="text-xs font-black text-rose-600">First 100 Clinics Only!</p>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black tracking-wide uppercase border border-rose-200">
-                  SPECIAL OFFER
-                </span>
-              </div>
-
-              {/* 2 Column Check List */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs my-5">
-                <div className="flex items-start gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <div>
-                    <span className="font-extrabold text-slate-900 block">₹999 Setup Fee</span>
-                    <span className="text-[10px] text-slate-400 font-semibold line-through">Instead of ₹9,999</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <span className="font-bold text-slate-800">Free Google Setup</span>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <span className="font-bold text-slate-800">Lifetime Locked Pricing</span>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <span className="font-bold text-slate-800">Free Migration</span>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <span className="font-bold text-slate-800">Free Website</span>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-100 shadow-2xs">
-                  <GreenCheck />
-                  <span className="font-bold text-slate-800">Priority Support</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Red Bottom Banner */}
-            <div className="mt-2 p-3 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white text-center shadow-md shadow-rose-600/20">
-              <p className="text-xs font-black tracking-wide">Limited to First 100 Clinics Only!</p>
-              <p className="text-[10px] opacity-90 font-medium mt-0.5">Offer ends soon. Don't miss out!</p>
-            </div>
-          </div>
-
-          {/* CARD 2: SECURITY WALLET */}
-          <div className="bg-gradient-to-br from-blue-50/60 via-white to-sky-50/30 rounded-3xl border-2 border-blue-200/90 shadow-sm hover:shadow-md transition-all duration-200 p-6 flex flex-col justify-between relative overflow-hidden">
-            <div>
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-blue-100/80">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0 shadow-xs">
-                    <ShieldCheck size={22} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900 tracking-tight">Security Wallet</h3>
-                    <p className="text-xs font-semibold text-slate-500">Simple. Secure. Hassle-free.</p>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black tracking-wide uppercase border border-blue-200">
-                  100% SECURE
-                </span>
-              </div>
-
-              {/* Stepper Timeline List */}
-              <div className="space-y-2.5 text-xs text-slate-700 my-4">
-                
-                {/* Step 1 Highlight Card */}
-                <div className="flex items-center justify-between p-3 rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-white/20 text-white text-xs font-black flex items-center justify-center">1</span>
-                    <span className="font-extrabold text-white text-xs">Joining Security Wallet</span>
-                  </div>
-                  <span className="font-black text-sm bg-white/20 px-2.5 py-0.5 rounded-lg text-white">₹3,000</span>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-blue-100 shadow-2xs">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
-                  <span className="font-semibold text-slate-800">Every month invoice generated</span>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-amber-100 shadow-2xs">
-                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
-                  <span className="font-semibold text-slate-800">If payment delayed, auto deduct from wallet</span>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-blue-100 shadow-2xs">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">4</span>
-                  <span className="font-semibold text-slate-800">When wallet balance is ₹1,000, system sends reminder</span>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-blue-100 shadow-2xs">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">5</span>
-                  <span className="font-semibold text-slate-800">Recharge wallet to continue services</span>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 border border-emerald-100 shadow-2xs">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0">6</span>
-                  <span className="font-semibold text-slate-800">When you leave, remaining balance is refunded</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
 
 
 

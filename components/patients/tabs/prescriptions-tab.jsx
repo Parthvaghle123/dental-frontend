@@ -174,7 +174,7 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
 };
 
 export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh }) {
-  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
+  const isReadOnly = false;
 
   // Modal State
   const [showModal, setShowModal] = useState(false);

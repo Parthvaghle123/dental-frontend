@@ -1,8 +1,29 @@
 "use client"
 
 import { useTheme } from "next-themes"
-import { Toaster as Sonner } from "sonner";
+import { Toaster as Sonner, toast } from "sonner";
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+
+// Patch toast.error to suppress plan expiration and limit toast notifications
+if (typeof window !== "undefined" && !toast.originalError) {
+  toast.originalError = toast.error;
+  toast.error = (message, options) => {
+    if (message) {
+      const msgStr = typeof message === "string" ? message : String(message);
+      const cleanMsg = msgStr.toLowerCase();
+      if (
+        cleanMsg.includes("trial plan has expired") ||
+        cleanMsg.includes("trial has expired") ||
+        cleanMsg.includes("plan has expired") ||
+        cleanMsg.includes("plan limit reached")
+      ) {
+        console.log("Ignoring plan expiry/limit toast error:", message);
+        return null;
+      }
+    }
+    return toast.originalError(message, options);
+  };
+}
 
 const Toaster = ({
   ...props

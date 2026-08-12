@@ -47,7 +47,7 @@ const getPaginationGroup = (currentPage, totalPages) => {
 
 export default function PatientsPage() {
     const router = useRouter();
-    const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
+    const isReadOnly = false;
     
     // Patients List States
     const [patients, setPatients] = useState([]);

@@ -16,7 +16,7 @@ export default function MedicalHistoryTab({ patientId, conditions = [], onRefres
   const [showAddModal, setShowAddModal] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingRecord, setEditingRecord] = useState(null);
-  const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
+  const isReadOnly = false;
 
   const handleDelete = async (conditionRecordId) => {
     setDeletingId(conditionRecordId);

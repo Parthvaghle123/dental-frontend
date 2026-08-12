@@ -34,8 +34,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
 import { apiFetch, globalApiCache } from "@/lib/api";
+import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 
 const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }) => {
+  // ફીચર અને પરમિશન ચેક કરવા માટે useFeatureAccess હૂક લોડ કરો
+  const { hasAccess } = useFeatureAccess();
+
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
     setMounted(true);
@@ -218,8 +222,8 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
   const navItems = [
     { href: "/dashboard", icon: BarChart3, label: "Dashboard" },
-    { href: "/dashboard/patients", icon: Users, label: "Patients" },
-    { href: "/dashboard/appointments", icon: Calendar, label: "Appointments" },
+    { href: "/dashboard/patients", icon: Users, label: "Patients", feature: "consultation_mgmt" },
+    { href: "/dashboard/appointments", icon: Calendar, label: "Appointments", feature: "consultation_mgmt" },
   ];
 
   const adminMainItems = [
@@ -229,18 +233,73 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   ];
 
   const adminNavItems = [
-    { href: "/dashboard/finance", icon: DollarSign, label: "Finance" },
-    { href: "/dashboard/internships", icon: GraduationCap, label: "Hiring" },
-    { href: "/dashboard/website", icon: Globe, label: "Website" },
+    { href: "/dashboard/finance", icon: DollarSign, label: "Finance", feature: "finance_mgmt" },
+    { href: "/dashboard/internships", icon: GraduationCap, label: "Hiring", feature: "staff_mgmt" },
+    { href: "/dashboard/website", icon: Globe, label: "Website", feature: "website" },
   ];
 
   const settingsItems = [
-    { href: "/dashboard/settings/branches", icon: Building, label: "Branches" },
-    { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff" },
-    { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors" },
-    { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog" },
-    { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions" },
+    { href: "/dashboard/settings/branches", icon: Building, label: "Branches", feature: "branch_management" },
+    { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff", feature: "staff_mgmt" },
+    { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors", feature: "staff_mgmt" },
+    { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog", feature: "settings_access" },
+    { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions", feature: "settings_access" },
   ];
+
+  const isMarketingPlanActive = () => {
+    const userPlan = userProfile?.plan;
+    const activePlanKey = typeof window !== 'undefined' ? localStorage.getItem("active_plan_key") : null;
+    const activePlanName = typeof window !== 'undefined' ? localStorage.getItem("active_plan_name") : null;
+    const cookiePlanKey = Cookies.get("active_plan_key");
+    const cookiePlanName = Cookies.get("active_plan_name");
+    
+    const checkString = (str) => {
+      if (!str) return false;
+      const clean = str.toLowerCase().trim();
+      return (
+        clean === "plan_1" ||
+        clean === "plan_2" ||
+        clean === "digital_presence" ||
+        clean === "digital presence" ||
+        clean === "digital presence plan" ||
+        clean === "growth_plan" ||
+        clean === "growth plan" ||
+        clean.includes("presence") ||
+        (clean.includes("growth") && !clean.includes("practice") && !clean.includes("premium"))
+      );
+    };
+
+    return (
+      checkString(userPlan) ||
+      checkString(activePlanKey) ||
+      checkString(cookiePlanKey) ||
+      checkString(activePlanName) ||
+      checkString(cookiePlanName)
+    );
+  };
+
+  // ગુજરાતી: લોડ કરેલા ફીચર્સના આધારે દેખાતી મેનુ આઇટમ્સ ફિલ્ટર કરો
+  const visibleNavItems = !mounted ? navItems : navItems.filter((item) => {
+    if (item.href === "/dashboard" && isMarketingPlanActive()) {
+      return false;
+    }
+    if (!item.feature) return true;
+    return hasAccess(item.feature);
+  });
+
+  const visibleAdminNavItems = !mounted ? adminNavItems : adminNavItems.filter((item) => {
+    if (!item.feature) return true;
+    if (item.feature === "website") {
+      return hasAccess("one_page_website") || hasAccess("website_appointment_booking");
+    }
+    return hasAccess(item.feature);
+  });
+
+  const visibleSettingsItems = !mounted ? settingsItems : settingsItems.filter((item) => {
+    if (!item.feature) return true;
+    return hasAccess(item.feature);
+  });
+
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white border-r border-gray-200">
@@ -338,53 +397,55 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         ) : (
           <>
             {/* Core Section */}
-            <div>
-              {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Overview</div>}
-              <ul className="space-y-1">
-                {navItems.map((item) => {
-                  const isActive = item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname.startsWith(item.href);
+            {visibleNavItems.length > 0 && (
+              <div>
+                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Overview</div>}
+                <ul className="space-y-1">
+                  {visibleNavItems.map((item) => {
+                    const isActive = item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname.startsWith(item.href);
 
-                  const linkClassName = cn(
-                    "flex items-center rounded-lg text-sm font-medium transition-all w-full",
-                    isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
-                    isActive
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  );
+                    const linkClassName = cn(
+                      "flex items-center rounded-lg text-sm font-medium transition-all w-full",
+                      isCollapsed ? "justify-center w-10 h-10 mx-auto" : "gap-3 px-3 py-2.5",
+                      isActive
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    );
 
-                  if (isCollapsed) {
+                    if (isCollapsed) {
+                      return (
+                        <li key={item.href} className="flex justify-center mb-1">
+                          <Tooltip delayDuration={0}>
+                            <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
+                              <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
+                            </TooltipTrigger>
+                            <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
+                          </Tooltip>
+                        </li>
+                      );
+                    }
+
                     return (
-                      <li key={item.href} className="flex justify-center mb-1">
-                        <Tooltip delayDuration={0}>
-                          <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
-                            <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
-                          </TooltipTrigger>
-                          <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
-                        </Tooltip>
+                      <li key={item.href}>
+                        <Link href={item.href} prefetch={false} className={linkClassName}>
+                          <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
+                          <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
+                        </Link>
                       </li>
                     );
-                  }
-
-                  return (
-                    <li key={item.href}>
-                      <Link href={item.href} prefetch={false} className={linkClassName}>
-                        <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
-                        <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+                  })}
+                </ul>
+              </div>
+            )}
 
             {/* Management Section */}
             {mounted && isAdminRole(userProfile.role) && (
               <div>
                 {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Management</div>}
                 <ul className="space-y-1">
-                  {adminNavItems.map((item) => {
+                  {visibleAdminNavItems.map((item) => {
                     const isActive = pathname.startsWith(item.href);
                     const linkClassName = cn(
                       "flex items-center rounded-lg text-sm font-medium transition-all w-full",
@@ -421,7 +482,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
             )}
 
             {/* Settings Section */}
-            {mounted && isAdminRole(userProfile.role) && (
+            {mounted && isAdminRole(userProfile.role) && hasAccess('settings_access') && (
               <div>
                 {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">System</div>}
                 {isCollapsed ? (
@@ -449,7 +510,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                     </button>
                     {settingsOpen && (
                       <ul className="ml-6 mt-1 space-y-1">
-                        {settingsItems.map((item) => {
+                        {visibleSettingsItems.map((item) => {
                           const isActive = pathname.startsWith(item.href);
                           return (
                             <li key={item.href}>
@@ -659,8 +720,16 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                 ) : (
                   <div className="relative" ref={userDropdownRef}>
                     <button
-                      onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-                      className="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer text-left w-full focus:outline-none"
+                      onClick={() => {
+                        if (userProfile.role !== "MAIN_ADMIN") {
+                          setIsUserDropdownOpen(!isUserDropdownOpen);
+                        }
+                      }}
+                      className={`flex items-center gap-3 px-2 py-1.5 rounded-xl transition-colors text-left w-full focus:outline-none ${
+                        userProfile.role !== "MAIN_ADMIN"
+                          ? "hover:bg-gray-50 cursor-pointer"
+                          : "cursor-default"
+                      }`}
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
                         {userProfile.initials}

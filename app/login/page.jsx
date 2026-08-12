@@ -245,6 +245,12 @@ function LoginContent() {
         if (userObj.first_name) Cookies.set("first_name", userObj.first_name, cookieOpts);
         if (userObj.last_name) Cookies.set("last_name", userObj.last_name, cookieOpts);
         Cookies.set("is_read_only", userObj.isReadOnly ? "true" : "false", cookieOpts);
+        
+        // એક્ટિવ પ્લાનનું નામ અને એલોકેટેડ ફીચર્સ (allowed_features) સેવ કરો
+        if (userObj.plan) Cookies.set("active_plan_name", userObj.plan, cookieOpts);
+        if (userObj.allowed_features) {
+          Cookies.set("allowed_features", JSON.stringify(userObj.allowed_features), cookieOpts);
+        }
       }
 
       // Clear caches for fresh session
