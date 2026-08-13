@@ -128,6 +128,7 @@ export default function ConsultationDetailPage() {
   const [selectedConditions, setSelectedConditions] = useState([]);
   const [toothNotes, setToothNotes] = useState("");
   const [savingChart, setSavingChart] = useState(false);
+  const [customConditions, setCustomConditions] = useState([]);
 
   // Documents state
   const [documents, setDocuments] = useState([]);
@@ -211,6 +212,33 @@ export default function ConsultationDetailPage() {
     return () => { isMounted = false; };
   }, [consultationId]);
 
+  useEffect(() => {
+    if (chartEntries && chartEntries.length > 0) {
+      const defaultValues = DENTAL_CONDITIONS.map(c => c.value);
+      const loadedCustoms = [];
+      chartEntries.forEach(entry => {
+        if (entry.condition && !defaultValues.includes(entry.condition)) {
+          if (!loadedCustoms.some(c => c.value === entry.condition)) {
+            loadedCustoms.push({
+              value: entry.condition,
+              label: entry.condition,
+              color: entry.color || "#6B7280"
+            });
+          }
+        }
+      });
+      setCustomConditions(prev => {
+        const merged = [...prev];
+        loadedCustoms.forEach(c => {
+          if (!merged.some(m => m.value === c.value)) {
+            merged.push(c);
+          }
+        });
+        return merged;
+      });
+    }
+  }, [chartEntries]);
+
   const handleSaveClinical = async () => {
     setSavingClinical(true);
     try {
@@ -246,12 +274,15 @@ export default function ConsultationDetailPage() {
     setSavingChart(true);
     try {
       const newEntries = [];
+      const allConditions = [...DENTAL_CONDITIONS, ...customConditions];
       for (const tooth of selectedTeeth) {
         for (const condition of selectedConditions) {
+          const match = allConditions.find(c => c.value === condition);
           newEntries.push({
             tooth_number: tooth,
             condition: condition,
             notes: toothNotes,
+            color: match ? match.color : null,
           });
         }
       }
@@ -266,6 +297,7 @@ export default function ConsultationDetailPage() {
           updatedEntries[existingEntryIndex] = {
             ...updatedEntries[existingEntryIndex],
             notes: newEntry.notes,
+            color: newEntry.color,
           };
         } else {
           updatedEntries.push(newEntry);
@@ -630,6 +662,8 @@ export default function ConsultationDetailPage() {
                   onSaveTooth={handleSaveToothCondition}
                   onRemoveEntry={handleRemoveToothEntry}
                   savingChart={savingChart}
+                  customConditions={customConditions}
+                  setCustomConditions={setCustomConditions}
                 />
               )}
               {activeTab === "documents" && (
@@ -860,7 +894,13 @@ function ClinicalTab({
   onSaveTooth,
   onRemoveEntry,
   savingChart,
+  customConditions = [],
+  setCustomConditions,
 }) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newConditionName, setNewConditionName] = useState("");
+  const [newConditionColor, setNewConditionColor] = useState("#3B82F6");
+
   const getTeethConfig = () => {
     switch (clinicalForm.dental_chart_type) {
       case "PEDIATRIC":
@@ -1003,7 +1043,7 @@ function ClinicalTab({
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full">
-              {DENTAL_CONDITIONS.map((condition) => (
+              {[...DENTAL_CONDITIONS, ...customConditions].map((condition) => (
                 <label key={condition.value} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${selectedConditions.includes(condition.value) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
                   <input
                     type="checkbox"
@@ -1022,6 +1062,98 @@ function ClinicalTab({
                   <span className="text-sm font-medium text-gray-700">{condition.label}</span>
                 </label>
               ))}
+
+              {/* Add Custom Condition Section */}
+              {!isCompleted && (
+                <div className="pt-2 border-t border-gray-100 mt-2">
+                  {!showAddForm ? (
+                    <button
+                      onClick={() => setShowAddForm(true)}
+                      className="flex items-center gap-2 px-3 py-2 w-full text-left text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50/50 rounded-xl transition-colors cursor-pointer"
+                    >
+                      <Plus size={16} />
+                      Add Custom Condition
+                    </button>
+                  ) : (
+                    <div className="p-3 bg-slate-50 rounded-xl space-y-3 border border-slate-100">
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Condition Name</label>
+                        <input
+                          type="text"
+                          value={newConditionName}
+                          onChange={(e) => setNewConditionName(e.target.value)}
+                          placeholder="e.g. Deep Cavity"
+                          className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Select Color</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={newConditionColor}
+                            onChange={(e) => setNewConditionColor(e.target.value)}
+                            className="w-8 h-8 rounded-lg cursor-pointer border-0 p-0 bg-transparent shrink-0"
+                          />
+                          <span className="text-xs text-slate-500 font-mono">{newConditionColor.toUpperCase()}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 justify-end pt-1">
+                        <button
+                          onClick={() => {
+                            setShowAddForm(false);
+                            setNewConditionName("");
+                            setNewConditionColor("#3B82F6");
+                          }}
+                          className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => {
+                            const trimmedName = newConditionName.trim();
+                            if (!trimmedName) {
+                              toast.error("Please enter a condition name");
+                              return;
+                            }
+                            
+                            const nameUpper = trimmedName.toUpperCase();
+                            const allConditions = [...DENTAL_CONDITIONS, ...customConditions];
+                            const exists = allConditions.some(
+                              (c) => c.value.toUpperCase() === nameUpper || c.label.toUpperCase() === nameUpper
+                            );
+                            if (exists) {
+                              toast.error("Condition already exists");
+                              return;
+                            }
+
+                            const newCond = {
+                              value: trimmedName,
+                              label: trimmedName,
+                              color: newConditionColor,
+                            };
+                            
+                            setCustomConditions(prev => [...prev, newCond]);
+                            
+                            if (selectedTeeth.length > 0) {
+                              setSelectedConditions(prev => [...prev, trimmedName]);
+                            }
+
+                            toast.success(`"${trimmedName}" added to options!`);
+                            setNewConditionName("");
+                            setShowAddForm(false);
+                          }}
+                          className="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors cursor-pointer"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="p-5 space-y-4 border-t border-gray-100 bg-gray-50/50">
@@ -1203,8 +1335,11 @@ function ToothButton({ number, entries, onClick, disabled, chartType, position, 
     filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
   };
 
-  if (hasEntries && meta && !selected) {
-    imgStyle.filter = `drop-shadow(0px 0px 12px ${meta.color})`;
+  if (hasEntries && !selected) {
+    const primaryColor = primaryCondition?.color || meta?.color;
+    if (primaryColor) {
+      imgStyle.filter = `drop-shadow(0px 0px 12px ${primaryColor})`;
+    }
   }
 
   return (
@@ -1234,11 +1369,12 @@ function ToothButton({ number, entries, onClick, disabled, chartType, position, 
           if (idx >= 3) return null; // show max 3 dots
           const conditionMeta = getConditionMeta(entry.condition);
           if (!conditionMeta) return null;
+          const dotColor = entry.color || conditionMeta.color;
           return (
             <div
               key={entry.id}
               className="w-2 h-2 rounded-full border border-white/50 shadow-sm"
-              style={{ backgroundColor: conditionMeta.color }}
+              style={{ backgroundColor: dotColor }}
               title={conditionMeta.label}
             />
           );
