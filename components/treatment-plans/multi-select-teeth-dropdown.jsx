@@ -148,12 +148,13 @@ export default function MultiSelectTeethDropdown({ selectedTeeth = [], onChange,
                     
                     const primaryEntry = detail?.entries?.[0];
                     const meta = primaryEntry ? getConditionMeta(primaryEntry.condition) : null;
+                    const primaryColor = primaryEntry?.color || meta?.color;
                     
                     const imgStyle = {
                       filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
                     };
-                    if (primaryEntry && meta) {
-                      imgStyle.filter = `drop-shadow(0px 0px 8px ${meta.color})`;
+                    if (primaryEntry && primaryColor) {
+                      imgStyle.filter = `drop-shadow(0px 0px 8px ${primaryColor})`;
                     }
 
                     const conditionsText = detail?.entries
