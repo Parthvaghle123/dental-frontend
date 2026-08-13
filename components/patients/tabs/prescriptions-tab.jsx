@@ -386,9 +386,9 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
         <Button 
           disabled={isReadOnly}
           onClick={handleAddClick} 
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Plus size={18} />
+          <Plus className="h-4 w-4" />
           Add Prescription
         </Button>
       </div>

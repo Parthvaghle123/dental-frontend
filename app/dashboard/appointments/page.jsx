@@ -383,9 +383,9 @@ export default function AppointmentsPage() {
         </div>
         <Button
           onClick={() => setShowBookDialog(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-6 py-3 h-12 flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold shrink-0"
         >
-          <Plus size={18} />
+          <Plus className="h-4 w-4" />
           Book Appointment
         </Button>
       </div>
@@ -655,7 +655,10 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                 return (
                   <React.Fragment key={appt.id}>
                   {/* Desktop Table Row */}
-                  <tr className="hidden xl:table-row hover:bg-slate-50 transition-colors">
+                  <tr 
+                    className="hidden xl:table-row hover:bg-slate-50 transition-colors animate-fade-in-up"
+                    style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                  >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-bold text-slate-900 text-sm">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</div>
                       <div className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 font-medium">
@@ -695,7 +698,10 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                   </tr>
 
                   {/* Mobile / Tablet Card Row */}
-                  <tr className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left">
+                  <tr 
+                    className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left animate-fade-in-up"
+                    style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                  >
                     <td className="block w-full p-5 border-b border-slate-100">
                         <div className="flex items-start justify-between gap-3">
                             <div>

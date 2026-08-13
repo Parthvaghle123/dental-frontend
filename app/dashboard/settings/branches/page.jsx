@@ -501,8 +501,8 @@ export default function ClinicBranchesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredBranches.map(branch => (
-            <div key={branch.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative group">
+          {filteredBranches.map((branch, idx) => (
+            <div key={branch.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative group animate-fade-in-up" style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}>
 
               <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-3">

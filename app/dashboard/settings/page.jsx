@@ -282,7 +282,10 @@ export default function GeneralSettingsPage() {
       <div className="space-y-6">
         {/* 1. ACTIVE SUBSCRIPTION CARD (Matching design screenshot) */}
         {mounted && subDetails ? (
-          <div className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs">
+          <div 
+            className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs animate-fade-in-up"
+            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+          >
             {/* Top Right Ribbon Badge */}
             <div className={`absolute top-0 right-0 px-3.5 py-1 text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5 ${subscription?.isTrial ? (subscription.status === "EXPIRED" ? "bg-rose-600 text-white" : "bg-purple-600 text-white") : (subDetails.status === "Active" ? "bg-[#fbbf24]" : "bg-rose-500 text-white")}`}>
               <Crown size={12} className={`fill-current ${(!subscription?.isTrial && subDetails.status === "Active") ? "text-slate-950" : "text-white"}`} />
@@ -375,7 +378,10 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-6 mb-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden">
+          <div 
+            className="bg-white rounded-2xl p-6 mb-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden animate-fade-in-up"
+            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+          >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                 <Crown size={22} className="text-slate-400" />
@@ -396,7 +402,10 @@ export default function GeneralSettingsPage() {
         )}
 
         {/* 2. PERSONAL DETAILS CARD */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
+        <div 
+          className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '100ms' }}
+        >
           <form onSubmit={handleCombinedSubmit} className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2">
               <div className="flex items-center gap-3.5">

@@ -540,7 +540,7 @@ export default function ConsultationDetailPage() {
 
   return (
     <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans">
-      <div>
+      <div className="animate-fade-in-up" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
         {/* Header */}
         <div className="mb-8 bg-white p-6 rounded-3xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
           {/* Subtle background decoration */}

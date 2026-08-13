@@ -75,12 +75,13 @@ export default function WebsiteManagementPage() {
 
       {/* Templates Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {filteredTemplates.map((template) => {
+        {filteredTemplates.map((template, idx) => {
           return (
             <Link
               href={`/dashboard/website/preview?template=${template.id}`}
               key={template.id}
-              className="group relative bg-white rounded-2xl border transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 flex flex-col overflow-hidden border-slate-200 shadow-sm hover:border-blue-500 block cursor-pointer"
+              className="group relative bg-white rounded-2xl border transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 flex flex-col overflow-hidden border-slate-200 shadow-sm hover:border-blue-500 block cursor-pointer animate-fade-in-up"
+              style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
             >
               {/* Image Banner */}
               <div className="relative h-56 w-full overflow-hidden bg-slate-100/50 p-4 flex items-center justify-center border-b border-slate-100">

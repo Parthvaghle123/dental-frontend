@@ -291,11 +291,12 @@ export default function InternshipDashboardPage() {
           ) : viewMode === "grid" ? (
             /* GRID VIEW (Card Layout) */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredApps.map((app) => (
+              {filteredApps.map((app, idx) => (
                 <div
                   key={app.id}
                   onClick={() => handleOpenDetails(app)}
-                  className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex gap-5 p-4 items-center group relative cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
+                  className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex gap-5 p-4 items-center group relative cursor-pointer hover:shadow-md hover:border-slate-300 transition-all animate-fade-in-up"
+                  style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
                 >
                   {/* Left Side: Avatar */}
                   <div className="relative shrink-0">
@@ -376,11 +377,12 @@ export default function InternshipDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredApps.map((app) => (
+                    {filteredApps.map((app, idx) => (
                       <tr
                         key={app.id}
                         onClick={() => handleOpenDetails(app)}
-                        className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                        className="hover:bg-slate-50/80 transition-colors cursor-pointer animate-fade-in-up"
+                        style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
                       >
                         {/* Name + Avatar */}
                         <td className="px-6 py-4">

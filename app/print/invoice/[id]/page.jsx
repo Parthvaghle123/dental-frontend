@@ -152,7 +152,7 @@ export default function InvoicePrintPage() {
   const BLUE_DARK = "#0a1c3a";
 
   return (
-    <div className="min-h-screen bg-[#f3f6f9] p-4 sm:p-8 font-sans print:bg-white print:p-0 flex flex-col items-center" style={{ WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
+    <div className="min-h-screen bg-[#f3f6f9] p-4 sm:p-8 font-sans print:bg-white print:p-0 flex flex-col items-center animate-fade-in-up" style={{ WebkitPrintColorAdjust: "exact", printColorAdjust: "exact", animationFillMode: 'both', animationDelay: '0ms' }}>
       <div className="w-full max-w-[800px] mb-6 flex justify-end gap-3 print:hidden">
         <button onClick={handleDownload} disabled={isDownloading} className="flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-6 py-2.5 rounded-xl font-bold transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
           {isDownloading ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}

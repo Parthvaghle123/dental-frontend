@@ -204,7 +204,10 @@ export default function SupportPage() {
       </div>
 
       {/* Main Form Container */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)]">
+      <div 
+        className="bg-white border border-slate-100 rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] animate-fade-in-up"
+        style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+      >
         <div className="mb-8">
           <h2 className="text-xl font-bold text-slate-800 tracking-tight">Submit a Problem</h2>
           <p className="text-slate-500 text-sm mt-1.5 leading-relaxed">

@@ -337,7 +337,7 @@ export default function InvoiceDetailsPage() {
 
   return (
     <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
-
+      <div className="animate-fade-in-up space-y-6" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 relative overflow-hidden">
         {/* Decorative background element */}
@@ -386,9 +386,9 @@ export default function InvoiceDetailsPage() {
             <Button
               onClick={() => window.open(`/print/invoice/${invoiceId}`, '_blank')}
               variant="outline"
-              className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-4 py-2 h-auto text-sm"
+              className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
             >
-              <Printer className="w-4 h-4 mr-2" />
+              <Printer className="h-4 w-4" />
               Print Invoice
             </Button>
             {(userRole === "OWNER" || userRole === "BRANCH_ADMIN") && invoice.status !== "CANCELLED" && (
@@ -397,9 +397,9 @@ export default function InvoiceDetailsPage() {
                   <Button
                     onClick={() => setShowEditModal(true)}
                     variant="outline"
-                    className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold px-4 py-2 h-auto text-sm"
+                    className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
                   >
-                    <FileText className="w-4 h-4 mr-2" />
+                    <FileText className="h-4 w-4" />
                     Edit Invoice
                   </Button>
                 )}
@@ -407,9 +407,9 @@ export default function InvoiceDetailsPage() {
                   onClick={handleCancelInvoiceClick}
                   disabled={cancelling}
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold px-4 py-2 h-auto text-sm"
+                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
                 >
-                  {cancelling ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <XCircle className="w-4 h-4 mr-2" />}
+                  {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                   Cancel Invoice
                 </Button>
               </>
@@ -421,9 +421,9 @@ export default function InvoiceDetailsPage() {
                   setPaymentForm(prev => ({ ...prev, amount: invoice.pending_amount }));
                   setShowPaymentModal(true);
                 }}
-                className="bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-md shadow-green-500/20 font-bold px-4 py-2 h-auto text-sm"
+                className="bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-md shadow-green-500/20 font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
               >
-                <Wallet className="w-4 h-4 mr-2" />
+                <Wallet className="h-4 w-4" />
                 Record Payment
               </Button>
             )}
@@ -651,6 +651,7 @@ export default function InvoiceDetailsPage() {
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Record Payment Modal */}

@@ -128,10 +128,13 @@ function FilterSelect({ value, onChange, options, icon: Icon, placeholder = "Sel
   );
 }
 
-function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, subtextColor = "text-emerald-600", sparkStroke, sparkFill }) {
+function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, subtextColor = "text-emerald-600", sparkStroke, sparkFill, delay = "0ms" }) {
   const sparkData = generateSparklineData(value, title.length);
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3">
+    <div 
+      className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 animate-fade-in-up"
+      style={{ animationFillMode: 'both', animationDelay: delay }}
+    >
       <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${iconBg} flex items-center justify-center shrink-0`}>
           <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
@@ -1029,6 +1032,7 @@ export default function DashboardContent() {
           iconColor="text-emerald-600"
           sparkStroke="#10B981"
           sparkFill="#10B98120"
+          delay="0ms"
         />
         <StatCard
           title={timeFilter === "today" ? "Today's Appointments" : timeFilter === "week" ? "This Week's Appointments" : "This Month's Appointments"}
@@ -1038,6 +1042,7 @@ export default function DashboardContent() {
           iconColor="text-blue-600"
           sparkStroke="#3B82F6"
           sparkFill="#3B82F620"
+          delay="50ms"
         />
         <StatCard
           title="Completed"
@@ -1048,6 +1053,7 @@ export default function DashboardContent() {
           subtextColor="text-emerald-600"
           sparkStroke="#10B981"
           sparkFill="#10B98120"
+          delay="100ms"
         />
         <StatCard
           title="Pending"
@@ -1058,13 +1064,17 @@ export default function DashboardContent() {
           subtextColor="text-amber-600"
           sparkStroke="#F59E0B"
           sparkFill="#F59E0B20"
+          delay="150ms"
         />
       </div>
 
       {/* Main Content Calendar & Timeline - FULL WIDTH (col-span-12) */}
       <div className="grid grid-cols-1 2xl:grid-cols-12 min-[1800px]:grid-cols-[minmax(350px,400px)_1fr] gap-5 sm:gap-6">
         {/* Left Column: Calendar & Filters parent card container */}
-        <div className="2xl:col-span-3 min-[1800px]:col-span-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col gap-5 select-none">
+        <div 
+          className="2xl:col-span-3 min-[1800px]:col-span-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col gap-5 select-none animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '200ms' }}
+        >
           <div className="flex flex-col md:flex-row 2xl:flex-col gap-5">
             <div className="flex flex-col gap-3 flex-1 2xl:flex-none">
               <MiniCalendar
@@ -1140,7 +1150,10 @@ export default function DashboardContent() {
         </div>
 
         {/* Right Column: Daily Timeline Schedule */}
-        <div className="2xl:col-span-9 min-[1800px]:col-span-1 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col self-stretch w-full">
+        <div 
+          className="2xl:col-span-9 min-[1800px]:col-span-1 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col self-stretch w-full animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '250ms' }}
+        >
           {/* Header */}
           <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/40 shrink-0">
             <div className="flex flex-col justify-center">
@@ -1298,7 +1311,10 @@ export default function DashboardContent() {
 
       {/* Row 4: Appointment Overview (Pie Chart) & Upcoming Appointments (List) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
-        <div className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+        <div 
+          className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '300ms' }}
+        >
           <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
             <Activity className="h-5 w-5 text-blue-600" />
             <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Appointment Overview</h2>
@@ -1377,7 +1393,10 @@ export default function DashboardContent() {
           </div>
         </div>
 
-        <div className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+        <div 
+          className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '350ms' }}
+        >
           <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CalendarClock className="h-5 w-5 text-blue-600" />
@@ -1435,7 +1454,10 @@ export default function DashboardContent() {
       {/* Row 5: Quick Actions & Clinic At A Glance */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
         {/* Quick Actions */}
-        <div className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+        <div 
+          className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '400ms' }}
+        >
           <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase mb-4">Quick Actions</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
@@ -1475,7 +1497,10 @@ export default function DashboardContent() {
         </div>
 
         {/* Clinic At A Glance */}
-        <div className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 min-w-0">
+        <div 
+          className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 min-w-0 animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '450ms' }}
+        >
           <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase mb-4">Clinic At A Glance</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 min-w-0">
             {[

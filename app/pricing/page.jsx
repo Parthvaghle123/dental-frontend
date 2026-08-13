@@ -395,7 +395,8 @@ export default function PricingPage() {
           {/* PLAN 1: DIGITAL PRESENCE */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-emerald-50/40 via-white to-emerald-50/20 rounded-3xl border-2 ${isPlanActive("digital_presence") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-emerald-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group`}
+            className={`bg-gradient-to-b from-emerald-50/40 via-white to-emerald-50/20 rounded-3xl border-2 ${isPlanActive("digital_presence") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-emerald-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
+            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
           >
             {isPlanActive("digital_presence") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
@@ -495,7 +496,8 @@ export default function PricingPage() {
           {/* PLAN 2: GROWTH PLAN (MOST POPULAR) */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-blue-50/60 via-white to-blue-50/20 rounded-3xl border-2 ${isPlanActive("growth_plan") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-blue-500 shadow-xl shadow-blue-500/15"} hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group`}
+            className={`bg-gradient-to-b from-blue-50/60 via-white to-blue-50/20 rounded-3xl border-2 ${isPlanActive("growth_plan") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-blue-500 shadow-xl shadow-blue-500/15"} hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
+            style={{ animationFillMode: 'both', animationDelay: '100ms' }}
           >
             {/* Top Banner */}
             {isPlanActive("growth_plan") ? (
@@ -606,7 +608,8 @@ export default function PricingPage() {
           {/* PLAN 3: PREMIUM GROWTH */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("practice_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group`}
+            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("practice_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
+            style={{ animationFillMode: 'both', animationDelay: '200ms' }}
           >
             {isPlanActive("practice_growth") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
@@ -717,7 +720,10 @@ export default function PricingPage() {
         <div className="flex flex-col gap-6">
 
           {/* 1. TOP FULL WIDTH: Bundle & Save More */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 md:p-8 relative overflow-hidden">
+          <div 
+            className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 md:p-8 relative overflow-hidden animate-fade-in-up"
+            style={{ animationFillMode: 'both', animationDelay: '300ms' }}
+          >
             
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">

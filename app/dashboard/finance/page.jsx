@@ -192,34 +192,36 @@ export default function FinancePage() {
       </div>
 
       {/* Tab Content */}
-      {activeTab === "overview" && (
-        <FinanceOverview
-          plData={plData}
-          incomeData={incomeData}
-          expenseData={expenseReport}
-          loading={loading}
-          isOwner={isOwner}
-          onNavigate={handleNavigate}
-        />
-      )}
+      <div key={activeTab} className="animate-fade-in-up">
+        {activeTab === "overview" && (
+          <FinanceOverview
+            plData={plData}
+            incomeData={incomeData}
+            expenseData={expenseReport}
+            loading={loading}
+            isOwner={isOwner}
+            onNavigate={handleNavigate}
+          />
+        )}
 
-      {activeTab === "income" && (
-        <IncomeTab data={incomeData} loading={loading} isOwner={isOwner} />
-      )}
+        {activeTab === "income" && (
+          <IncomeTab data={incomeData} loading={loading} isOwner={isOwner} />
+        )}
 
-      {activeTab === "expenses" && (
-        <ExpensesTab
-          reportData={expenseReport}
-          expensesList={expensesList}
-          loading={loading}
-          branches={branches}
-          onRefresh={fetchReports}
-        />
-      )}
+        {activeTab === "expenses" && (
+          <ExpensesTab
+            reportData={expenseReport}
+            expensesList={expensesList}
+            loading={loading}
+            branches={branches}
+            onRefresh={fetchReports}
+          />
+        )}
 
-      {activeTab === "log" && (
-        <LogExpenseTab branches={branches} onSuccess={handleExpenseLogged} />
-      )}
+        {activeTab === "log" && (
+          <LogExpenseTab branches={branches} onSuccess={handleExpenseLogged} />
+        )}
+      </div>
     </div>
   );
 }

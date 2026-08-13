@@ -583,7 +583,7 @@ export default function PatientHubPage() {
               disabled={isReadOnly}
               variant="outline"
               onClick={handleToggleStatus}
-              className={`w-full font-semibold rounded-xl border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'} disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`w-full font-semibold rounded-xl px-5 py-2.5 h-auto text-sm border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'} disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               {patient.is_active ? 'Deactivate Patient' : 'Activate Patient'}
             </Button>
@@ -591,9 +591,9 @@ export default function PatientHubPage() {
               disabled={isReadOnly}
               variant="outline"
               onClick={() => setShowEditPatientModal(true)}
-              className="w-full font-semibold rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full font-semibold rounded-xl px-5 py-2.5 h-auto text-sm border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Edit3 size={16} />
+              <Edit3 className="h-4 w-4" />
               Edit Patient
             </Button>
           </div>
@@ -649,13 +649,23 @@ export default function PatientHubPage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-bold transition-all cursor-pointer shrink-0 ${activeTab === tab.id
-                    ? "bg-white text-blue-600 shadow-sm border-2 border-blue-600"
-                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 border-2 border-transparent"
+                  className={`relative flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-bold transition-colors cursor-pointer shrink-0 border border-transparent ${activeTab === tab.id
+                    ? "text-blue-600"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                     }`}
                 >
-                  <Icon size={18} strokeWidth={2.5} />
-                  {tab.label}
+                  {activeTab === tab.id && (
+                    <motion.div
+                      layoutId="patient-tab-indicator"
+                      className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                      initial={false}
+                      transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2">
+                    <Icon size={18} strokeWidth={2.5} />
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}
@@ -663,7 +673,7 @@ export default function PatientHubPage() {
         </div>
 
         {/* Tab Content */}
-        <div className="p-6">
+        <div key={activeTab} className="p-6 animate-fade-in-up">
           <AnimatePresence mode="wait">
             {activeTab === "consultations" && (
               <ConsultationsTab
@@ -934,9 +944,9 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
         <Button
           disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Plus size={18} /> Add Consultation
+          <Plus className="h-4 w-4" /> Add Consultation
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1097,9 +1107,9 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
         <Button
           disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Plus size={18} /> Add Plan
+          <Plus className="h-4 w-4" /> Add Plan
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1271,9 +1281,9 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
         <Button
           disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Plus size={18} /> Add Appointment
+          <Plus className="h-4 w-4" /> Add Appointment
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1436,9 +1446,9 @@ function InvoicesTab({ invoices, onAdd, isReadOnly }) {
         <Button
           disabled={isReadOnly}
           onClick={onAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          <Plus size={18} /> Add Invoice
+          <Plus className="h-4 w-4" /> Add Invoice
         </Button>
       </div>
       <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

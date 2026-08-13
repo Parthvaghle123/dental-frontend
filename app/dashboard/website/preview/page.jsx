@@ -758,7 +758,7 @@ function CustomizerContent() {
           </div>
 
           {/* Form Fields Body */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 text-xs scrollbar-thin scrollbar-thumb-slate-200">
+          <div key={activeTab} className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 text-xs scrollbar-thin scrollbar-thumb-slate-200 animate-fade-in-up">
             {/* BRANDING TAB */}
             {activeTab === "branding" && (
               <div className="space-y-4">
@@ -1450,7 +1450,7 @@ function CustomizerContent() {
         </aside>
 
         {/* Live Website Canvas Area */}
-        <main className="flex-1 bg-slate-50 overflow-y-auto p-2 sm:p-6 flex justify-center items-start scrollbar-thin">
+        <main key={templateId} className="flex-1 bg-slate-50 overflow-y-auto p-2 sm:p-6 flex justify-center items-start scrollbar-thin animate-fade-in-up">
           {templateId === "apex_modern" ? (
             <ApexModernTemplate data={data} deviceMode={deviceMode} activeTab={activeTab} />
           ) : templateId === "nordic_pure" ? (

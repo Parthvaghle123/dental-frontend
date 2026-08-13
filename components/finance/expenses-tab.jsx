@@ -227,71 +227,7 @@ export default function ExpensesTab({ reportData, expensesList, loading, branche
         />
       </div>
 
-      {/* Category + Payment Mode */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <FinanceSectionCard title="By Category" subtitle="Spending breakdown by expense type">
-          {byCategory.length > 0 ? (
-            <div className="space-y-6">
-              {byCategory.map((cat, i) => (
-                <div key={cat.category?.id}>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold flex items-center justify-center border border-blue-100">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">{cat.category?.name}</p>
-                        <p className="text-[11px] text-slate-500">{cat.count} entr{cat.count !== 1 ? "ies" : "y"}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-slate-900">{formatFinanceCurrency(cat.total)}</p>
-                      <p className="text-[11px] font-medium text-blue-600">{cat.percentage}%</p>
-                    </div>
-                  </div>
-                  <ProgressBar percentage={cat.percentage} color="bg-blue-600" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <FinanceEmptyState title="No category data" description="Log expenses to see category breakdown." />
-          )}
-        </FinanceSectionCard>
 
-        <FinanceSectionCard title="By Payment Mode" subtitle="How expenses were paid">
-          {paymentEntries.length > 0 ? (
-            <div className="space-y-6">
-              {paymentEntries.map(([mode, info]) => {
-                const pct = paymentTotal > 0 ? ((info.total / paymentTotal) * 100).toFixed(1) : "0";
-                const Icon = PAYMENT_ICONS[mode] || PAYMENT_ICONS.CASH;
-                const colors = PAYMENT_MODE_COLORS[mode] || PAYMENT_MODE_COLORS.CASH;
-                return (
-                  <div key={mode}>
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${colors.bg}`}>
-                          <Icon size={14} className={colors.icon} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">{mode}</p>
-                          <p className="text-[11px] text-slate-500">{info.count} payment{info.count !== 1 ? "s" : ""}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-bold text-slate-900">{formatFinanceCurrency(info.total)}</p>
-                        <p className="text-[11px] font-medium text-slate-500">{pct}%</p>
-                      </div>
-                    </div>
-                    <ProgressBar percentage={pct} color="bg-emerald-600" />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <FinanceEmptyState title="No payment mode data" />
-          )}
-        </FinanceSectionCard>
-      </div>
 
       {/* Daily Trend */}
       <FinanceSectionCard
