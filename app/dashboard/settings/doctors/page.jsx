@@ -151,7 +151,7 @@ export default function DoctorsSettingsPage() {
     let isMounted = true;
     if (selectedDoctorId) {
       fetchDoctorData(selectedDoctorId, false).then(allFromCache => {
-          if (allFromCache && isMounted) fetchDoctorData(selectedDoctorId, true);
+        if (allFromCache && isMounted) fetchDoctorData(selectedDoctorId, true);
       });
       setIsAddingSlot(false);
     } else {
@@ -187,11 +187,11 @@ export default function DoctorsSettingsPage() {
         }
       }
       if (!skipCache && res.fromCache) {
-          setDoctorsLoading(false);
+        setDoctorsLoading(false);
       }
       return res.fromCache;
-    } catch (err) { 
-      console.error("Failed to fetch doctors:", err); 
+    } catch (err) {
+      console.error("Failed to fetch doctors:", err);
       return false;
     } finally {
       setDoctorsLoading(false);
@@ -210,8 +210,8 @@ export default function DoctorsSettingsPage() {
         }
       }
       return res.fromCache;
-    } catch (err) { 
-      console.error("Failed to fetch branches:", err); 
+    } catch (err) {
+      console.error("Failed to fetch branches:", err);
       return false;
     }
   };
@@ -231,11 +231,11 @@ export default function DoctorsSettingsPage() {
         const pData = await pRes.json();
         setProfile(pData.success ? pData.data : null);
         return pRes.fromCache;
-      } catch (err) { 
-        setProfile(null); 
-        return false; 
-      } finally { 
-        if (!skipCache) setProfileLoading(false); 
+      } catch (err) {
+        setProfile(null);
+        return false;
+      } finally {
+        if (!skipCache) setProfileLoading(false);
       }
     };
 
@@ -245,11 +245,11 @@ export default function DoctorsSettingsPage() {
         const sData = await sRes.json();
         if (sData.success) setSchedules(sData.data || []);
         return sRes.fromCache;
-      } catch (err) { 
-        console.error("Failed to fetch schedules", err); 
-        return false; 
-      } finally { 
-        if (!skipCache) setSchedulesLoading(false); 
+      } catch (err) {
+        console.error("Failed to fetch schedules", err);
+        return false;
+      } finally {
+        if (!skipCache) setSchedulesLoading(false);
       }
     };
 
@@ -259,11 +259,11 @@ export default function DoctorsSettingsPage() {
         const lData = await lRes.json();
         if (lData.success) setLeaves(lData.data || []);
         return lRes.fromCache;
-      } catch (err) { 
-        console.error("Failed to fetch leaves", err); 
-        return false; 
-      } finally { 
-        if (!skipCache) setLeavesLoading(false); 
+      } catch (err) {
+        console.error("Failed to fetch leaves", err);
+        return false;
+      } finally {
+        if (!skipCache) setLeavesLoading(false);
       }
     };
 
@@ -322,11 +322,11 @@ export default function DoctorsSettingsPage() {
   const getAdjustedTime = (start, end) => {
     let [sh, sm] = start.split(":").map(Number);
     let [eh, em] = end.split(":").map(Number);
-    
+
     if (eh < sh && eh <= 12) {
       eh += 12;
     }
-    
+
     return {
       start_time: `${sh.toString().padStart(2, '0')}:${sm.toString().padStart(2, '0')}`,
       end_time: `${eh.toString().padStart(2, '0')}:${em.toString().padStart(2, '0')}`,

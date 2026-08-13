@@ -15,7 +15,7 @@ const formatTime = (timeStr) => {
   const minute = minuteStr;
   const ampm = hour >= 12 ? 'PM' : 'AM';
   hour = hour % 12;
-  hour = hour ? hour : 12; 
+  hour = hour ? hour : 12;
   const formattedHour = hour < 10 ? `0${hour}` : hour;
   return `${formattedHour}:${minute} ${ampm}`;
 };
@@ -35,7 +35,7 @@ export default function ClinicBranchesPage() {
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
-  
+
   // Delete modal state
   const [deleteBranchId, setDeleteBranchId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -78,7 +78,7 @@ export default function ClinicBranchesPage() {
 
   useEffect(() => {
     if (!mapsLoaded || !window.google || !window.google.maps || !window.google.maps.places) return;
-    
+
     // Only fetch predictions if the user is typing
     if (!showAddressPredictions) return;
 
@@ -112,16 +112,16 @@ export default function ClinicBranchesPage() {
 
   const handleAddressSelect = (prediction) => {
     setShowAddressPredictions(false);
-    
+
     if (!window.google || !window.google.maps || !window.google.maps.Geocoder) return;
-    
+
     const geocoder = new window.google.maps.Geocoder();
     geocoder.geocode({ placeId: prediction.place_id }, (results, status) => {
       if (status === "OK" && results[0]) {
         const place = results[0];
         let city = '';
         let state = '';
-        let fullAddress = prediction.description; 
+        let fullAddress = prediction.description;
 
         place.address_components.forEach(component => {
           const types = component.types;
@@ -152,8 +152,8 @@ export default function ClinicBranchesPage() {
       const orgCache = await fetchOrg(false);
       const branchesCache = await fetchData(false);
       if (isMounted) {
-         if (orgCache) fetchOrg(true);
-         if (branchesCache) fetchData(true);
+        if (orgCache) fetchOrg(true);
+        if (branchesCache) fetchData(true);
       }
     };
     load();
@@ -201,7 +201,7 @@ export default function ClinicBranchesPage() {
         setBranches(data.data);
       }
       if (!skipCache && res.fromCache) {
-          setLoading(false);
+        setLoading(false);
       }
       return res.fromCache;
     } catch (err) {
@@ -374,7 +374,7 @@ export default function ClinicBranchesPage() {
 
   const handleDeleteBranch = async (branchId) => {
     setIsDeleting(true);
-    
+
     try {
       const res = await apiFetch(`/branches/${branchId}`, {
         method: "DELETE",
@@ -506,11 +506,11 @@ export default function ClinicBranchesPage() {
 
               <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-3">
-                  <div 
-                    className="h-10 w-10 rounded-xl flex items-center justify-center border shrink-0 overflow-hidden" 
+                  <div
+                    className="h-10 w-10 rounded-xl flex items-center justify-center border shrink-0 overflow-hidden"
                     style={
-                      branch.logo_url 
-                        ? { backgroundColor: '#ffffff', borderColor: '#e2e8f0' } 
+                      branch.logo_url
+                        ? { backgroundColor: '#ffffff', borderColor: '#e2e8f0' }
                         : { backgroundColor: `${branch.color_code || '#3B82F6'}15`, color: branch.color_code || '#3B82F6', borderColor: `${branch.color_code || '#3B82F6'}30` }
                     }
                   >
@@ -685,7 +685,7 @@ export default function ClinicBranchesPage() {
                       onFocus={() => setShowAddressPredictions(true)}
                       autoComplete="off"
                     />
-                    
+
                     {showAddressPredictions && addressPredictions.length > 0 && (
                       <div className="absolute z-50 mt-1 bg-white border border-slate-200/80 rounded-2xl shadow-xl w-full left-0 overflow-hidden top-full">
                         <div className="py-1.5 max-h-[250px] overflow-y-auto style-scrollbar">
@@ -768,9 +768,9 @@ export default function ClinicBranchesPage() {
                           <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#b0bac8] z-10">
                             <Clock size={17} strokeWidth={2} />
                           </div>
-                          <ClockTimePicker 
+                          <ClockTimePicker
                             id="start_time"
-                            value={form.start_time} 
+                            value={form.start_time}
                             onChange={(val) => setForm({ ...form, start_time: val })}
                           />
                         </div>
@@ -781,9 +781,9 @@ export default function ClinicBranchesPage() {
                           <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#b0bac8] z-10">
                             <Clock size={17} strokeWidth={2} />
                           </div>
-                          <ClockTimePicker 
+                          <ClockTimePicker
                             id="end_time"
-                            value={form.end_time} 
+                            value={form.end_time}
                             onChange={(val) => setForm({ ...form, end_time: val })}
                             align="right"
                           />
@@ -816,11 +816,11 @@ export default function ClinicBranchesPage() {
                       <div className="flex flex-col items-center gap-4">
                         <div className="w-full">
                           <label className="border-2 border-dashed border-slate-200 hover:border-blue-300 rounded-xl p-6 flex flex-col items-center justify-center bg-white cursor-pointer hover:bg-slate-50/50 transition-colors relative min-h-[140px] select-none">
-                            <input 
-                              type="file" 
-                              accept="image/*" 
-                              className="hidden" 
-                              onChange={handleLogoUpload} 
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={handleLogoUpload}
                             />
                             {form.logo_url ? (
                               <div className="flex flex-col items-center gap-3">
@@ -882,14 +882,14 @@ export default function ClinicBranchesPage() {
               </p>
             </div>
             <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
-              <button 
+              <button
                 disabled={isDeleting}
                 onClick={() => setDeleteBranchId(null)}
                 className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 autoFocus
                 disabled={isDeleting}
                 onClick={() => handleDeleteBranch(deleteBranchId)}
