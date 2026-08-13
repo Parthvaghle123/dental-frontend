@@ -301,6 +301,10 @@ export default function DoctorsSettingsPage() {
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setProfileError("Signature image size must be less than 4MB (due to server limits).");
+      return;
+    }
     const formData = new FormData();
     formData.append("file", file);
     try {
@@ -765,7 +769,7 @@ export default function DoctorsSettingsPage() {
                             <UploadCloud className="h-5 w-5 text-blue-600" />
                           </div>
                           <p className="text-sm font-bold text-slate-900">Click to upload or drag doctor signature file</p>
-                          <p className="text-xs text-slate-400 mt-1">PNG or JPG (transparent background suggested)</p>
+                          <p className="text-xs text-slate-400 mt-1">PNG or JPG - Max 4MB (transparent background suggested)</p>
                         </>
                       )}
                     </div>

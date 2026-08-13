@@ -86,8 +86,8 @@ export default function SupportPage() {
         toast.error("Only image files are allowed.");
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size must be less than 5MB.");
+      if (file.size > 4 * 1024 * 1024) {
+        toast.error("Image size must be less than 4MB (due to server limits).");
         return;
       }
       setImageFile(file);
@@ -104,8 +104,8 @@ export default function SupportPage() {
         toast.error("Only MP4, WEBM, MOV, and MKV video formats are supported.");
         return;
       }
-      if (file.size > 20 * 1024 * 1024) {
-        toast.error("Video size must be less than 20MB.");
+      if (file.size > 4 * 1024 * 1024) {
+        toast.error("Video size must be less than 4MB (due to server limits).");
         return;
       }
       setVideoFile(file);
@@ -256,7 +256,7 @@ export default function SupportPage() {
               Upload Image <span className="text-slate-400 font-normal">(Optional)</span>
             </label>
             <p className="text-xs font-semibold text-slate-500">
-              Upload screenshot or image related to the problem (JPG, PNG, WEBP - Max 5MB)
+              Upload screenshot or image related to the problem (JPG, PNG, WEBP - Max 4MB)
             </p>
             <div
               onClick={() => imageInputRef.current.click()}
@@ -323,7 +323,7 @@ export default function SupportPage() {
               Upload Video <span className="text-slate-400 font-normal">(Optional)</span>
             </label>
             <p className="text-xs font-semibold text-slate-500">
-              Upload a short video that shows the issue (MP4, WEBM, MOV, MKV - Max 20MB)
+              Upload a short video that shows the issue (MP4, WEBM, MOV, MKV - Max 4MB)
             </p>
             <div
               onClick={() => videoInputRef.current.click()}

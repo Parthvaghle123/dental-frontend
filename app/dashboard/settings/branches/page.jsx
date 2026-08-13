@@ -259,8 +259,8 @@ export default function ClinicBranchesPage() {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Logo file size must be less than 5MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Logo file size must be less than 4MB (due to server limits).");
       return;
     }
 
@@ -833,7 +833,7 @@ export default function ClinicBranchesPage() {
                                   <UploadCloud className="h-5 w-5" />
                                 </div>
                                 <p className="text-sm font-bold text-slate-900">Click to upload branch logo</p>
-                                <p className="text-xs text-slate-400 mt-1">Supported formats: JPG, PNG, WEBP (Max 5MB)</p>
+                                <p className="text-xs text-slate-400 mt-1">Supported formats: JPG, PNG, WEBP (Max 4MB)</p>
                               </div>
                             )}
                           </label>
