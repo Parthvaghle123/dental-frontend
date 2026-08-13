@@ -99,20 +99,29 @@ export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, 
   const [consultationTeethDetails, setConsultationTeethDetails] = useState([]);
 
   useEffect(() => {
+    let isMounted = true;
     if (isOpen) {
-      const fetchProcedures = async () => {
+      const fetchProcedures = async (skipCache = false) => {
         try {
-          const res = await apiFetch("/catalog?is_active=true");
+          const res = await apiFetch("/catalog?is_active=true", { skipCache });
           if (res.ok) {
             const data = await res.json();
-            setProcedures(data.data?.records || (Array.isArray(data.data) ? data.data : []));
+            if (isMounted) setProcedures(data.data?.records || (Array.isArray(data.data) ? data.data : []));
           }
+          return res.fromCache;
         } catch (e) {
           console.error("Failed to fetch procedures", e);
+          return false;
         }
       };
-      fetchProcedures();
+      
+      fetchProcedures(false).then((fromCache) => {
+        if (fromCache && isMounted) {
+          fetchProcedures(true);
+        }
+      });
     }
+    return () => { isMounted = false; };
   }, [isOpen]);
 
 

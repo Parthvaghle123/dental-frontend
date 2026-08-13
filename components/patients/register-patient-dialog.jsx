@@ -1,6 +1,6 @@
 "use client";
-
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -38,6 +38,7 @@ const emptyFormData = (defaultBranchId = "") => ({
 });
 
 export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [] }) {
+  const router = useRouter();
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const [isFormBranchDropdownOpen, setIsFormBranchDropdownOpen] = useState(false);
@@ -264,6 +265,9 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         resetForm();
         onSuccess && onSuccess();
         onClose();
+        if (result.data && result.data.id) {
+          router.push(`/dashboard/patients/${result.data.id}`);
+        }
       } else {
         if (res.status === 409) {
           toast.error("A patient with this mobile number already exists.");

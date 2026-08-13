@@ -174,7 +174,7 @@ export default function BookAppointmentDialog({
         apiFetch("/branches"),
         apiFetch("/staff?role=DOCTOR&is_active=true"),
         !prefilledPatientId ? apiFetch("/patients") : Promise.resolve(null),
-        apiFetch("/catalog?is_active=true"),
+        apiFetch("/catalog?is_active=true", { skipCache: true }),
       ]);
 
       if (branchesRes.ok) {
