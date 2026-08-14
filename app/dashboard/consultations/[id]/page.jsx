@@ -104,7 +104,7 @@ export default function ConsultationDetailPage() {
   const router = useRouter();
   const consultationId = params.id;
 
-  const [consultation, setConsultation] = useState(null);
+  const [consultation, setConsultation] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("clinical");
@@ -479,47 +479,9 @@ export default function ConsultationDetailPage() {
     }
   };
 
-  if (loading && !consultation) {
-    return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6">
-        {/* Header Skeleton */}
-        <div className="mb-6 flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-slate-200 animate-pulse shrink-0 border border-slate-200" />
-            <div className="space-y-2.5">
-              <div className="h-7 w-64 bg-slate-200 rounded-lg animate-pulse" />
-              <div className="h-4 w-48 bg-slate-200 rounded animate-pulse" />
-            </div>
-          </div>
-          <div className="w-48 h-11 bg-slate-200 rounded-xl animate-pulse hidden sm:block" />
-        </div>
+  // Skeleton removed to allow direct UI rendering
 
-        {/* Tabs & Content Skeleton */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="border-b border-slate-100 bg-slate-50/50">
-            <div className="flex gap-1 p-1">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-11 w-32 bg-slate-200 rounded-xl animate-pulse m-1" />
-              ))}
-            </div>
-          </div>
-
-          <div className="p-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                <div className="h-32 bg-slate-100 rounded-2xl border border-slate-200 animate-pulse" />
-                <div className="h-32 bg-slate-100 rounded-2xl border border-slate-200 animate-pulse" />
-                <div className="h-32 bg-slate-100 rounded-2xl border border-slate-200 animate-pulse" />
-              </div>
-              <div className="h-[450px] bg-slate-100 rounded-2xl border border-slate-200 animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !consultation) {
+  if (error) {
     return (
       <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50">
         <div className="max-w-md mx-auto text-center py-12 px-4 bg-white rounded-2xl border border-gray-200 shadow-sm">

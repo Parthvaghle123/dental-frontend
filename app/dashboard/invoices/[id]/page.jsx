@@ -40,7 +40,7 @@ export default function InvoiceDetailsPage() {
   const router = useRouter();
   const invoiceId = params.id;
 
-  const [invoice, setInvoice] = useState(null);
+  const [invoice, setInvoice] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -184,114 +184,9 @@ export default function InvoiceDetailsPage() {
     }
   };
 
-  if (loading && !invoice) {
-    return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
-        {/* Header Skeleton */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 flex flex-col xl:flex-row xl:items-start justify-between gap-6 animate-pulse">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-slate-200 rounded-xl shrink-0" />
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-slate-200 rounded-2xl shrink-0" />
-            </div>
-            <div className="flex-1 space-y-3 mt-1 sm:mt-0">
-              <div className="flex gap-3">
-                <div className="h-8 w-48 bg-slate-200 rounded-lg" />
-                <div className="h-8 w-24 bg-slate-200 rounded-full" />
-              </div>
-              <div className="h-6 w-64 bg-slate-200 rounded-lg" />
-              <div className="flex gap-4">
-                <div className="h-5 w-32 bg-slate-200 rounded-md" />
-                <div className="h-5 w-32 bg-slate-200 rounded-md hidden sm:block" />
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-row sm:flex-col gap-3 w-full xl:w-auto mt-2 xl:mt-0 shrink-0">
-            <div className="h-10 w-36 bg-slate-200 rounded-xl" />
-          </div>
-        </div>
+  // Skeleton removed to allow direct UI rendering
 
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div className="xl:col-span-2 space-y-6">
-            {/* Line Items Skeleton */}
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden animate-pulse">
-              <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50 flex gap-2 items-center">
-                <div className="w-5 h-5 bg-slate-200 rounded" />
-                <div className="h-6 w-32 bg-slate-200 rounded-lg" />
-              </div>
-              <div className="p-6 space-y-6">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center py-2 gap-4">
-                    <div className="space-y-2">
-                      <div className="h-5 w-48 bg-slate-200 rounded-md" />
-                      <div className="h-4 w-24 bg-slate-200 rounded-md" />
-                    </div>
-                    <div className="flex gap-6 sm:gap-12">
-                      <div className="h-5 w-16 bg-slate-200 rounded-md hidden sm:block" />
-                      <div className="h-5 w-24 bg-slate-200 rounded-md hidden sm:block" />
-                      <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Payment History Skeleton */}
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden animate-pulse">
-              <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50 flex gap-2 items-center">
-                <div className="w-5 h-5 bg-slate-200 rounded" />
-                <div className="h-6 w-40 bg-slate-200 rounded-lg" />
-              </div>
-              <div className="p-6 space-y-6">
-                {[1, 2].map((i) => (
-                  <div key={i} className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-slate-200 rounded-full shrink-0" />
-                    <div className="space-y-2 flex-1">
-                      <div className="h-5 w-32 bg-slate-200 rounded-md" />
-                      <div className="h-4 w-48 max-w-[80%] bg-slate-200 rounded-md" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Summary Skeleton */}
-          <div className="space-y-6 animate-pulse">
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm">
-              <div className="h-5 w-36 bg-slate-200 rounded-md mb-8" />
-              <div className="space-y-4 mb-8">
-                <div className="flex justify-between">
-                  <div className="h-5 w-32 bg-slate-200 rounded-md" />
-                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                </div>
-                <div className="flex justify-between">
-                  <div className="h-5 w-32 bg-slate-200 rounded-md" />
-                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                </div>
-                <div className="flex justify-between border-t border-slate-100 pt-4">
-                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                  <div className="h-5 w-28 bg-slate-200 rounded-md" />
-                </div>
-              </div>
-              <div className="pt-6 border-t border-slate-100 space-y-4">
-                <div className="flex justify-between items-end">
-                  <div className="h-5 w-16 bg-slate-200 rounded-md" />
-                  <div className="h-7 w-32 bg-slate-200 rounded-md" />
-                </div>
-                <div className="flex justify-between items-end pt-2">
-                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                  <div className="h-8 w-36 bg-slate-200 rounded-md" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !invoice) {
+  if (error) {
     return (
       <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50">
         <div className="max-w-md mx-auto text-center py-12 px-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
