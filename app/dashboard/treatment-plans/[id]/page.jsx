@@ -53,7 +53,7 @@ export default function TreatmentPlanDetailPage() {
   const router = useRouter();
   const planId = params.id;
 
-  const [plan, setPlan] = useState({});
+  const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [consultationTeeth, setConsultationTeeth] = useState([]);
@@ -239,9 +239,92 @@ export default function TreatmentPlanDetailPage() {
     }
   };
 
-  // Skeleton removed to allow direct UI rendering
+  if (loading && !plan) {
+    return (
+      <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 font-sans">
+        {/* Skeleton Header */}
+        <div className="mb-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-slate-200 animate-pulse" />
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="h-8 w-48 bg-slate-200 rounded-lg animate-pulse" />
+                <div className="h-6 w-20 bg-slate-200 rounded-full animate-pulse" />
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-6 w-32 bg-slate-200 rounded-lg animate-pulse" />
+                <div className="h-2 w-2 rounded-full bg-slate-200 animate-pulse" />
+                <div className="h-6 w-32 bg-slate-200 rounded-lg animate-pulse" />
+                <div className="h-2 w-2 rounded-full bg-slate-200 animate-pulse" />
+                <div className="h-6 w-32 bg-slate-200 rounded-lg animate-pulse" />
+              </div>
+            </div>
+          </div>
+        </div>
 
-  if (error) {
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+          {/* Left Column (Summary & Progress) */}
+          <div className="xl:col-span-4 space-y-6">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-9 h-9 rounded-xl bg-slate-200 animate-pulse" />
+                <div className="h-6 w-32 bg-slate-200 rounded-lg animate-pulse" />
+              </div>
+              <div className="flex justify-between items-center"><div className="h-5 w-20 bg-slate-200 rounded animate-pulse" /><div className="h-5 w-16 bg-slate-200 rounded animate-pulse" /></div>
+              <div className="flex justify-between items-center"><div className="h-5 w-20 bg-slate-200 rounded animate-pulse" /><div className="h-5 w-16 bg-slate-200 rounded animate-pulse" /></div>
+              <div className="mt-6 mb-4 h-16 bg-slate-200 rounded-2xl animate-pulse" />
+              <div className="h-12 bg-slate-200 rounded-xl animate-pulse" />
+              <div className="h-12 bg-slate-200 rounded-xl animate-pulse" />
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="h-6 w-40 bg-slate-200 rounded-lg animate-pulse" />
+                <div className="h-6 w-16 bg-slate-200 rounded-full animate-pulse" />
+              </div>
+              <div className="h-2.5 w-full bg-slate-200 rounded-full animate-pulse" />
+              <div className="flex justify-end"><div className="h-4 w-20 bg-slate-200 rounded animate-pulse" /></div>
+            </div>
+
+            <div className="h-16 w-full bg-slate-200 rounded-2xl animate-pulse" />
+          </div>
+
+          {/* Right Column (Phases) */}
+          <div className="xl:col-span-8">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 min-h-[500px]">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-slate-200 animate-pulse" />
+                  <div className="h-6 w-40 bg-slate-200 rounded-lg animate-pulse" />
+                </div>
+                <div className="h-8 w-24 bg-slate-200 rounded-full animate-pulse" />
+              </div>
+
+              <div className="space-y-6">
+                {[1, 2].map((i) => (
+                  <div key={i} className="border border-slate-100 rounded-2xl p-5 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-slate-200 animate-pulse" />
+                        <div className="h-6 w-32 bg-slate-200 rounded-lg animate-pulse" />
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-24 bg-slate-200 rounded-lg animate-pulse" />
+                        <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
+                      </div>
+                    </div>
+                    <div className="h-16 bg-slate-50 rounded-xl animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !plan) {
     return (
       <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 flex items-center justify-center">
         <div className="max-w-md w-full text-center py-12 px-6 bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/40">
