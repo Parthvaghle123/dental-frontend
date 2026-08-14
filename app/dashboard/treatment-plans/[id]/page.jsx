@@ -23,12 +23,33 @@ import {
   Pencil,
   Trash2,
   Settings,
+  Wallet,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import MultiSelectTeethDropdown from "@/components/treatment-plans/multi-select-teeth-dropdown";
+
+const Tooth = ({ size = 24, className }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M12 2C8.5 2 6 3.5 6 7c0 3 .5 4 1 5.5.5 1.5 0 4-1.5 5.5C4 19.5 5.5 22 8 22c2.5 0 3-1.5 4-3 1 1.5 1.5 3 4 3 2.5 0 4-2.5 2.5-4.5-1.5-1.5-2-4-1.5-5.5.5-1.5 1-2.5 1-5.5 0-3.5-2.5-5-6-5z" />
+    <path d="M12 2v4" />
+  </svg>
+);
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat("en-IN", {
@@ -48,10 +69,20 @@ const formatDate = (dateString) => {
   });
 };
 
+const getPaginationGroup = (currentPage, totalPages) => {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  if (currentPage <= 3) return [1, 2, 3, 4, '...', totalPages];
+  if (currentPage >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+};
+
 export default function TreatmentPlanDetailPage() {
   const params = useParams();
   const router = useRouter();
   const planId = params.id;
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 2;
 
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -206,7 +237,7 @@ export default function TreatmentPlanDetailPage() {
         return false;
       }
     };
-    
+
     fetchProcedures(false).then((fromCache) => {
       if (fromCache && isMounted) {
         fetchProcedures(true);
@@ -349,320 +380,424 @@ export default function TreatmentPlanDetailPage() {
   return (
     <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 font-sans">
       <div className="animate-fade-in-up" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
-      {/* Header */}
-      <div className="mb-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
-        {/* Subtle background decoration */}
-        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        </div>
+        {/* Header */}
+        <div className="mb-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
+          {/* Subtle background decoration */}
+          <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+          </div>
 
-        <div className="flex items-center gap-5 relative z-10">
-          <button
-            onClick={() => router.push(`/dashboard/patients/${plan.patient?.id || ""}`)}
-            className="w-12 h-12 shrink-0 rounded-2xl border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-all cursor-pointer shadow-sm hover:shadow-md"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          <div className="flex items-center gap-5 relative z-10">
+            <button
+              onClick={() => router.push(`/dashboard/patients/${plan.patient?.id || ""}`)}
+              className="w-12 h-12 shrink-0 rounded-2xl border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-all cursor-pointer shadow-sm hover:shadow-md"
+            >
+              <ArrowLeft size={22} />
+            </button>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-3 mb-2">
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                {plan.title || "Treatment Plan"}
-              </h1>
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${isCompleted
+            <div>
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {plan.title || "Treatment Plan"}
+                </h1>
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${isCompleted
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-blue-50 text-blue-700 border-blue-200"
-                }`}>
-                {isCompleted ? <CheckCircle2 size={14} /> : <PlayCircle size={14} />}
-                {plan.status === "ACTIVE" ? "ACTIVE" : plan.status}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium">
-              <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-100 rounded-lg text-slate-700 border border-slate-200/60">
-                <div className="w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] font-bold">
-                  {plan.patient?.first_name?.charAt(0)}{plan.patient?.last_name?.charAt(0)}
-                </div>
-                <span>{plan.patient?.first_name} {plan.patient?.last_name}</span>
-              </div>
-
-              <span className="text-slate-300 font-bold">•</span>
-
-              <div className="flex items-center gap-1.5 text-slate-500">
-                <Building2 size={14} className="text-slate-400" />
-                <span>{plan.branch?.name || "Parth Dental Clinic"}</span>
-              </div>
-
-              <span className="text-slate-300 font-bold">•</span>
-
-              <div className="flex items-center gap-1.5 text-slate-500">
-                <Stethoscope size={14} className="text-slate-400" />
-                <span>Dr. {plan.created_by?.first_name} {plan.created_by?.last_name}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute top-6 right-6 z-20">
-          <button
-            onClick={() => setOpenPlanMenu(!openPlanMenu)}
-            className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors cursor-pointer flex items-center justify-center w-10 h-10 border border-slate-100 shadow-sm bg-white"
-          >
-            <MoreVertical size={20} />
-          </button>
-          <AnimatePresence>
-            {openPlanMenu && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setOpenPlanMenu(false)} />
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 5 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 5 }}
-                  className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 overflow-hidden"
-                >
-                  <button
-                    onClick={() => { setOpenPlanMenu(false); setShowEditPlan(true); }}
-                    className="w-full px-4 py-2.5 text-left text-[14px] font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <Pencil size={16} /> Edit Plan Details
-                  </button>
-                  <button
-                    onClick={() => { setOpenPlanMenu(false); setShowChangeStatus(true); }}
-                    className="w-full px-4 py-2.5 text-left text-[14px] font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2.5 transition-colors border-t border-slate-100 cursor-pointer"
-                  >
-                    <Settings size={16} /> Change Status
-                  </button>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        {/* Cost Summary Column */}
-        <div className="xl:col-span-4 space-y-6">
-          {/* Cost Summary Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                <Banknote size={18} />
-              </div>
-              <h3 className="font-extrabold text-slate-900 text-lg">Cost Summary</h3>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600 font-semibold text-sm">Total Cost</span>
-                <span className="font-bold text-slate-900">{formatCurrency(plan.total_cost)}</span>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-slate-600 font-semibold text-sm">Discount</span>
-                <span className="font-bold text-red-500 bg-red-50 px-2.5 py-0.5 rounded-full text-xs">
-                  -{formatCurrency(plan.discount)}
+                  }`}>
+                  {isCompleted ? <CheckCircle2 size={14} /> : <PlayCircle size={14} />}
+                  {plan.status === "ACTIVE" ? "ACTIVE" : plan.status}
                 </span>
               </div>
 
-              <div className="mt-6 mb-4">
-                <div className="bg-[#4F46E5] text-white p-4 rounded-2xl shadow-md flex justify-between items-center">
-                  <span className="font-bold">Final Cost</span>
-                  <span className="font-extrabold text-2xl tracking-tight">{formatCurrency(plan.final_cost || plan.payment_summary?.final_cost)}</span>
+              <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium">
+                <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-100 rounded-lg text-slate-700 border border-slate-200/60">
+                  <div className="w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] font-bold">
+                    {plan.patient?.first_name?.charAt(0)}{plan.patient?.last_name?.charAt(0)}
+                  </div>
+                  <span>{plan.patient?.first_name} {plan.patient?.last_name}</span>
                 </div>
-              </div>
 
-              <div className="pt-2 space-y-3">
-                <div className="flex justify-between items-center text-sm px-4 py-3 border border-emerald-100 bg-emerald-50/50 rounded-xl">
-                  <span className="text-emerald-600 font-semibold flex items-center gap-2"><CheckCircle2 size={16} /> Paid So Far</span>
-                  <span className="font-bold text-emerald-600 text-base">{formatCurrency(plan.payment_summary?.paid_so_far)}</span>
+                <span className="text-slate-300 font-bold">•</span>
+
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <Building2 size={14} className="text-slate-400" />
+                  <span>{plan.branch?.name || "Parth Dental Clinic"}</span>
                 </div>
-                <div className="flex justify-between items-center text-sm px-4 py-3 border border-orange-100 bg-orange-50/50 rounded-xl">
-                  <span className="text-orange-600 font-semibold flex items-center gap-2"><Clock size={16} /> Pending</span>
-                  <span className="font-bold text-orange-600 text-base">{formatCurrency(plan.payment_summary?.remaining)}</span>
+
+                <span className="text-slate-300 font-bold">•</span>
+
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <Stethoscope size={14} className="text-slate-400" />
+                  <span>Dr. {plan.created_by?.first_name} {plan.created_by?.last_name}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Treatment Progress Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <span className="font-extrabold text-slate-900 text-lg">Treatment Progress</span>
-              <span className="text-blue-600 font-bold bg-blue-50 px-3 py-1 rounded-full text-xs">{completedPhasesCount}/{totalPhasesCount} done</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 mb-2 overflow-hidden">
-              <div
-                className="bg-blue-600 h-2.5 rounded-full transition-all duration-1000 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              ></div>
-            </div>
-            <p className="text-xs font-bold text-slate-500 text-right">{progressPercent}% Completed</p>
-          </div>
-
-          {!isCompleted && (
-            <Button
-              onClick={() => setShowAddPhase(true)}
-              className="w-full bg-[#1D4ED8] hover:bg-blue-700 text-white rounded-2xl py-7 h-auto flex items-center justify-center gap-2 font-bold text-base cursor-pointer transition-all active:scale-[0.98]"
+          <div className="absolute top-6 right-6 z-20">
+            <button
+              onClick={() => setOpenPlanMenu(!openPlanMenu)}
+              className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors cursor-pointer flex items-center justify-center w-10 h-10 border border-slate-100 shadow-sm bg-white"
             >
-              <div className="w-5 h-5 rounded-full border border-white/40 flex items-center justify-center text-white text-xs">
-                <Plus size={14} strokeWidth={3} />
-              </div>
-              Add New Phase
-            </Button>
-          )}
-        </div>
-
-        {/* Phases Column */}
-        <div className="xl:col-span-8">
-          <div className="bg-white rounded-3xl border border-slate-200 h-full p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-                  <Stethoscope size={18} />
-                </div>
-                <h3 className="font-extrabold text-slate-900 text-lg">Treatment Phases</h3>
-              </div>
-              <span className="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-full">
-                {plan.phases?.length || 0} Phases
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              {(!plan.phases || plan.phases.length === 0) ? (
-                <div className="text-center py-16 text-slate-500 bg-white rounded-2xl border border-slate-200">
-                  <div className="w-20 h-20 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Stethoscope size={40} />
-                  </div>
-                  <p className="font-semibold text-slate-700 text-lg mb-1">No phases added yet</p>
-                  <p className="text-sm text-slate-500">Click "Add New Phase" to start building this treatment plan.</p>
-                </div>
-              ) : (
-                plan.phases.map((phase, idx) => (
-                  <div
-                    key={phase.id || idx}
-                    className={`relative rounded-2xl border border-slate-200 p-5 ${phase.status === "COMPLETED" ? "bg-slate-50/50 opacity-80" : "bg-white"
-                      }`}
+              <MoreVertical size={20} />
+            </button>
+            <AnimatePresence>
+              {openPlanMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setOpenPlanMenu(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 5 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 5 }}
+                    className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 overflow-hidden"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                      <div className="flex items-center gap-4">
-                        <span className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-bold">
-                          {phase.phase_number || idx + 1}
-                        </span>
-                        <h4 className={`font-extrabold text-lg ${phase.status === "COMPLETED" ? "text-slate-500 line-through" : "text-slate-900"}`}>
-                          {phase.title}
-                        </h4>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        {phase.status === "COMPLETED" ? (
-                          <div className="text-right text-xs text-slate-500">
-                            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-100">
-                              <CheckCircle2 size={14} /> Completed
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            {phase.appointment_id ? (
-                              <div className="text-right text-xs text-slate-500">
-                                <span className="inline-flex items-center gap-1.5 font-bold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-200 shadow-sm">
-                                  <CalendarDays size={14} /> Appt Booked
-                                </span>
-                              </div>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                className="text-sm h-9 bg-white border-blue-200 text-blue-600 hover:bg-blue-50 font-bold rounded-lg px-4"
-                                onClick={() => { setSelectedPhaseForBooking(phase); setShowBookAppointmentModal(true); }}
-                              >
-                                <CalendarDays size={16} className="mr-1.5" />
-                                Book Appt
-                              </Button>
-                            )}
-                            <Button
-                              className="text-sm h-9 bg-[#10B981] hover:bg-emerald-600 text-white font-bold rounded-lg px-4"
-                              onClick={() => { setSelectedPhase(phase); setShowMarkDone(true); }}
-                            >
-                              <CheckCircle2 size={16} className="mr-1.5" />
-                              Mark Done
-                            </Button>
-                          </>
-                        )}
-                        <div className="relative ml-2">
-                          <button
-                            onClick={() => setOpenPhaseMenuId(openPhaseMenuId === phase.id ? null : phase.id)}
-                            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 transition-colors h-9 w-9 flex items-center justify-center cursor-pointer"
-                          >
-                            <MoreVertical size={18} />
-                          </button>
-                          <AnimatePresence>
-                            {openPhaseMenuId === phase.id && (
-                              <>
-                                <div className="fixed inset-0 z-40" onClick={() => setOpenPhaseMenuId(null)} />
-                                <motion.div
-                                  initial={{ opacity: 0, scale: 0.95, y: 5 }}
-                                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                                  exit={{ opacity: 0, scale: 0.95, y: 5 }}
-                                  className="absolute right-0 top-full mt-1 w-36 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 overflow-hidden"
-                                >
-                                  <button
-                                    onClick={() => { setOpenPhaseMenuId(null); setSelectedPhaseForEdit(phase); setShowEditPhase(true); }}
-                                    className="w-full px-4 py-2 text-left text-[14px] font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                  >
-                                    <Pencil size={15} /> Edit
-                                  </button>
-                                  <button
-                                    onClick={() => { setOpenPhaseMenuId(null); setSelectedPhaseForDelete(phase); setShowDeletePhase(true); }}
-                                    className="w-full px-4 py-2 text-left text-[14px] font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors border-t border-slate-100 cursor-pointer"
-                                  >
-                                    <Trash2 size={15} /> Delete
-                                  </button>
-                                </motion.div>
-                              </>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Inner Grey Box */}
-                    <div className="bg-[#F8FAFC] border border-slate-100 rounded-xl p-4 ml-0 sm:ml-12 grid grid-cols-2 gap-4">
-                      <div className="flex flex-col">
-                        <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-1">TOOTH NOS</span>
-                        <span className="font-bold text-slate-800 text-base">{phase.tooth_numbers || "N/A"}</span>
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-1">COST</span>
-                        <span className="font-extrabold text-blue-600 text-base">
-                          {formatCurrency(Number(phase.cost) * (phase.quantity || 1))}
-                          {phase.quantity > 1 && (
-                            <span className="text-xs text-slate-400 font-semibold block sm:inline sm:ml-1">
-                              ({formatCurrency(phase.cost)} × {phase.quantity})
-                            </span>
-                          )}
-                        </span>
-                      </div>
-
-                      {phase.procedure_name && (
-                        <div className="flex flex-col col-span-2 mt-1">
-                          <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-1">PROCEDURE</span>
-                          <span className="font-bold text-slate-800 text-sm">{phase.procedure_name}</span>
-                        </div>
-                      )}
-
-                      {phase.doctor_notes && (
-                        <div className="col-span-2 mt-2 pt-3 border-t border-slate-200/60">
-                          <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-1 block">DOCTOR NOTES</span>
-                          <p className="text-sm text-slate-600">{phase.doctor_notes}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
+                    <button
+                      onClick={() => { setOpenPlanMenu(false); setShowEditPlan(true); }}
+                      className="w-full px-4 py-2.5 text-left text-[14px] font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Pencil size={16} /> Edit Plan Details
+                    </button>
+                    <button
+                      onClick={() => { setOpenPlanMenu(false); setShowChangeStatus(true); }}
+                      className="w-full px-4 py-2.5 text-left text-[14px] font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2.5 transition-colors border-t border-slate-100 cursor-pointer"
+                    >
+                      <Settings size={16} /> Change Status
+                    </button>
+                  </motion.div>
+                </>
               )}
-            </div>
+            </AnimatePresence>
           </div>
         </div>
-      </div>
+
+        {/* Redesigned Treatment & Cost Summary Main Container */}
+        <div className="bg-white rounded-[24px] border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] p-6 md:p-8">
+
+          {/* Header inside the container */}
+          <div className="flex items-start gap-4 mb-8">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-blue-50/70 text-blue-600 border border-blue-100/50 flex items-center justify-center">
+              <Activity size={26} className="text-[#3B82F6]" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight">Treatment & Cost Summary</h2>
+              <p className="text-sm text-slate-500 mt-0.5">Complete overview of treatment phases and associated costs</p>
+            </div>
+          </div>
+
+          {/* 2-Column Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            {/* Left Column - Cost & Progress */}
+            <div className="lg:col-span-4 space-y-6">
+
+              {/* Cost Summary Card (Unified) */}
+              <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-4">
+                {/* Header */}
+                <div className="flex items-center gap-2.5 pb-2 border-b border-slate-50">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50/50 text-[#3B82F6] flex items-center justify-center">
+                    <Wallet size={16} />
+                  </div>
+                  <span className="font-bold text-slate-800 text-sm">Cost Summary</span>
+                </div>
+
+                {/* Section 1: Cost Details */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500 font-medium">Total Cost</span>
+                    <span className="font-semibold text-slate-800">{formatCurrency(plan.total_cost)}</span>
+                  </div>
+
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500 font-medium">Discount</span>
+                    <span className="font-semibold text-red-500 bg-red-50/60 px-2 py-0.5 rounded-full text-xs">
+                      -{formatCurrency(plan.discount)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Dotted Separator 1 */}
+
+                {/* Section 2: Final Cost, Paid, Pending */}
+                <div className="space-y-2.5">
+                  {/* Final Cost Highlight Box */}
+                  <div className="flex justify-between items-center text-xs px-3.5 py-2.5 bg-blue-50/40 border border-blue-100/60 rounded-xl">
+                    <span className="text-blue-700 font-bold">Final Cost</span>
+                    <span className="font-extrabold text-blue-700 text-sm">
+                      {formatCurrency(plan.final_cost || plan.payment_summary?.final_cost)}
+                    </span>
+                  </div>
+
+                  {/* Paid So Far Row */}
+                  <div className="flex justify-between items-center text-xs px-3.5 py-2.5 bg-emerald-50/40 border border-emerald-100/60 rounded-xl">
+                    <span className="text-emerald-700 font-semibold flex items-center gap-1.5">
+                      <CheckCircle2 size={14} className="text-emerald-600" /> Paid So Far
+                    </span>
+                    <span className="font-bold text-emerald-700 text-sm">
+                      {formatCurrency(plan.payment_summary?.paid_so_far)}
+                    </span>
+                  </div>
+
+                  {/* Pending Row */}
+                  <div className="flex justify-between items-center text-xs px-3.5 py-2.5 bg-orange-50/40 border border-orange-100/60 rounded-xl">
+                    <span className="text-orange-700 font-semibold flex items-center gap-1.5">
+                      <Clock size={14} className="text-orange-600" /> Pending
+                    </span>
+                    <span className="font-bold text-orange-700 text-sm">
+                      {formatCurrency(plan.payment_summary?.remaining)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Dotted Separator 2 */}
+
+                {/* Section 3: Treatment Progress */}
+                <div className="bg-[#F8FAFC] border border-slate-100 rounded-xl p-4 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 text-sm">Progress</span>
+                    <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                      {completedPhasesCount}/{totalPhasesCount}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-[#2563EB] h-2 rounded-full transition-all duration-1000 ease-out"
+                        style={{ width: `${progressPercent}%` }}
+                      ></div>
+                    </div>
+                    <p className="text-[11px] font-bold text-slate-400 text-right">{progressPercent}% Completed</p>
+                  </div>
+                </div>
+
+                {/* Section 4: Add New Phase Button */}
+                {!isCompleted && (
+                  <div className="pt-2">
+                    <Button
+                      onClick={() => setShowAddPhase(true)}
+                      className="w-full bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center justify-center gap-2 font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] cursor-pointer"
+                    >
+                      <Plus size={16} className="shrink-0" />
+                      Add New Phase
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Column - Phases List & Summary Alert */}
+            <div className="lg:col-span-8 space-y-6">
+
+              {/* Treatment Phases Container */}
+              <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-6 pb-2 border-b border-slate-50">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50/50 text-[#3B82F6] flex items-center justify-center">
+                      <Activity size={16} className="text-[#3B82F6]" />
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm">Treatment Phases</span>
+                  </div>
+                  <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                    {plan.phases?.length || 0} Phases
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  {(() => {
+                    const totalPhasesList = plan.phases || [];
+                    const totalPages = Math.ceil(totalPhasesList.length / itemsPerPage);
+                    const currentPhases = totalPhasesList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+                    if (totalPhasesList.length === 0) {
+                      return (
+                        <div className="text-center py-12 text-slate-400 bg-slate-50/30 rounded-xl border border-dashed border-slate-200">
+                          <div className="w-14 h-14 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Activity size={28} className="text-slate-300" />
+                          </div>
+                          <p className="font-bold text-slate-700 text-sm mb-0.5">No phases added yet</p>
+                          <p className="text-xs text-slate-500">Click &quot;Add New Phase&quot; to start building this treatment plan.</p>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <>
+                        {currentPhases.map((phase, idx) => (
+                          <div
+                            key={phase.id || idx}
+                            className={`relative rounded-xl border border-slate-100 p-4 transition-all hover:shadow-sm ${phase.status === "COMPLETED" ? "bg-slate-50/40 opacity-90" : "bg-white"
+                              }`}
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                              <div className="flex items-center gap-3">
+                                <span className="flex-shrink-0 w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">
+                                  {phase.phase_number || idx + 1}
+                                </span>
+                                <h4 className={`font-bold text-sm text-slate-800 ${phase.status === "COMPLETED" ? "text-slate-400 line-through" : ""}`}>
+                                  {phase.title}
+                                </h4>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {phase.status === "COMPLETED" ? (
+                                  <span className="inline-flex items-center gap-1.5 font-bold text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
+                                    <CheckCircle2 size={12} /> Completed
+                                  </span>
+                                ) : (
+                                  <>
+                                    {phase.appointment_id ? (
+                                      <span className="inline-flex items-center gap-1.5 font-bold text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                                        <CalendarDays size={12} /> Appt Booked
+                                      </span>
+                                    ) : (
+                                      <Button
+                                        variant="outline"
+                                        className="text-xs h-8 bg-white border-blue-100 text-blue-600 hover:bg-blue-50 font-bold rounded-lg px-3 cursor-pointer"
+                                        onClick={() => { setSelectedPhaseForBooking(phase); setShowBookAppointmentModal(true); }}
+                                      >
+                                        <CalendarDays size={12} className="mr-1" />
+                                        Book Appt
+                                      </Button>
+                                    )}
+                                    <Button
+                                      className="text-xs h-8 bg-[#10B981] hover:bg-emerald-600 text-white font-bold rounded-lg px-3 cursor-pointer"
+                                      onClick={() => { setSelectedPhase(phase); setShowMarkDone(true); }}
+                                    >
+                                      <CheckCircle2 size={12} className="mr-1" />
+                                      Mark Done
+                                    </Button>
+                                  </>
+                                )}
+
+                                {/* Phase Dropdown Options Menu */}
+                                <div className="relative">
+                                  <button
+                                    onClick={() => setOpenPhaseMenuId(openPhaseMenuId === phase.id ? null : phase.id)}
+                                    className="p-1 hover:bg-slate-50 rounded-lg text-slate-400 transition-colors h-8 w-8 flex items-center justify-center cursor-pointer border border-slate-100/50 bg-white"
+                                  >
+                                    <MoreVertical size={16} />
+                                  </button>
+                                  <AnimatePresence>
+                                    {openPhaseMenuId === phase.id && (
+                                      <>
+                                        <div className="fixed inset-0 z-40" onClick={() => setOpenPhaseMenuId(null)} />
+                                        <motion.div
+                                          initial={{ opacity: 0, scale: 0.95, y: 5 }}
+                                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                                          exit={{ opacity: 0, scale: 0.95, y: 5 }}
+                                          className="absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-50 overflow-hidden"
+                                        >
+                                          <button
+                                            onClick={() => { setOpenPhaseMenuId(null); setSelectedPhaseForEdit(phase); setShowEditPhase(true); }}
+                                            className="w-full px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Pencil size={13} /> Edit
+                                          </button>
+                                          <button
+                                            onClick={() => { setOpenPhaseMenuId(null); setSelectedPhaseForDelete(phase); setShowDeletePhase(true); }}
+                                            className="w-full px-3 py-1.5 text-left text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors border-t border-slate-100 cursor-pointer"
+                                          >
+                                            <Trash2 size={13} /> Delete
+                                          </button>
+                                        </motion.div>
+                                      </>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Inner Box with Grey Background */}
+                            <div className="bg-[#F8FAFC] border border-slate-100/60 rounded-xl p-3.5 space-y-3.5">
+                              <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                  <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">TOOTH NOS</span>
+                                  <span className="font-bold text-slate-800 text-sm">{phase.tooth_numbers || "N/A"}</span>
+                                </div>
+                                <div>
+                                  <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">COST</span>
+                                  <span className="font-extrabold text-blue-600 text-sm flex items-center flex-wrap gap-1">
+                                    {formatCurrency(Number(phase.cost) * (phase.quantity || 1))}
+                                    {phase.quantity > 1 && (
+                                      <span className="text-[11px] text-slate-400 font-semibold">
+                                        ({formatCurrency(phase.cost)} × {phase.quantity})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {phase.procedure_name && (
+                                <div>
+                                  <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">PROCEDURE</span>
+                                  <span className="font-bold text-slate-700 text-xs">{phase.procedure_name}</span>
+                                </div>
+                              )}
+
+                              {phase.doctor_notes && (
+                                <div className="border-t border-slate-100 pt-2.5">
+                                  <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">DOCTOR NOTES</span>
+                                  <p className="text-xs text-slate-500 leading-relaxed">{phase.doctor_notes}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Pagination Controls */}
+                        {totalPages > 1 && (
+                          <div className="pt-4 mt-6 border-t border-slate-100 flex items-center justify-between bg-white">
+                            <span className="text-sm text-slate-500">
+                              Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, totalPhasesList.length)}</span> of <span className="font-medium text-slate-900">{totalPhasesList.length}</span> phases
+                            </span>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </button>
+
+                              <div className="flex items-center gap-1">
+                                {getPaginationGroup(currentPage, totalPages).map((item, index) => {
+                                  if (item === '...') {
+                                    return <span key={`ellipsis-${index}`} className="px-1 text-slate-400">...</span>;
+                                  }
+                                  return (
+                                    <button
+                                      key={item}
+                                      onClick={() => setCurrentPage(item)}
+                                      className={`h-8 w-8 rounded-md text-sm font-medium transition-colors cursor-pointer ${currentPage === item ? 'bg-blue-600 text-white border-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                                    >
+                                      {item}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <button
+                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+
+
+
+            </div>
+
+          </div>
+        </div>
       </div>
 
       {/* Add Phase Modal */}
