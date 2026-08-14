@@ -16,6 +16,8 @@ import {
   Check,
   Info,
   UserPlus,
+  Plus,
+  ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
@@ -43,6 +45,12 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const [isFormBranchDropdownOpen, setIsFormBranchDropdownOpen] = useState(false);
   const [formData, setFormData] = useState(emptyFormData());
+  const [medicalConditions, setMedicalConditions] = useState([]);
+  const [selectedConditions, setSelectedConditions] = useState([]);
+  const [isConditionsDropdownOpen, setIsConditionsDropdownOpen] = useState(false);
+  const [showNewConditionModal, setShowNewConditionModal] = useState(false);
+  const [newConditionName, setNewConditionName] = useState("");
+  const [isSavingCondition, setIsSavingCondition] = useState(false);
 
   const addressContainerRef = useRef(null);
   const [mapsLoaded, setMapsLoaded] = useState(false);
@@ -72,6 +80,26 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
     script.defer = true;
     script.onload = () => setMapsLoaded(true);
     document.head.appendChild(script);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      const fetchConditions = async () => {
+        try {
+          const res = await apiFetch("/medical-conditions", { skipCache: true });
+          if (res.ok) {
+            const data = await res.json();
+            setMedicalConditions(data.data || []);
+          }
+        } catch (err) {
+          console.error("Failed to load medical conditions:", err);
+        }
+      };
+      fetchConditions();
+    } else {
+      setSelectedConditions([]);
+      setIsConditionsDropdownOpen(false);
+    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -197,6 +225,43 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
     }));
   };
 
+  const handleCreateNewConditionMaster = async (e) => {
+    e.preventDefault();
+    if (!newConditionName.trim()) {
+      toast.error("Condition name is required");
+      return;
+    }
+    setIsSavingCondition(true);
+    try {
+      const res = await apiFetch("/medical-conditions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newConditionName.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Medical condition added successfully!");
+        setNewConditionName("");
+        setShowNewConditionModal(false);
+        const refreshRes = await apiFetch("/medical-conditions", { skipCache: true });
+        if (refreshRes.ok) {
+          const refreshData = await refreshRes.json();
+          setMedicalConditions(refreshData.data || []);
+          if (data.data && data.data.id) {
+            setSelectedConditions(prev => [...prev, data.data.id]);
+          }
+        }
+      } else {
+        toast.error(data.message || "Failed to add medical condition");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to add medical condition");
+    } finally {
+      setIsSavingCondition(false);
+    }
+  };
+
   const resetForm = () => {
     let defaultBranchId = branches.length > 0 ? branches[0].id : "";
     if (typeof window !== 'undefined') {
@@ -206,6 +271,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       }
     }
     setFormData(emptyFormData(defaultBranchId));
+    setSelectedConditions([]);
   };
 
   const handleSubmit = async (e) => {
@@ -251,6 +317,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         city: formData.city.trim() || undefined,
         referred_by: formData.referred_by.trim() || undefined,
         notes: formData.notes.trim() || undefined,
+        medical_conditions: selectedConditions.length > 0 ? selectedConditions : undefined,
       };
 
       const res = await apiFetch("/patients", {
@@ -470,62 +537,141 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
             </div>
 
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700">
-                  Registration Branch <span className="text-red-500">*</span>
-                </label>
-                <div className="relative z-10">
-                  <div
-                    onClick={() => setIsFormBranchDropdownOpen(!isFormBranchDropdownOpen)}
-                    className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
-                      ${isFormBranchDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
-                    `}
-                  >
-                    <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
-                      <MapPin size={16} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    Registration Branch <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative z-30">
+                    <div
+                      onClick={() => setIsFormBranchDropdownOpen(!isFormBranchDropdownOpen)}
+                      className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
+                        ${isFormBranchDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
+                      `}
+                    >
+                      <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
+                        <MapPin size={16} />
+                      </div>
+                      <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900 truncate">
+                        {(() => {
+                          const selectedBranch = branches.find(b => b.id === formData.registration_branch_id);
+                          return selectedBranch ? `${selectedBranch.name} (${selectedBranch.city})` : "Select Branch";
+                        })()}
+                      </div>
+                      <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-200 ${isFormBranchDropdownOpen ? "rotate-180" : ""}`} />
                     </div>
-                    <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900 truncate">
-                      {(() => {
-                        const selectedBranch = branches.find(b => b.id === formData.registration_branch_id);
-                        return selectedBranch ? `${selectedBranch.name} (${selectedBranch.city})` : "Select Branch";
-                      })()}
-                    </div>
-                    <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-200 ${isFormBranchDropdownOpen ? "rotate-180" : ""}`} />
-                  </div>
 
-                  <AnimatePresence>
-                    {isFormBranchDropdownOpen && (
-                      <>
-                        <div className="fixed inset-0 z-0" onClick={() => setIsFormBranchDropdownOpen(false)} />
-                        <motion.div
-                          initial={{ opacity: 0, y: 5 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: 5 }}
-                          transition={{ duration: 0.15 }}
-                          className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden max-h-48 overflow-y-auto p-1 space-y-0.5"
-                        >
-                          {branches.map((b) => {
-                            const isActive = formData.registration_branch_id === b.id;
-                            return (
-                              <div
-                                key={b.id}
-                                onClick={() => {
-                                  setFormData(prev => ({ ...prev, registration_branch_id: b.id }));
-                                  setIsFormBranchDropdownOpen(false);
-                                }}
-                                className={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-sm font-medium
-                                  ${isActive ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
-                                `}
-                              >
-                                <span className="truncate mr-2">{b.name} ({b.city})</span>
-                                {isActive && <Check size={14} className="text-blue-500 shrink-0" />}
-                              </div>
-                            );
-                          })}
-                        </motion.div>
-                      </>
-                    )}
-                  </AnimatePresence>
+                    <AnimatePresence>
+                      {isFormBranchDropdownOpen && (
+                        <>
+                          <div className="fixed inset-0 z-0" onClick={() => setIsFormBranchDropdownOpen(false)} />
+                          <motion.div
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            transition={{ duration: 0.15 }}
+                            className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden max-h-48 overflow-y-auto p-1 space-y-0.5"
+                          >
+                            {branches.map((b) => {
+                              const isActive = formData.registration_branch_id === b.id;
+                              return (
+                                <div
+                                  key={b.id}
+                                  onClick={() => {
+                                    setFormData(prev => ({ ...prev, registration_branch_id: b.id }));
+                                    setIsFormBranchDropdownOpen(false);
+                                  }}
+                                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg cursor-pointer transition-colors text-sm font-medium
+                                    ${isActive ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
+                                  `}
+                                >
+                                  <span className="truncate mr-2">{b.name} ({b.city})</span>
+                                  {isActive && <Check size={14} className="text-blue-500 shrink-0" />}
+                                </div>
+                              );
+                            })}
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">
+                    Medical Conditions
+                  </label>
+                  <div className="relative z-30">
+                    <div
+                      onClick={() => setIsConditionsDropdownOpen(!isConditionsDropdownOpen)}
+                      className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
+                        ${isConditionsDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
+                      `}
+                    >
+                      <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
+                        <FileText size={16} />
+                      </div>
+                      <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900 truncate">
+                        {selectedConditions.length > 0
+                          ? selectedConditions.map(id => medicalConditions.find(c => c.id === id)?.name).filter(Boolean).join(", ")
+                          : "Select Conditions"
+                        }
+                      </div>
+                      <ChevronDown size={14} className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform duration-200 ${isConditionsDropdownOpen ? "rotate-180" : ""}`} />
+                    </div>
+
+                    <AnimatePresence>
+                      {isConditionsDropdownOpen && (
+                        <>
+                          <div className="fixed inset-0 z-0" onClick={() => setIsConditionsDropdownOpen(false)} />
+                          <motion.div
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            transition={{ duration: 0.15 }}
+                            className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden max-h-56 flex flex-col p-1"
+                          >
+                            <div className="overflow-y-auto max-h-40 space-y-0.5 p-0.5">
+                              {medicalConditions.map((cond) => {
+                                const isChecked = selectedConditions.includes(cond.id);
+                                return (
+                                  <div
+                                    key={cond.id}
+                                    onClick={() => {
+                                      if (isChecked) {
+                                        setSelectedConditions(prev => prev.filter(id => id !== cond.id));
+                                      } else {
+                                        setSelectedConditions(prev => [...prev, cond.id]);
+                                      }
+                                    }}
+                                    className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-colors text-sm font-medium
+                                      ${isChecked ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
+                                    `}
+                                  >
+                                    <span className="truncate mr-2">{cond.name}</span>
+                                    {isChecked && <Check size={14} className="text-blue-600 shrink-0" />}
+                                  </div>
+                                );
+                              })}
+                              {medicalConditions.length === 0 && (
+                                <div className="px-3 py-3 text-xs text-slate-400 text-center font-medium">No conditions found</div>
+                              )}
+                            </div>
+                            <div
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsConditionsDropdownOpen(false);
+                                setShowNewConditionModal(true);
+                              }}
+                              className="px-3 py-2 text-xs text-blue-600 hover:bg-blue-50 font-bold cursor-pointer rounded-lg border-t border-slate-100 flex items-center gap-1.5 shrink-0 mt-1"
+                            >
+                              <Plus size={12} /> Add Medical Condition
+                            </div>
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
               </div>
 
@@ -641,6 +787,72 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
           </Button>
         </div>
       </motion.div>
+
+      {/* Add New Medical Condition Modal */}
+      <AnimatePresence>
+        {showNewConditionModal && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/40"
+              onClick={() => setShowNewConditionModal(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden z-10"
+            >
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <h4 className="text-md font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldAlert size={18} className="text-blue-500" />
+                  Add Master Condition
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowNewConditionModal(false)}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <form onSubmit={handleCreateNewConditionMaster} className="p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700">Condition Name <span className="text-red-500">*</span></label>
+                  <input
+                    type="text"
+                    value={newConditionName}
+                    onChange={(e) => setNewConditionName(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400"
+                    placeholder="e.g. Thyroid, Asthma..."
+                    autoFocus
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowNewConditionModal(false)}
+                    className="rounded-xl px-4 h-9 text-xs font-semibold"
+                    disabled={isSavingCondition}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isSavingCondition || !newConditionName.trim()}
+                    className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-5 h-9 text-xs font-semibold shadow-md shadow-blue-500/20"
+                  >
+                    {isSavingCondition ? "Adding..." : "Add Condition"}
+                  </Button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
