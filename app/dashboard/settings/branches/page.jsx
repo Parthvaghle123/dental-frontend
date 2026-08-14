@@ -561,7 +561,7 @@ export default function ClinicBranchesPage() {
                         className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
                       >
                         {branch.is_active ? <Ban className="h-4 w-4 text-orange-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
-                        {branch.is_active ? "Deactivate" : "Activate"}
+                        {branch.is_active ? "Inactive" : "Active"}
                       </button>
 
                       <div className="h-px bg-slate-100 my-1 mx-3"></div>

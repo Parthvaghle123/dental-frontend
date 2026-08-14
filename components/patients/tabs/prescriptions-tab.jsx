@@ -447,7 +447,8 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
                     </button>
                     <Button 
                       onClick={() => window.open(`/prescriptions/${prescription.id}`, '_blank')} 
-                      className="bg-white border border-slate-200 hover:bg-slate-50 text-blue-600 font-bold shadow-sm rounded-xl h-10 px-4 flex items-center gap-2 transition-all active:scale-95"
+                      variant="outline"
+                      className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2 transition-all active:scale-95"
                     >
                       <Printer className="h-4 w-4" /> Print
                     </Button>
@@ -517,9 +518,10 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
       )}
 
       {/* Add / Edit Prescription Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {showModal && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6" style={{ zIndex: 99999 }}>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -740,11 +742,13 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Delete Confirmation Dialog */}
-      {deleteConfirmId && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+      {deleteConfirmId && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200" style={{ zIndex: 99999 }}>
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-6">
               <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Prescription?</h3>
@@ -771,7 +775,8 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

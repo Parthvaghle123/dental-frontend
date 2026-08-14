@@ -210,6 +210,15 @@ export default function PatientHubPage() {
     dental_chart_type: "ADULT",
   });
   const [creatingConsultation, setCreatingConsultation] = useState(false);
+  const [deletingConsultationId, setDeletingConsultationId] = useState(null);
+  const [isDeletingConsultation, setIsDeletingConsultation] = useState(false);
+  const [deletingTreatmentPlanId, setDeletingTreatmentPlanId] = useState(null);
+  const [isDeletingTreatmentPlan, setIsDeletingTreatmentPlan] = useState(false);
+  const [deletingAppointmentId, setDeletingAppointmentId] = useState(null);
+  const [isDeletingAppointment, setIsDeletingAppointment] = useState(false);
+  const [viewingAppointment, setViewingAppointment] = useState(null);
+  const [deletingInvoiceId, setDeletingInvoiceId] = useState(null);
+  const [isDeletingInvoice, setIsDeletingInvoice] = useState(false);
 
   useEffect(() => {
     if (showNewConsultationModal && branches.length > 0 && !consultationForm.branch_id) {
@@ -266,6 +275,28 @@ export default function PatientHubPage() {
     }
   };
 
+  const handleDeleteConsultation = async (consultationId) => {
+    setIsDeletingConsultation(true);
+    try {
+      const res = await apiFetch(`/consultations/${consultationId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("Consultation permanently deleted.");
+        setDeletingConsultationId(null);
+        await fetchConsultations(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to delete consultation.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete consultation.");
+    } finally {
+      setIsDeletingConsultation(false);
+    }
+  };
+
   const fetchTreatmentPlans = async (skipCache = false) => {
     try {
       const res = await apiFetch(`/treatment-plans?patient_id=${patientId}`, { skipCache });
@@ -283,6 +314,28 @@ export default function PatientHubPage() {
     }
   };
 
+  const handleDeleteTreatmentPlan = async (planId) => {
+    setIsDeletingTreatmentPlan(true);
+    try {
+      const res = await apiFetch(`/treatment-plans/${planId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("Treatment plan deleted successfully.");
+        setDeletingTreatmentPlanId(null);
+        await fetchTreatmentPlans(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to delete treatment plan.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete treatment plan.");
+    } finally {
+      setIsDeletingTreatmentPlan(false);
+    }
+  };
+
   const fetchAppointments = async (skipCache = false) => {
     try {
       const res = await apiFetch(`/appointments?patient_id=${patientId}`, { skipCache });
@@ -297,6 +350,28 @@ export default function PatientHubPage() {
       console.error(err);
       setAppointments([]);
       return false;
+    }
+  };
+
+  const handleDeleteAppointment = async (appointmentId) => {
+    setIsDeletingAppointment(true);
+    try {
+      const res = await apiFetch(`/appointments/${appointmentId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("Appointment deleted successfully.");
+        setDeletingAppointmentId(null);
+        await fetchAppointments(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to delete appointment.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete appointment.");
+    } finally {
+      setIsDeletingAppointment(false);
     }
   };
 
@@ -372,6 +447,29 @@ export default function PatientHubPage() {
       setInvoices([]);
       setBalance({ billed: 0, paid: 0, pending: 0 });
       return false;
+    }
+  };
+
+  const handleDeleteInvoice = async (invoiceId) => {
+    setIsDeletingInvoice(true);
+    try {
+      const res = await apiFetch(`/invoices/${invoiceId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("Invoice deleted successfully.");
+        setDeletingInvoiceId(null);
+        await fetchInvoices(true);
+        await fetchPatient(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to delete invoice.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete invoice.");
+    } finally {
+      setIsDeletingInvoice(false);
     }
   };
 
@@ -585,7 +683,7 @@ export default function PatientHubPage() {
               onClick={handleToggleStatus}
               className={`w-full font-semibold rounded-xl px-5 py-2.5 h-auto text-sm border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'} disabled:opacity-50 disabled:cursor-not-allowed`}
             >
-              {patient.is_active ? 'Deactivate Patient' : 'Activate Patient'}
+              {patient.is_active ? 'Inactive Patient' : 'Active Patient'}
             </Button>
             <Button
               disabled={isReadOnly}
@@ -630,7 +728,7 @@ export default function PatientHubPage() {
               <CreditCard size={32} />
             </div>
             <div>
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wide">Pending Balance</p>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wide">Pending Amount</p>
               <p className="text-3xl font-bold text-red-600 mt-1">{formatCurrency(balance?.pending || 0)}</p>
             </div>
           </div>
@@ -682,6 +780,7 @@ export default function PatientHubPage() {
                 onRefresh={() => fetchConsultations(true)}
                 onAdd={() => setShowNewConsultationModal(true)}
                 isReadOnly={isReadOnly}
+                onDeleteClick={(id) => setDeletingConsultationId(id)}
               />
             )}
             {activeTab === "treatment-plans" && (
@@ -690,6 +789,7 @@ export default function PatientHubPage() {
                 treatmentPlans={treatmentPlans}
                 onAdd={() => setShowCreateTreatmentPlanModal(true)}
                 isReadOnly={isReadOnly}
+                onDeleteClick={(id) => setDeletingTreatmentPlanId(id)}
               />
             )}
             {activeTab === "appointments" && (
@@ -698,6 +798,8 @@ export default function PatientHubPage() {
                 appointments={appointments}
                 onAdd={() => setShowBookAppointmentModal(true)}
                 isReadOnly={isReadOnly}
+                onDeleteClick={(id) => setDeletingAppointmentId(id)}
+                onViewClick={(app) => setViewingAppointment(app)}
               />
             )}
             {activeTab === "invoices" && (
@@ -706,6 +808,7 @@ export default function PatientHubPage() {
                 invoices={invoices}
                 onAdd={() => setShowCreateInvoiceModal(true)}
                 isReadOnly={isReadOnly}
+                onDeleteClick={(id) => setDeletingInvoiceId(id)}
               />
             )}
             {activeTab === "medical-history" && (
@@ -918,18 +1021,259 @@ export default function PatientHubPage() {
           />
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {deletingConsultationId && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+            >
+              <div className="p-6">
+                <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Consultation?</h3>
+                <p className="text-[15px] text-slate-500 leading-relaxed">
+                  Are you sure you want to permanently delete this consultation record? This action cannot be undone and will remove all associated dental chart findings.
+                </p>
+              </div>
+              <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={isDeletingConsultation}
+                  onClick={() => setDeletingConsultationId(null)}
+                  className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={isDeletingConsultation}
+                  onClick={() => handleDeleteConsultation(deletingConsultationId)}
+                  className="px-6 py-2.5 bg-[#e60000] text-white font-bold text-[15px] rounded-xl hover:bg-red-700 transition-colors shadow-sm border border-transparent disabled:opacity-70 flex items-center justify-center min-w-[120px] cursor-pointer"
+                >
+                  {isDeletingConsultation ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {isDeletingConsultation ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {deletingTreatmentPlanId && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+            >
+              <div className="p-6">
+                <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Treatment Plan?</h3>
+                <p className="text-[15px] text-slate-500 leading-relaxed">
+                  Are you sure you want to permanently delete this treatment plan? This action cannot be undone and will delete all associated plan phases and records.
+                </p>
+              </div>
+              <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={isDeletingTreatmentPlan}
+                  onClick={() => setDeletingTreatmentPlanId(null)}
+                  className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={isDeletingTreatmentPlan}
+                  onClick={() => handleDeleteTreatmentPlan(deletingTreatmentPlanId)}
+                  className="px-6 py-2.5 bg-[#e60000] text-white font-bold text-[15px] rounded-xl hover:bg-red-700 transition-colors shadow-sm border border-transparent disabled:opacity-70 flex items-center justify-center min-w-[120px] cursor-pointer"
+                >
+                  {isDeletingTreatmentPlan ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {isDeletingTreatmentPlan ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {deletingAppointmentId && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+            >
+              <div className="p-6">
+                <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Appointment?</h3>
+                <p className="text-[15px] text-slate-500 leading-relaxed">
+                  Are you sure you want to permanently delete this appointment? This action cannot be undone and will free up the scheduled slot.
+                </p>
+              </div>
+              <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={isDeletingAppointment}
+                  onClick={() => setDeletingAppointmentId(null)}
+                  className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={isDeletingAppointment}
+                  onClick={() => handleDeleteAppointment(deletingAppointmentId)}
+                  className="px-6 py-2.5 bg-[#e60000] text-white font-bold text-[15px] rounded-xl hover:bg-red-700 transition-colors shadow-sm border border-transparent disabled:opacity-70 flex items-center justify-center min-w-[120px] cursor-pointer"
+                >
+                  {isDeletingAppointment ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {isDeletingAppointment ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {viewingAppointment && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            >
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-5 relative text-white flex justify-between items-center">
+                <h3 className="font-bold text-lg">Appointment Details</h3>
+                <button
+                  onClick={() => setViewingAppointment(null)}
+                  className="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1 transition-colors"
+                >
+                  <span className="text-xl font-semibold">&times;</span>
+                </button>
+              </div>
+              <div className="p-6 space-y-4 text-left">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date & Time</span>
+                    <span className="block text-[15px] font-bold text-[#1a2538]">
+                      {formatDate(viewingAppointment.rescheduled_at || viewingAppointment.rescheduled_time || viewingAppointment.scheduled_at)}
+                    </span>
+                    <span className="block text-sm font-medium text-slate-500 mt-0.5">
+                      {formatTime(viewingAppointment.rescheduled_at || viewingAppointment.rescheduled_time || viewingAppointment.scheduled_at)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Duration</span>
+                    <span className="text-[15px] font-semibold text-[#1a2538]">{viewingAppointment.duration_minutes || 15} mins</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</span>
+                    <span className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(viewingAppointment.doctor)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Status</span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${viewingAppointment.status === "COMPLETED"
+                        ? "bg-green-50 text-green-600 border-green-100"
+                        : viewingAppointment.status === "CONFIRMED"
+                          ? "bg-blue-50 text-blue-600 border-blue-100"
+                          : "bg-yellow-50 text-yellow-600 border-yellow-100"
+                        }`}
+                    >
+                      {viewingAppointment.status || "Scheduled"}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Linked Treatment Plan / Phase</span>
+                  <span className="text-[15px] font-semibold text-[#1a2538] block">
+                    {viewingAppointment.treatment_phase?.title || viewingAppointment.treatment_plan?.title || "—"}
+                  </span>
+                </div>
+
+                {viewingAppointment.notes_for_doctor && (
+                  <div>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Notes for Doctor</span>
+                    <p className="text-[15px] text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100 italic">
+                      "{viewingAppointment.notes_for_doctor}"
+                    </p>
+                  </div>
+                )}
+              </div>
+              <div className="p-5 border-t border-slate-50 bg-white flex justify-end">
+                <button
+                  onClick={() => setViewingAppointment(null)}
+                  className="px-6 py-2.5 bg-blue-600 text-white font-bold text-[15px] rounded-xl hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {deletingInvoiceId && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+            >
+              <div className="p-6">
+                <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Invoice?</h3>
+                <p className="text-[15px] text-slate-500 leading-relaxed">
+                  Are you sure you want to permanently delete this invoice? This action cannot be undone and will delete all associated invoice line items.
+                </p>
+              </div>
+              <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={isDeletingInvoice}
+                  onClick={() => setDeletingInvoiceId(null)}
+                  className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={isDeletingInvoice}
+                  onClick={() => handleDeleteInvoice(deletingInvoiceId)}
+                  className="px-6 py-2.5 bg-[#e60000] text-white font-bold text-[15px] rounded-xl hover:bg-red-700 transition-colors shadow-sm border border-transparent disabled:opacity-70 flex items-center justify-center min-w-[120px] cursor-pointer"
+                >
+                  {isDeletingInvoice ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {isDeletingInvoice ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 // Consultations Tab Component
-function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
+function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDeleteClick }) {
   const router = useRouter();
   const safeConsultations = Array.isArray(consultations) ? consultations : [];
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const totalPages = Math.ceil(safeConsultations.length / itemsPerPage) || 1;
   const paginatedItems = safeConsultations.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const [activeMenuId, setActiveMenuId] = useState(null);
 
   return (
     <div className="space-y-6">
@@ -1018,12 +1362,52 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
                           {consultation.is_completed ? "Completed" : "Open"}
                         </span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4 relative" onClick={(e) => e.stopPropagation()}>
                         <button
-                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuId(activeMenuId === consultation.id ? null : consultation.id);
+                          }}
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
                           <MoreHorizontal size={16} />
                         </button>
+
+                        <AnimatePresence>
+                          {activeMenuId === consultation.id && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                              <motion.div
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 5 }}
+                                className="absolute right-1/2 translate-x-1/2 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    router.push(`/dashboard/consultations/${consultation.id}`);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  View
+                                </button>
+                                <button
+                                  disabled={isReadOnly}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onDeleteClick(consultation.id);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Delete
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
                       </td>
                     </tr>
 
@@ -1050,20 +1434,59 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
                         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Chief Complaint</p>
                         <p className="text-[15px] font-semibold text-[#1a2538]">{consultation.chief_complaint || "—"}</p>
                       </td>
-                      <td className="block w-full p-4">
+                      <td className="block w-full p-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Doctor</p>
                             <p className="text-[15px] font-semibold text-[#1a2538]">{formatDoctorName(consultation.doctor)}</p>
                           </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                            }}
-                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
-                          >
-                            <MoreHorizontal className="h-5 w-5" />
-                          </button>
+                          <div className="relative">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(activeMenuId === consultation.id ? null : consultation.id);
+                              }}
+                              className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                            >
+                              <MoreHorizontal className="h-5 w-5" />
+                            </button>
+
+                            <AnimatePresence>
+                              {activeMenuId === consultation.id && (
+                                <>
+                                  <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 5 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 5 }}
+                                    className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                                  >
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        router.push(`/dashboard/consultations/${consultation.id}`);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      View
+                                    </button>
+                                    <button
+                                      disabled={isReadOnly}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onDeleteClick(consultation.id);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      Delete
+                                    </button>
+                                  </motion.div>
+                                </>
+                              )}
+                            </AnimatePresence>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -1086,13 +1509,15 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly }) {
 }
 
 // Treatment Plans Tab Component
-function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
+function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick }) {
   const router = useRouter();
   const safePlans = Array.isArray(treatmentPlans) ? treatmentPlans : [];
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const totalPages = Math.ceil(safePlans.length / itemsPerPage) || 1;
   const paginatedItems = safePlans.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const [activeMenuId, setActiveMenuId] = useState(null);
 
   return (
     <div className="space-y-6">
@@ -1183,12 +1608,52 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
                           {plan.status || "ACTIVE"}
                         </span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4 relative" onClick={(e) => e.stopPropagation()}>
                         <button
-                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuId(activeMenuId === plan.id ? null : plan.id);
+                          }}
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
                           <MoreHorizontal size={16} />
                         </button>
+
+                        <AnimatePresence>
+                          {activeMenuId === plan.id && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                              <motion.div
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 5 }}
+                                className="absolute right-1/2 translate-x-1/2 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    router.push(`/dashboard/treatment-plans/${plan.id}`);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  View
+                                </button>
+                                <button
+                                  disabled={isReadOnly}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onDeleteClick(plan.id);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Delete
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
                       </td>
                     </tr>
 
@@ -1224,20 +1689,59 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
                           </span>
                         </div>
                       </td>
-                      <td className="block w-full p-4">
+                      <td className="block w-full p-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Cost</p>
                             <p className="text-[15px] font-semibold text-[#1a2538]">{formatCurrency(plan.final_cost || plan.total_cost || 0)}</p>
                           </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                            }}
-                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
-                          >
-                            <MoreHorizontal className="h-5 w-5" />
-                          </button>
+                          <div className="relative">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(activeMenuId === plan.id ? null : plan.id);
+                              }}
+                              className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                            >
+                              <MoreHorizontal className="h-5 w-5" />
+                            </button>
+
+                            <AnimatePresence>
+                              {activeMenuId === plan.id && (
+                                <>
+                                  <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 5 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 5 }}
+                                    className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                                  >
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        router.push(`/dashboard/treatment-plans/${plan.id}`);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      View
+                                    </button>
+                                    <button
+                                      disabled={isReadOnly}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onDeleteClick(plan.id);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      Delete
+                                    </button>
+                                  </motion.div>
+                                </>
+                              )}
+                            </AnimatePresence>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -1260,13 +1764,15 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly }) {
 }
 
 // Appointments Tab Component
-function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
+function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onViewClick }) {
   const router = useRouter();
   const safeAppointments = Array.isArray(appointments) ? appointments : [];
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const totalPages = Math.ceil(safeAppointments.length / itemsPerPage) || 1;
   const paginatedItems = safeAppointments.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const [activeMenuId, setActiveMenuId] = useState(null);
 
   return (
     <div className="space-y-6">
@@ -1354,12 +1860,52 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
                           {appointment.status || "Scheduled"}
                         </span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4 relative" onClick={(e) => e.stopPropagation()}>
                         <button
-                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuId(activeMenuId === appointment.id ? null : appointment.id);
+                          }}
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
                           <MoreHorizontal size={16} />
                         </button>
+
+                        <AnimatePresence>
+                          {activeMenuId === appointment.id && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                              <motion.div
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 5 }}
+                                className="absolute right-1/2 translate-x-1/2 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onViewClick(appointment);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  View
+                                </button>
+                                <button
+                                  disabled={isReadOnly}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onDeleteClick(appointment.id);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Delete
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
                       </td>
                     </tr>
 
@@ -1396,13 +1942,53 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
                           </div>
                         </div>
                       </td>
-                      <td className="block w-full p-4 border-t border-slate-100/50">
-                        <div className="flex items-center justify-end">
+                      <td className="block w-full p-4 border-t border-slate-100/50" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end relative">
                           <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMenuId(activeMenuId === appointment.id ? null : appointment.id);
+                            }}
                             className="p-2 bg-blue-50 text-blue-600 rounded-xl transition-colors border border-blue-100 flex items-center justify-center"
                           >
                             <MoreHorizontal className="h-5 w-5" />
                           </button>
+
+                          <AnimatePresence>
+                            {activeMenuId === appointment.id && (
+                              <>
+                                <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                                <motion.div
+                                  initial={{ opacity: 0, y: 5 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: 5 }}
+                                  className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden text-left"
+                                >
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMenuId(null);
+                                      onViewClick(appointment);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                  >
+                                    View
+                                  </button>
+                                  <button
+                                    disabled={isReadOnly}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMenuId(null);
+                                      onDeleteClick(appointment.id);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    Delete
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </AnimatePresence>
                         </div>
                       </td>
                     </tr>
@@ -1425,13 +2011,15 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly }) {
 }
 
 // Invoices Tab Component
-function InvoicesTab({ invoices, onAdd, isReadOnly }) {
+function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
   const router = useRouter();
   const safeInvoices = Array.isArray(invoices) ? invoices : [];
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const totalPages = Math.ceil(safeInvoices.length / itemsPerPage) || 1;
   const paginatedItems = safeInvoices.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const [activeMenuId, setActiveMenuId] = useState(null);
 
   return (
     <div className="space-y-6">
@@ -1525,12 +2113,52 @@ function InvoicesTab({ invoices, onAdd, isReadOnly }) {
                           {invoice.status || "UNPAID"}
                         </span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4 relative" onClick={(e) => e.stopPropagation()}>
                         <button
-                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMenuId(activeMenuId === invoice.id ? null : invoice.id);
+                          }}
+                          className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
                           <MoreHorizontal size={16} />
                         </button>
+
+                        <AnimatePresence>
+                          {activeMenuId === invoice.id && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                              <motion.div
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 5 }}
+                                className="absolute right-1/2 translate-x-1/2 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden text-left"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    router.push(`/dashboard/invoices/${invoice.id}`);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  View
+                                </button>
+                                <button
+                                  disabled={isReadOnly}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onDeleteClick(invoice.id);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Delete
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
                       </td>
                     </tr>
 
@@ -1567,17 +2195,56 @@ function InvoicesTab({ invoices, onAdd, isReadOnly }) {
                           </div>
                         </div>
                       </td>
-                      <td className="block w-full p-4">
+                      <td className="block w-full p-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium text-slate-500">View details</span>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                            }}
-                            className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
-                          >
-                            <MoreHorizontal className="h-5 w-5" />
-                          </button>
+                          <div className="relative">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(activeMenuId === invoice.id ? null : invoice.id);
+                              }}
+                              className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
+                            >
+                              <MoreHorizontal className="h-5 w-5" />
+                            </button>
+
+                            <AnimatePresence>
+                              {activeMenuId === invoice.id && (
+                                <>
+                                  <div className="fixed inset-0 z-10" onClick={() => setActiveMenuId(null)} />
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 5 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 5 }}
+                                    className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden text-left"
+                                  >
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        router.push(`/dashboard/invoices/${invoice.id}`);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      View
+                                    </button>
+                                    <button
+                                      disabled={isReadOnly}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onDeleteClick(invoice.id);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      Delete
+                                    </button>
+                                  </motion.div>
+                                </>
+                              )}
+                            </AnimatePresence>
+                          </div>
                         </div>
                       </td>
                     </tr>

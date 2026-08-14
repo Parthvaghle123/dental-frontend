@@ -397,7 +397,7 @@ export default function InvoicePrintPage() {
                 <span className="font-black">{formatCurrency(invoice.paid_amount || 0)}</span>
               </div>
               <div className="flex justify-between items-center text-[13px] text-[#ea580c]">
-                <span className="font-black">Pending Balance</span>
+                <span className="font-black">Pending Amount</span>
                 <span className="font-black">{formatCurrency(invoice.pending_amount || 0)}</span>
               </div>
             </div>

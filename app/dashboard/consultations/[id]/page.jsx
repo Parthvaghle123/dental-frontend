@@ -600,14 +600,14 @@ export default function ConsultationDetailPage() {
             <div className="flex items-center gap-3 relative z-10 shrink-0">
               <Button
                 onClick={() => setShowCreateTreatmentPlanModal(true)}
-                className="bg-white hover:bg-gray-50 text-blue-600 border border-gray-200 rounded-xl px-5 py-3 h-12 flex items-center gap-2 shadow-sm font-bold text-sm cursor-pointer"
+                className="bg-white hover:bg-gray-50 text-blue-600 border border-gray-200 rounded-xl px-5 py-2.5 h-auto flex items-center gap-2 shadow-sm font-bold text-sm cursor-pointer"
               >
                 <Activity size={18} />
                 Treatment Plan
               </Button>
               <Button
                 onClick={() => setShowCompleteModal(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-3 h-12 flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold text-sm cursor-pointer"
+                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold text-sm cursor-pointer"
               >
                 <CheckCircle2 size={18} />
                 Complete Consultation
@@ -620,20 +620,30 @@ export default function ConsultationDetailPage() {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
           {/* Tab Navigation */}
           <div className="border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
-            <div className="flex gap-1 p-1">
+            <div className="flex flex-wrap gap-2 p-3">
               {CONSULTATION_TABS.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer ${activeTab === tab.id
-                      ? "bg-white text-blue-600 shadow-sm border border-blue-100"
-                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                    className={`relative flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-bold transition-colors cursor-pointer shrink-0 border border-transparent ${activeTab === tab.id
+                      ? "text-blue-600"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                       }`}
                   >
-                    <Icon size={16} />
-                    {tab.label}
+                    {activeTab === tab.id && (
+                      <motion.div
+                        layoutId="consultation-tab-indicator"
+                        className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                        initial={false}
+                        transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2">
+                      <Icon size={18} strokeWidth={2.5} />
+                      {tab.label}
+                    </span>
                   </button>
                 );
               })}
@@ -1100,14 +1110,14 @@ function ClinicalTab({
                         </div>
                       </div>
 
-                      <div className="flex gap-2 justify-end pt-1">
+                      <div className="flex gap-3 pt-2">
                         <button
                           onClick={() => {
                             setShowAddForm(false);
                             setNewConditionName("");
                             setNewConditionColor("#3B82F6");
                           }}
-                          className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                          className="w-1/2 flex justify-center items-center px-5 py-2.5 h-auto text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1145,7 +1155,7 @@ function ClinicalTab({
                             setNewConditionName("");
                             setShowAddForm(false);
                           }}
-                          className="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors cursor-pointer"
+                          className="w-1/2 flex justify-center items-center px-5 py-2.5 h-auto text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors cursor-pointer shadow-lg shadow-blue-500/20"
                         >
                           Add
                         </button>

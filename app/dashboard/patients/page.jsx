@@ -48,7 +48,7 @@ const getPaginationGroup = (currentPage, totalPages) => {
 export default function PatientsPage() {
     const router = useRouter();
     const isReadOnly = false;
-    
+
     // Patients List States
     const [patients, setPatients] = useState([]);
     const [branches, setBranches] = useState([]);
@@ -110,11 +110,11 @@ export default function PatientsPage() {
                 const errData = await res.json().catch(() => null);
                 setError(errData?.message || `Failed to fetch patients. (Status: ${res.status})`);
             }
-            
+
             if (!skipCache && res.fromCache) {
                 setLoading(false);
             }
-            
+
             return res.fromCache;
         } catch (err) {
             console.error("Error loading patients:", err);
@@ -202,7 +202,7 @@ export default function PatientsPage() {
     const paginatedPatients = filteredPatients.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
     return (
-    <div className="space-y-6 pb-8">
+        <div className="space-y-6 pb-8">
             <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex items-center gap-4">
                     <div>
@@ -317,11 +317,10 @@ export default function PatientsPage() {
                                             setStatusFilter("true");
                                             setCurrentPage(1);
                                         }}
-                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
-                                            statusFilter === "true"
+                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${statusFilter === "true"
                                                 ? "bg-blue-50 text-blue-700 border border-blue-100"
                                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                                        }`}
+                                            }`}
                                     >
                                         Active
                                     </button>
@@ -330,11 +329,10 @@ export default function PatientsPage() {
                                             setStatusFilter("false");
                                             setCurrentPage(1);
                                         }}
-                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
-                                            statusFilter === "false"
+                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${statusFilter === "false"
                                                 ? "bg-blue-50 text-blue-700 border border-blue-100"
                                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                                        }`}
+                                            }`}
                                     >
                                         Inactive
                                     </button>
@@ -401,8 +399,8 @@ export default function PatientsPage() {
                                             return (
                                                 <React.Fragment key={patient.id}>
                                                     {/* Desktop Table Row */}
-                                                    <tr 
-                                                        className="hidden xl:table-row hover:bg-slate-50/80 transition-colors cursor-pointer animate-fade-in-up" 
+                                                    <tr
+                                                        className="hidden xl:table-row hover:bg-slate-50/80 transition-colors cursor-pointer animate-fade-in-up"
                                                         style={{ animationFillMode: 'both', animationDelay: `${index * 50}ms` }}
                                                         onClick={() => router.push(`/dashboard/patients/${patient.id}`)}
                                                     >
@@ -477,7 +475,7 @@ export default function PatientsPage() {
                                                                             className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                                         >
                                                                             {patient.is_active ? <Ban className="h-4 w-4 text-orange-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
-                                                                            {patient.is_active ? "Deactivate" : "Activate"}
+                                                                            {patient.is_active ? "Inactive" : "Active"}
                                                                         </button>
                                                                     </motion.div>
                                                                 )}
@@ -486,8 +484,8 @@ export default function PatientsPage() {
                                                     </tr>
 
                                                     {/* Mobile / Tablet Card Row */}
-                                                    <tr 
-                                                        className="xl:hidden bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 animate-fade-in-up" 
+                                                    <tr
+                                                        className="xl:hidden bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 animate-fade-in-up"
                                                         style={{ animationFillMode: 'both', animationDelay: `${index * 50}ms` }}
                                                         onClick={() => router.push(`/dashboard/patients/${patient.id}`)}
                                                     >
@@ -548,7 +546,7 @@ export default function PatientsPage() {
                                                                     </div>
                                                                 </div>
                                                                 {patient.mobile && (
-                                                                    <a 
+                                                                    <a
                                                                         href={`tel:${patient.mobile}`}
                                                                         onClick={(e) => e.stopPropagation()}
                                                                         className="h-[48px] w-[48px] rounded-full bg-emerald-50 flex items-center justify-center hover:bg-emerald-100 transition-colors border border-emerald-100/50 shadow-sm"
@@ -583,16 +581,16 @@ export default function PatientsPage() {
                                 <span className="text-sm text-slate-500">
                                     Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredPatients.length)}</span> of <span className="font-medium text-slate-900">{filteredPatients.length}</span> patients
                                 </span>
-                                
+
                                 <div className="flex items-center gap-2">
-                                    <button 
+                                    <button
                                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                         disabled={currentPage === 1}
                                         className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </button>
-                                    
+
                                     <div className="flex items-center gap-1">
                                         {getPaginationGroup(currentPage, totalPages).map((item, index) => {
                                             if (item === '...') {
@@ -610,7 +608,7 @@ export default function PatientsPage() {
                                         })}
                                     </div>
 
-                                    <button 
+                                    <button
                                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                         disabled={currentPage === totalPages}
                                         className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

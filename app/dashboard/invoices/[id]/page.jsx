@@ -339,319 +339,319 @@ export default function InvoiceDetailsPage() {
     <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
       <div className="animate-fade-in-up space-y-6" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
 
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 relative overflow-hidden">
-        {/* Decorative background element */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 relative overflow-hidden">
+          {/* Decorative background element */}
+          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
 
-        <div className="relative flex flex-col min-[1800px]:flex-row min-[1800px]:items-start justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full min-[1800px]:w-auto min-[1800px]:flex-auto">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.back()}
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-200 transition-all cursor-pointer shadow-sm hover:shadow shrink-0"
-              >
-                <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0 border border-blue-100">
-                <Receipt className="w-6 h-6 sm:w-8 sm:h-8" />
-              </div>
-            </div>
-
-            <div className="flex-1 min-w-0 mt-1 sm:mt-0">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight break-words">
-                  {invoice.invoice_number}
-                </h1>
-                {getStatusBadge(invoice.status)}
-              </div>
-              <h2 className="text-lg sm:text-xl font-medium text-slate-700 mb-2.5 sm:mb-3">
-                {invoice.patient?.first_name} {invoice.patient?.last_name}
-              </h2>
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Calendar size={16} />
-                  {formatDate(invoice.invoice_date)}
-                </span>
-                <span className="hidden sm:inline text-gray-300">•</span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Building2 size={16} />
-                  {invoice.branch?.name || "Main Branch"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-row flex-wrap items-center gap-3 w-full min-[1800px]:w-auto shrink-0 mt-2 min-[1800px]:mt-0">
-            <Button
-              onClick={() => window.open(`/print/invoice/${invoiceId}`, '_blank')}
-              variant="outline"
-              className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
-            >
-              <Printer className="h-4 w-4" />
-              Print Invoice
-            </Button>
-            {(userRole === "OWNER" || userRole === "BRANCH_ADMIN") && invoice.status !== "CANCELLED" && (
-              <>
-                {invoice.status !== "PAID" && (
-                  <Button
-                    onClick={() => setShowEditModal(true)}
-                    variant="outline"
-                    className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Edit Invoice
-                  </Button>
-                )}
-                <Button
-                  onClick={handleCancelInvoiceClick}
-                  disabled={cancelling}
-                  variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+          <div className="relative flex flex-col min-[1800px]:flex-row min-[1800px]:items-start justify-between gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full min-[1800px]:w-auto min-[1800px]:flex-auto">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => router.back()}
+                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-200 transition-all cursor-pointer shadow-sm hover:shadow shrink-0"
                 >
-                  {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
-                  Cancel Invoice
-                </Button>
-              </>
-            )}
+                  <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+                <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0 border border-blue-100">
+                  <Receipt className="w-6 h-6 sm:w-8 sm:h-8" />
+                </div>
+              </div>
 
-            {invoice.status !== "PAID" && invoice.status !== "CANCELLED" && (
+              <div className="flex-1 min-w-0 mt-1 sm:mt-0">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight break-words">
+                    {invoice.patient?.first_name} {invoice.patient?.last_name}
+                  </h1>
+                  {getStatusBadge(invoice.status)}
+                </div>
+                <h2 className="text-lg sm:text-xl font-medium text-slate-700 mb-2.5 sm:mb-3">
+                  {invoice.invoice_number}
+                </h2>
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Calendar size={16} />
+                    {formatDate(invoice.invoice_date)}
+                  </span>
+                  <span className="hidden sm:inline text-gray-300">•</span>
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Building2 size={16} />
+                    {invoice.branch?.name || "Main Branch"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-row flex-wrap items-center gap-3 w-full min-[1800px]:w-auto shrink-0 mt-2 min-[1800px]:mt-0">
               <Button
-                onClick={() => {
-                  setPaymentForm(prev => ({ ...prev, amount: invoice.pending_amount }));
-                  setShowPaymentModal(true);
-                }}
-                className="bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-md shadow-green-500/20 font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+                onClick={() => window.open(`/print/invoice/${invoiceId}`, '_blank')}
+                variant="outline"
+                className="text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
               >
-                <Wallet className="h-4 w-4" />
-                Record Payment
+                <Printer className="h-4 w-4" />
+                Print Invoice
               </Button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Left Side: Line Items */}
-        <div className="xl:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-500" />
-                Treatment Phases
-              </h3>
-            </div>
-
-            {invoice.line_items && invoice.line_items.length > 0 ? (
-              <div className="overflow-x-auto -mx-1 xl:mx-0">
-                <table className="w-full text-left border-collapse block xl:table">
-                  <thead className="hidden xl:table-header-group">
-                    <tr className="border-b border-gray-100 bg-white">
-                      <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Description</th>
-                      <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Qty</th>
-                      <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Unit Cost</th>
-                      <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Discount</th>
-                      <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 divide-y-0 xl:divide-y xl:divide-gray-50 p-4 xl:p-0">
-                    {invoice.line_items.map((item, idx) => (
-                      <React.Fragment key={item.id || idx}>
-                        {/* Desktop Row */}
-                        <tr className="hidden xl:table-row hover:bg-blue-50/30 transition-colors">
-                          <td className="py-4 px-6">
-                            <span className="block text-sm font-semibold text-gray-900">
-                              {(() => {
-                                const desc = item.description || item.procedure_name;
-                                if (!desc) return `Phase ${idx + 1}`;
-                                let clean = desc.replace(/\s*-\s*PENDING$/i, '');
-                                if (clean.toLowerCase().includes('phase')) return clean;
-                                return `${clean} - Phase ${idx + 1}`;
-                              })()}
-                            </span>
-                            {item.tooth_numbers && (
-                              <span className="block text-xs font-medium text-gray-500 mt-1">
-                                Tooth: {item.tooth_numbers}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-4 px-6 text-center text-sm text-gray-600 font-medium">
-                            {item.quantity || 1}
-                          </td>
-                          <td className="py-4 px-6 text-center text-sm text-gray-600 font-medium">
-                            {formatCurrency(item.unit_cost)}
-                          </td>
-                          <td className="py-4 px-6 text-center text-sm text-red-500 font-medium">
-                            {item.discount > 0 ? `-${formatCurrency(item.discount)}` : "—"}
-                          </td>
-                          <td className="py-4 px-6 text-right text-sm font-bold text-gray-900">
-                            {formatCurrency(item.subtotal || (((item.unit_cost || 0) * (item.quantity || 1)) - (item.discount || 0)))}
-                          </td>
-                        </tr>
-
-                        {/* Mobile Card Row */}
-                        <tr className="xl:hidden bg-white border border-gray-200 rounded-[20px] shadow-sm block p-5 text-left relative">
-                          <td className="block w-full">
-                            <p className="text-lg font-bold text-gray-900 mb-1">
-                              {(() => {
-                                const desc = item.description || item.procedure_name;
-                                if (!desc) return `Phase ${idx + 1}`;
-                                let clean = desc.replace(/\s*-\s*PENDING$/i, '');
-                                if (clean.toLowerCase().includes('phase')) return clean;
-                                return `${clean} - Phase ${idx + 1}`;
-                              })()}
-                            </p>
-                            {item.tooth_numbers && (
-                              <p className="text-xs font-medium text-gray-500 mb-4">
-                                Tooth: {item.tooth_numbers}
-                              </p>
-                            )}
-
-                            <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100">
-                              <div>
-                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Qty & Cost</p>
-                                <p className="text-sm font-semibold text-gray-700">{item.quantity || 1} × {formatCurrency(item.unit_cost)}</p>
-                              </div>
-                              {item.discount > 0 && (
-                                <div>
-                                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Discount</p>
-                                  <p className="text-sm font-semibold text-red-500">-{formatCurrency(item.discount)}</p>
-                                </div>
-                              )}
-                            </div>
-                            <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
-                              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Total</p>
-                              <p className="text-lg font-bold text-gray-900">{formatCurrency(item.subtotal || (((item.unit_cost || 0) * (item.quantity || 1)) - (item.discount || 0)))}</p>
-                            </div>
-                          </td>
-                        </tr>
-                      </React.Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center text-gray-500">
-                <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p>No line items found.</p>
-              </div>
-            )}
-          </div>
-
-          {/* Payment History */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-blue-500" />
-                Payment History
-              </h3>
-            </div>
-
-            {invoice.payments && invoice.payments.length > 0 ? (
-              <div className="divide-y divide-gray-50">
-                {invoice.payments.map((payment) => (
-                  <div key={payment.id} className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 border border-green-100">
-                        {getPaymentIcon(payment.payment_mode)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">
-                          {formatCurrency(payment.amount)} via {payment.payment_mode}
-                        </p>
-                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-                          <span className="font-medium">{formatDate(payment.payment_date)}</span>
-                          {payment.payment_reference && (
-                            <>
-                              <span>•</span>
-                              <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
-                                Ref: {payment.payment_reference}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      {payment.received_by && (
-                        <p className="text-xs text-gray-500">
-                          Received by <span className="font-medium text-gray-700">{payment.received_by.first_name}</span>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="p-8 text-center text-gray-500">
-                <Wallet className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p>No payments recorded yet.</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Side: Payment Summary */}
-        <div className="space-y-6">
-          <div className="bg-gradient-to-br from-white via-sky-50 to-blue-50 border border-blue-100 rounded-2xl p-6 sm:p-8 text-slate-800 shadow-lg relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-300/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-            <h4 className="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6">Payment Summary</h4>
-
-            <div className="space-y-4 mb-8">
-              {(invoice.consultation_fee > 0 || invoice.other_amount > 0 || invoice.procedure_amount > 0) && (
+              {(userRole === "OWNER" || userRole === "BRANCH_ADMIN") && invoice.status !== "CANCELLED" && (
                 <>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-slate-500 font-medium">Procedure Amount</span>
-                    <span className="font-bold text-slate-800">₹{(invoice.procedure_amount || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-slate-500 font-medium">Consultation Fee</span>
-                    <span className="font-bold text-slate-800">₹{(invoice.consultation_fee || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-slate-500 font-medium">Other Amount</span>
-                    <span className="font-bold text-slate-800">₹{(invoice.other_amount || 0).toLocaleString()}</span>
-                  </div>
+                  {invoice.status !== "PAID" && (
+                    <Button
+                      onClick={() => setShowEditModal(true)}
+                      variant="outline"
+                      className="text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-blue-600 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+                    >
+                      <FileText className="h-4 w-4" />
+                      Edit Invoice
+                    </Button>
+                  )}
+                  <Button
+                    onClick={handleCancelInvoiceClick}
+                    disabled={cancelling}
+                    variant="outline"
+                    className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+                  >
+                    {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
+                    Cancel Invoice
+                  </Button>
                 </>
               )}
 
-              <div className="flex justify-between items-center text-sm border-t border-blue-200/60 pt-4">
-                <span className="text-slate-600 font-bold">Subtotal</span>
-                <span className="font-bold text-slate-900">₹{(invoice.subtotal || (invoice.total - (invoice.gst_amount || 0) + (invoice.discount || 0))).toLocaleString()}</span>
+              {invoice.status !== "PAID" && invoice.status !== "CANCELLED" && (
+                <Button
+                  onClick={() => {
+                    setPaymentForm(prev => ({ ...prev, amount: invoice.pending_amount }));
+                    setShowPaymentModal(true);
+                  }}
+                  className="bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-md shadow-green-500/20 font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+                >
+                  <Wallet className="h-4 w-4" />
+                  Payment
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Left Side: Line Items */}
+          <div className="xl:col-span-2 space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-blue-500" />
+                  Treatment Phases
+                </h3>
               </div>
 
-              {invoice.discount > 0 && (
-                <div className="flex justify-between items-center text-sm text-red-600">
-                  <span className="font-medium">Discount</span>
-                  <span className="font-bold">-₹{(invoice.discount).toLocaleString()}</span>
-                </div>
-              )}
+              {invoice.line_items && invoice.line_items.length > 0 ? (
+                <div className="overflow-x-auto -mx-1 xl:mx-0">
+                  <table className="w-full text-left border-collapse block xl:table">
+                    <thead className="hidden xl:table-header-group">
+                      <tr className="border-b border-gray-100 bg-white">
+                        <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider">Description</th>
+                        <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Qty</th>
+                        <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Unit Cost</th>
+                        <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Discount</th>
+                        <th className="py-4 px-6 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="grid grid-cols-1 md:grid-cols-2 xl:table-row-group gap-4 xl:gap-0 divide-y-0 xl:divide-y xl:divide-gray-50 p-4 xl:p-0">
+                      {invoice.line_items.map((item, idx) => (
+                        <React.Fragment key={item.id || idx}>
+                          {/* Desktop Row */}
+                          <tr className="hidden xl:table-row hover:bg-blue-50/30 transition-colors">
+                            <td className="py-4 px-6">
+                              <span className="block text-sm font-semibold text-gray-900">
+                                {(() => {
+                                  const desc = item.description || item.procedure_name;
+                                  if (!desc) return `Phase ${idx + 1}`;
+                                  let clean = desc.replace(/\s*-\s*PENDING$/i, '');
+                                  if (clean.toLowerCase().includes('phase')) return clean;
+                                  return `${clean} - Phase ${idx + 1}`;
+                                })()}
+                              </span>
+                              {item.tooth_numbers && (
+                                <span className="block text-xs font-medium text-gray-500 mt-1">
+                                  Tooth: {item.tooth_numbers}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-4 px-6 text-center text-sm text-gray-600 font-medium">
+                              {item.quantity || 1}
+                            </td>
+                            <td className="py-4 px-6 text-center text-sm text-gray-600 font-medium">
+                              {formatCurrency(item.unit_cost)}
+                            </td>
+                            <td className="py-4 px-6 text-center text-sm text-red-500 font-medium">
+                              {item.discount > 0 ? `-${formatCurrency(item.discount)}` : "—"}
+                            </td>
+                            <td className="py-4 px-6 text-right text-sm font-bold text-gray-900">
+                              {formatCurrency(item.subtotal || (((item.unit_cost || 0) * (item.quantity || 1)) - (item.discount || 0)))}
+                            </td>
+                          </tr>
 
-              {(invoice.gst_percentage > 0 || invoice.gst_amount > 0) && (
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-slate-500 font-medium">GST ({invoice.gst_percentage || 0}%)</span>
-                  <span className="font-bold text-slate-800">₹{(invoice.gst_amount || 0).toLocaleString()}</span>
+                          {/* Mobile Card Row */}
+                          <tr className="xl:hidden bg-white border border-gray-200 rounded-[20px] shadow-sm block p-5 text-left relative">
+                            <td className="block w-full">
+                              <p className="text-lg font-bold text-gray-900 mb-1">
+                                {(() => {
+                                  const desc = item.description || item.procedure_name;
+                                  if (!desc) return `Phase ${idx + 1}`;
+                                  let clean = desc.replace(/\s*-\s*PENDING$/i, '');
+                                  if (clean.toLowerCase().includes('phase')) return clean;
+                                  return `${clean} - Phase ${idx + 1}`;
+                                })()}
+                              </p>
+                              {item.tooth_numbers && (
+                                <p className="text-xs font-medium text-gray-500 mb-4">
+                                  Tooth: {item.tooth_numbers}
+                                </p>
+                              )}
+
+                              <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100">
+                                <div>
+                                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Qty & Cost</p>
+                                  <p className="text-sm font-semibold text-gray-700">{item.quantity || 1} × {formatCurrency(item.unit_cost)}</p>
+                                </div>
+                                {item.discount > 0 && (
+                                  <div>
+                                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Discount</p>
+                                    <p className="text-sm font-semibold text-red-500">-{formatCurrency(item.discount)}</p>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
+                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Total</p>
+                                <p className="text-lg font-bold text-gray-900">{formatCurrency(item.subtotal || (((item.unit_cost || 0) * (item.quantity || 1)) - (item.discount || 0)))}</p>
+                              </div>
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-500">
+                  <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                  <p>No line items found.</p>
                 </div>
               )}
             </div>
 
-            <div className="pt-6 border-t border-blue-200/80 mb-6 space-y-2">
-              <div className="flex justify-between items-end">
-                <span className="text-sm font-bold text-slate-600">Total</span>
-                <span className="text-xl font-black text-slate-900">₹{(invoice.total || 0).toLocaleString()}</span>
+            {/* Payment History */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-blue-500" />
+                  Payment History
+                </h3>
               </div>
-              <div className="flex justify-between items-end text-emerald-600">
-                <span className="text-sm font-bold">Paid Amount</span>
-                <span className="text-lg font-bold">₹{(invoice.paid_amount || 0).toLocaleString()}</span>
+
+              {invoice.payments && invoice.payments.length > 0 ? (
+                <div className="divide-y divide-gray-50">
+                  {invoice.payments.map((payment) => (
+                    <div key={payment.id} className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 border border-green-100">
+                          {getPaymentIcon(payment.payment_mode)}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">
+                            {formatCurrency(payment.amount)} via {payment.payment_mode}
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                            <span className="font-medium">{formatDate(payment.payment_date)}</span>
+                            {payment.payment_reference && (
+                              <>
+                                <span>•</span>
+                                <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
+                                  Ref: {payment.payment_reference}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        {payment.received_by && (
+                          <p className="text-xs text-gray-500">
+                            Received by <span className="font-medium text-gray-700">{payment.received_by.first_name}</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-500">
+                  <Wallet className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                  <p>No payments recorded yet.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Side: Payment Summary */}
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-white via-sky-50 to-blue-50 border border-blue-100 rounded-2xl p-6 sm:p-8 text-slate-800 shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-300/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+              <h4 className="text-sm font-bold text-blue-600 uppercase tracking-wider mb-6">Payment Summary</h4>
+
+              <div className="space-y-4 mb-8">
+                {(invoice.consultation_fee > 0 || invoice.other_amount > 0 || invoice.procedure_amount > 0) && (
+                  <>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-slate-500 font-medium">Procedure Amount</span>
+                      <span className="font-bold text-slate-800">₹{(invoice.procedure_amount || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-slate-500 font-medium">Consultation Fee</span>
+                      <span className="font-bold text-slate-800">₹{(invoice.consultation_fee || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-slate-500 font-medium">Other Amount</span>
+                      <span className="font-bold text-slate-800">₹{(invoice.other_amount || 0).toLocaleString()}</span>
+                    </div>
+                  </>
+                )}
+
+                <div className="flex justify-between items-center text-sm border-t border-blue-200/60 pt-4">
+                  <span className="text-slate-600 font-bold">Subtotal</span>
+                  <span className="font-bold text-slate-900">₹{(invoice.subtotal || (invoice.total - (invoice.gst_amount || 0) + (invoice.discount || 0))).toLocaleString()}</span>
+                </div>
+
+                {invoice.discount > 0 && (
+                  <div className="flex justify-between items-center text-sm text-red-600">
+                    <span className="font-medium">Discount</span>
+                    <span className="font-bold">-₹{(invoice.discount).toLocaleString()}</span>
+                  </div>
+                )}
+
+                {(invoice.gst_percentage > 0 || invoice.gst_amount > 0) && (
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500 font-medium">GST ({invoice.gst_percentage || 0}%)</span>
+                    <span className="font-bold text-slate-800">₹{(invoice.gst_amount || 0).toLocaleString()}</span>
+                  </div>
+                )}
               </div>
-              <div className="flex justify-between items-end text-amber-600 pt-2">
-                <span className="text-sm font-bold">Pending Balance</span>
-                <span className="text-2xl font-black">₹{(invoice.pending_amount || 0).toLocaleString()}</span>
+
+              <div className="pt-6 border-t border-blue-200/80 mb-6 space-y-2">
+                <div className="flex justify-between items-end">
+                  <span className="text-sm font-bold text-slate-600">Total</span>
+                  <span className="text-xl font-black text-slate-900">₹{(invoice.total || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-end text-emerald-600">
+                  <span className="text-sm font-bold">Paid Amount</span>
+                  <span className="text-lg font-bold">₹{(invoice.paid_amount || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-end text-amber-600 pt-2">
+                  <span className="text-sm font-bold">Pending Amount</span>
+                  <span className="text-2xl font-black">₹{(invoice.pending_amount || 0).toLocaleString()}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       </div>
 
       {/* Record Payment Modal */}
@@ -688,7 +688,7 @@ export default function InvoiceDetailsPage() {
 
               <form onSubmit={handleRecordPayment} className="p-6 space-y-5">
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-amber-800">Pending Balance</span>
+                  <span className="text-sm font-semibold text-amber-800">Pending Amount</span>
                   <span className="text-lg font-bold text-amber-600">₹{(invoice?.pending_amount || 0).toLocaleString()}</span>
                 </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -94,7 +95,7 @@ export default function AddMedicalConditionDialog({ isOpen, onClose, onSuccess, 
 
   const selectedCondition = conditionsMaster.find(c => c.id === formData.condition_id);
 
-  return (
+  return typeof document !== 'undefined' ? createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
@@ -207,6 +208,7 @@ export default function AddMedicalConditionDialog({ isOpen, onClose, onSuccess, 
           </motion.div>
         </>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>,
+    document.body
+  ) : null;
 }
