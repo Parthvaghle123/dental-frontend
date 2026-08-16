@@ -12,6 +12,7 @@ import IncomeTab from "@/components/finance/income-tab";
 import ExpensesTab from "@/components/finance/expenses-tab";
 import LogExpenseTab from "@/components/finance/log-expense-tab";
 import { FinanceLoading } from "@/components/finance/finance-ui";
+import { motion } from "framer-motion";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -172,23 +173,29 @@ export default function FinancePage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200">
-        <nav className="flex gap-1 overflow-x-auto pb-px -mb-px">
-          {visibleTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? "border-blue-600 text-blue-700"
-                  : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
+      <div className="flex flex-wrap gap-2 pb-3 border-b border-slate-200 mb-6">
+        {visibleTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-bold transition-colors cursor-pointer shrink-0 border border-transparent ${
+              activeTab === tab.id
+                ? "text-blue-600"
+                : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            }`}
+          >
+            {activeTab === tab.id && (
+              <motion.div
+                layoutId="finance-tab-indicator"
+                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                initial={false}
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10">{tab.label}</span>
+          </button>
+        ))}
       </div>
 
       {/* Tab Content */}

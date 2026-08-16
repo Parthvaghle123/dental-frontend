@@ -395,24 +395,44 @@ export default function AppointmentsPage() {
         {/* Table Header / Filters */}
         <div className="relative z-10 p-4 border-b border-slate-100 flex flex-col 2xl:flex-row gap-4 justify-between items-start 2xl:items-center bg-slate-50/50 rounded-t-2xl">
           {/* Tabs */}
-          <div className="flex bg-white rounded-lg border border-slate-200 p-1 w-full 2xl:w-auto shrink-0 h-10 shadow-sm">
+          <div className="flex bg-white rounded-full border border-slate-200 p-1 w-full 2xl:w-auto shrink-0 h-10 shadow-sm">
             <button
               onClick={() => setActiveTab("today")}
-              className={`flex-1 2xl:flex-none flex items-center justify-center gap-2 h-full px-5 rounded-md font-bold transition-all text-sm ${activeTab === "today"
-                ? "bg-blue-50 text-blue-600 shadow-sm border border-blue-100"
+              className={`relative flex-1 2xl:flex-none flex items-center justify-center gap-2 h-full px-5 rounded-full font-bold transition-colors text-sm cursor-pointer ${activeTab === "today"
+                ? "text-blue-600"
                 : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                 }`}
             >
-              <Clock size={16} /> Today
+              {activeTab === "today" && (
+                <motion.div
+                  layoutId="appointment-tab-indicator"
+                  className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                  initial={false}
+                  transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <Clock size={16} /> Today
+              </span>
             </button>
             <button
               onClick={() => setActiveTab("all")}
-              className={`flex-1 2xl:flex-none flex items-center justify-center gap-2 h-full px-5 rounded-md font-bold transition-all text-sm ${activeTab === "all"
-                ? "bg-blue-50 text-blue-600 shadow-sm border border-blue-100"
+              className={`relative flex-1 2xl:flex-none flex items-center justify-center gap-2 h-full px-5 rounded-full font-bold transition-colors text-sm cursor-pointer ${activeTab === "all"
+                ? "text-blue-600"
                 : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                 }`}
             >
-              <CalendarIcon size={16} /> All
+              {activeTab === "all" && (
+                <motion.div
+                  layoutId="appointment-tab-indicator"
+                  className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                  initial={false}
+                  transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2">
+                <CalendarIcon size={16} /> All
+              </span>
             </button>
           </div>
 

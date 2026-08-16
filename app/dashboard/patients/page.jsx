@@ -311,30 +311,46 @@ export default function PatientsPage() {
                                 </div>
 
                                 {/* Status Filter Pills */}
-                                <div className="flex items-center gap-1 border border-slate-200 p-1 rounded-lg bg-slate-50">
+                                <div className="flex items-center gap-1 border border-slate-200 p-1 rounded-full bg-slate-50">
                                     <button
                                         onClick={() => {
                                             setStatusFilter("true");
                                             setCurrentPage(1);
                                         }}
-                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${statusFilter === "true"
-                                                ? "bg-blue-50 text-blue-700 border border-blue-100"
-                                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                        className={`relative px-4 py-1.5 rounded-full text-sm font-bold transition-colors cursor-pointer shrink-0 border border-transparent ${statusFilter === "true"
+                                            ? "text-blue-600"
+                                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                                             }`}
                                     >
-                                        Active
+                                        {statusFilter === "true" && (
+                                            <motion.div
+                                                layoutId="status-tab-indicator"
+                                                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                                                initial={false}
+                                                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                            />
+                                        )}
+                                        <span className="relative z-10">Active</span>
                                     </button>
                                     <button
                                         onClick={() => {
                                             setStatusFilter("false");
                                             setCurrentPage(1);
                                         }}
-                                        className={`px-4 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${statusFilter === "false"
-                                                ? "bg-blue-50 text-blue-700 border border-blue-100"
-                                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                        className={`relative px-4 py-1.5 rounded-full text-sm font-bold transition-colors cursor-pointer shrink-0 border border-transparent ${statusFilter === "false"
+                                            ? "text-blue-600"
+                                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                                             }`}
                                     >
-                                        Inactive
+                                        {statusFilter === "false" && (
+                                            <motion.div
+                                                layoutId="status-tab-indicator"
+                                                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                                                initial={false}
+                                                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                            />
+                                        )}
+                                        <span className="relative z-10">Inactive</span>
                                     </button>
                                 </div>
                             </div>

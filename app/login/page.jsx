@@ -21,20 +21,19 @@ function LoginContent() {
   const [countdown, setCountdown] = useState(0);
 
   const otpRefs = useRef([]);
-
   const hasSentInitialOtp = useRef(false);
 
   useEffect(() => {
     const queryEmail = searchParams?.get("email");
     const queryVerify = searchParams?.get("verify");
-    
+
     if (queryEmail) {
       setEmail(queryEmail);
-      
+
       if (queryVerify === "true" && !hasSentInitialOtp.current) {
         setStep("otp");
         hasSentInitialOtp.current = true;
-        
+
         setCountdown(60);
         setTimeout(() => otpRefs.current[0]?.focus(), 500);
       }
@@ -215,7 +214,7 @@ function LoginContent() {
           sameSite: "strict"
         });
       }
-      
+
       const userId = data.data?.user?.id || data.data?.user_id;
       if (userId) {
         Cookies.set("user_id", userId, {
@@ -245,8 +244,7 @@ function LoginContent() {
         if (userObj.first_name) Cookies.set("first_name", userObj.first_name, cookieOpts);
         if (userObj.last_name) Cookies.set("last_name", userObj.last_name, cookieOpts);
         Cookies.set("is_read_only", userObj.isReadOnly ? "true" : "false", cookieOpts);
-        
-        // એક્ટિવ પ્લાનનું નામ અને એલોકેટેડ ફીચર્સ (allowed_features) સેવ કરો
+
         if (userObj.plan) Cookies.set("active_plan_name", userObj.plan, cookieOpts);
         if (userObj.allowed_features) {
           Cookies.set("allowed_features", JSON.stringify(userObj.allowed_features), cookieOpts);
@@ -274,7 +272,7 @@ function LoginContent() {
       const isMainAdmin = userObj?.role === "MAIN_ADMIN";
 
       toast.success(data.message || "Login successful! Loading dashboard...");
-      
+
       try {
         if (isMainAdmin) {
           await Promise.all([
@@ -313,201 +311,266 @@ function LoginContent() {
     }
   };
 
-  const inputClass =
-    "pl-11 h-[48px] text-[15px] text-[#0f172a] border border-slate-200 bg-slate-50/50 rounded-xl shadow-sm focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:border-blue-500 focus-visible:ring-offset-0 placeholder:text-slate-400 transition-all";
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#f0f4f8] to-[#e2e8f0] p-4 sm:p-6 relative overflow-hidden">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#f0f4f8] to-[#e2e8f0] p-4 sm:p-6 relative overflow-hidden font-sans">
       {/* Decorative background blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
-      
+
       <motion.div
         initial={{ opacity: 0, scale: 0.98, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="flex w-full max-w-[1220px] overflow-hidden rounded-3xl bg-white shadow-[0_20px_80px_-15px_rgba(0,0,0,0.1)] border border-slate-100 flex-col lg:flex-row relative z-10"
+        className="flex w-full max-w-[1220px] overflow-hidden rounded-3xl bg-white shadow-[0_20px_80px_-15px_rgba(0,0,0,0.1)] border border-slate-100 flex-col lg:flex-row relative z-10 min-h-[640px]"
       >
+        {/* ── Left Column: Brand Hero (visible on lg+) ── */}
+        <div className="hidden lg:flex lg:w-[48%] relative flex-col justify-between p-12 bg-gradient-to-br from-[#ebf3fc] via-[#f4f8fe] to-[#e4effc] overflow-hidden shrink-0 border-r border-slate-100 select-none min-h-[640px]">
 
-        {/* ── Left Column – Image with text overlay ── */}
-        <div className="relative hidden lg:block lg:w-[44%] shrink-0" style={{ minHeight: '640px' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/new_dental_hero.jpg"
-            alt="Dental clinic"
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-          {/* gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0f172a]/20 to-[#0b1628]/95" />
+          {/* Decorative elements */}
+          <div className="absolute inset-0 pointer-events-none z-0">
+            <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:20px_20px]" />
+            <div className="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-400/20 blur-[100px]" />
+            <div className="absolute top-[30%] -right-[10%] w-[40%] h-[40%] rounded-full bg-indigo-300/10 blur-[80px]" />
+            <div className="absolute top-[35%] left-[40%] w-3 h-3 rounded-full bg-blue-400/30 blur-[2px]" />
 
-          {/* Bottom text */}
-          <div className="absolute bottom-0 left-0 right-0 p-8 pb-10 text-white z-10">
-            {/* DentalFlow brand */}
-            <div className="mb-5 flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-                {/* Tooth SVG */}
-                <svg viewBox="0 0 24 24" fill="white" className="h-5 w-5" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 2C9.5 2 7.5 3 6.5 4.5 5.5 3 3.5 2 1 2c0 0-1 8 2 10 1 .7 2 .5 3 0 .3 3 1.2 8 3 10h6c1.8-2 2.7-7 3-10 1 .5 2 .7 3 0 3-2 2-10 2-10-2.5 0-4.5 1-5.5 2.5C14.5 3 12 2 12 2z" />
-                </svg>
-              </div>
-              <span className="text-lg font-bold tracking-wide">DentalFlow</span>
+            {/* Layered decorative curves at bottom */}
+            <svg className="absolute bottom-0 left-0 w-full h-[45%] text-blue-500/10" viewBox="0 0 1440 600" fill="currentColor" preserveAspectRatio="none">
+              <path d="M0,320 C240,280 480,400 720,340 C960,280 1200,380 1440,320 L1440,600 L0,600 Z" opacity="0.5" />
+              <path d="M0,400 C360,350 720,480 1080,420 C1260,390 1350,440 1440,420 L1440,600 L0,600 Z" opacity="0.8" className="text-blue-500/15" />
+            </svg>
+          </div>
+
+
+          {/* Middle hero details */}
+          <div className="relative z-10 my-auto py-12 max-w-lg space-y-9">
+            <div className="space-y-4">
+              <h1 className="text-[40px] xl:text-[44px] font-extrabold text-[#0f172a] leading-[1.15] tracking-tight">
+                Welcome back to<br />
+                <span className="text-blue-600 inline-flex items-center gap-2">
+                  DentCare360
+                  <span className="inline-flex text-2xl xl:text-3xl text-blue-500 animate-pulse">✨</span>
+                </span>
+              </h1>
+              <p className="text-[15px] text-slate-600 leading-relaxed font-semibold">
+                Your all-in-one solution to manage appointments, patient records, and clinic operations seamlessly.
+              </p>
             </div>
 
-            <h2 className="mb-3 text-[1.75rem] font-extrabold leading-snug">
-              Welcome back to<br />your modern clinic.
-            </h2>
-            <p className="text-[13.5px] text-white/75 leading-relaxed max-w-xs">
-              Sign in to manage your appointments, patient records, and clinic operations seamlessly.
-            </p>
+            {/* Core Feature bullet list */}
+            <div className="space-y-6">
+              {/* Feature 1 */}
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white border border-blue-100 shadow-sm text-blue-600">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Smart Appointments</h4>
+                  <p className="text-xs text-slate-500 font-semibold mt-0.5">Schedule and manage appointments efficiently</p>
+                </div>
+              </div>
+
+              {/* Feature 2 */}
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white border border-blue-100 shadow-sm text-blue-600">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Patient Management</h4>
+                  <p className="text-xs text-slate-500 font-semibold mt-0.5">Keep patient records organized and accessible</p>
+                </div>
+              </div>
+
+              {/* Feature 3 */}
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white border border-blue-100 shadow-sm text-blue-600">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Secure & Reliable</h4>
+                  <p className="text-xs text-slate-500 font-semibold mt-0.5">Your data is encrypted and always protected</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Footer brand info */}
+          <div className="relative z-10 text-[11px] text-slate-400 font-semibold select-none">
+            © {new Date().getFullYear()} DentCare360. All rights reserved.
           </div>
         </div>
 
-        {/* ── Right Column – Form ── */}
-        <div className="flex w-full flex-col justify-center px-8 py-10 sm:px-12 lg:px-14 lg:py-14 bg-white min-h-[640px]">
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="mx-auto w-full max-w-[420px]"
-          >
+        {/* ── Right Column: Form Container ── */}
+        <div className="flex-1 flex flex-col justify-between bg-white relative min-h-[640px]">
 
-            {/* Header */}
-            <div className="mb-8">
+          {/* Spacer */}
+          <div className="h-14 select-none relative z-10" />
+
+          {/* Main form core */}
+          <div className="my-auto w-full flex flex-col items-center px-6 sm:px-12 md:px-20 relative z-10">
+            <div className="w-full max-w-[420px] space-y-8">
+
+              {/* Header info */}
               {step === "email" && (
-                <h1 className="text-[1.75rem] font-extrabold text-slate-900 leading-tight tracking-tight text-center">
-                  Welcome back
-                </h1>
+                <div className="space-y-2 text-left">
+                  <h2 className="text-[28px] font-extrabold text-[#0f172a] tracking-tight">Welcome back</h2>
+                  <p className="text-sm text-slate-500 font-semibold">Sign in to continue to your account</p>
+                </div>
               )}
-            </div>
 
-            {step === "email" ? (
-              <motion.form
-                onSubmit={handleEmailSubmit}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-5"
-              >
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-[13px] font-semibold text-[#334155]">Email Address</Label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#b0bac8]">
-                      <Mail size={17} strokeWidth={2} />
-                    </div>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="owner@smiledental.com"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full h-[50px] rounded-[14px] bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] active:scale-[0.99] text-white font-bold text-[15.5px] shadow-[0_4px_14px_rgba(37,99,235,0.4)] transition-all duration-150 mt-2"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? "Sending code…" : "Continue"}
-                </Button>
-
-                {/* OR divider */}
-                <div className="flex items-center gap-3 py-2">
-                  <div className="h-px flex-1 bg-[#e8edf3]" />
-                  <span className="text-[12.5px] font-semibold text-[#94a3b8] tracking-widest">OR</span>
-                  <div className="h-px flex-1 bg-[#e8edf3]" />
-                </div>
-
-                {/* Register link */}
-                <p className="text-center text-[14px] text-slate-500">
-                  Don't have an account?{" "}
-                  <a href="/register" className="font-extrabold text-[#2563eb] hover:underline underline-offset-2">
-                    Register clinic
-                  </a>
-                </p>
-              </motion.form>
-            ) : (
-              <motion.form
-                onSubmit={handleVerifyOtp}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-8"
-              >
-                <div className="space-y-4 text-center">
-                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 shadow-sm">
-                    <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-sm">
-                      <Mail size={28} className="text-[#2563eb]" />
-                      <span className="absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white shadow-sm">
-                        <Lock size={12} />
-                      </span>
-                    </div>
-                  </div>
-
+              {step === "email" ? (
+                <form onSubmit={handleEmailSubmit} className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-extrabold text-slate-900">Enter the code from your email</h2>
-                    <p className="text-sm text-slate-500 max-w-[360px] mx-auto">
-                      We sent a 6-digit code to <span className="font-semibold text-slate-900">{email}</span>. It may take a few minutes to arrive.
-                    </p>
+                    <label htmlFor="email" className="text-xs font-bold text-slate-700 tracking-wide uppercase">Email Address</label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                          <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                      </div>
+                      <input
+                        id="email"
+                        type="email"
+                        placeholder="owner@smiledental.com"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full h-12 pl-12 pr-4 bg-white border border-slate-200 rounded-xl text-[15px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-sm transition-all placeholder:text-slate-400"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-6 gap-3 justify-center">
-                  {otp.map((digit, index) => (
-                    <Input
-                      key={index}
-                      ref={(el) => (otpRefs.current[index] = el)}
-                      type="text"
-                      inputMode="numeric"
-                      pattern="\d*"
-                      maxLength={1}
-                      autoComplete="one-time-code"
-                      aria-label={`OTP digit ${index + 1}`}
-                      value={digit}
-                      onChange={(e) => handleOtpChange(index, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                      onPaste={handleOtpPaste}
-                      className="h-16 w-14 text-center text-xl font-bold text-slate-900 border border-slate-200 bg-white rounded-3xl shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:border-blue-500 transition-all caret-blue-500"
-                    />
-                  ))}
-                </div>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full h-12 bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/10 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    {isSubmitting ? "Sending code…" : "Continue"}
+                  </button>
 
-                <div className="flex items-center justify-center gap-3">
-                  <span className="h-px w-16 bg-slate-200" />
-                  <p className="text-sm text-slate-500">Didn't receive the code?</p>
-                  <span className="h-px w-16 bg-slate-200" />
-                </div>
+                  {/* Separator OR */}
+                  <div className="flex items-center gap-4 py-1">
+                    <div className="h-px flex-1 bg-slate-100" />
+                    <span className="text-xs font-bold text-slate-400 tracking-wider">OR</span>
+                    <div className="h-px flex-1 bg-slate-100" />
+                  </div>
 
-                <div className="flex justify-center">
+                  {/* Google login button */}
                   <button
                     type="button"
-                    onClick={handleResendOtp}
-                    disabled={countdown > 0}
-                    className="text-sm font-semibold text-[#2563eb] hover:text-[#1d4ed8] disabled:text-slate-400 transition-colors disabled:cursor-not-allowed"
+                    className="w-full h-12 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-sm flex items-center justify-center gap-2.5 cursor-pointer shadow-sm active:scale-[0.99] transition-all"
                   >
-                    {countdown > 0 ? `Resend code in ${countdown}s` : "Resend code"}
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
+                    </svg>
+                    Continue with Google
                   </button>
-                </div>
 
-                <Button
-                  type="submit"
-                  className="w-full h-[52px] rounded-[18px] bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] active:scale-[0.99] text-white font-bold text-[16px] shadow-[0_10px_30px_-20px_rgba(37,99,235,0.8)] transition-all duration-150"
-                  disabled={isSubmitting || otp.join("").length !== 6}
-                >
-                  {isSubmitting ? "Verifying…" : "Verify & Login"}
-                </Button>
+                  {/* Footer link */}
+                  <p className="text-center text-sm text-slate-500 font-semibold pt-2">
+                    Don't have an account?{" "}
+                    <a href="/register" className="font-bold text-[#2563eb] hover:text-[#1d4ed8] hover:underline underline-offset-2">
+                      Register clinic
+                    </a>
+                  </p>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="space-y-8">
+                  <div className="space-y-4 text-center">
+                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-slate-50 border border-slate-100 shadow-sm">
+                      <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-sm border border-slate-100/50">
+                        <Mail size={24} className="text-[#2563eb]" />
+                        <span className="absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white shadow-sm">
+                          <Lock size={12} />
+                        </span>
+                      </div>
+                    </div>
 
-                <p className="text-center text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1 justify-center">
-                    <ShieldCheck size={14} /> Your data is secure and protected
-                  </span>
-                </p>
-              </motion.form>
-            )}
-          </motion.div>
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Enter the code from your email</h2>
+                      <p className="text-sm text-slate-500 max-w-[360px] mx-auto font-medium">
+                        We sent a 6-digit code to <span className="font-bold text-slate-900">{email}</span>. It may take a few minutes to arrive.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-2 justify-center">
+                    {otp.map((digit, index) => (
+                      <input
+                        key={index}
+                        ref={(el) => (otpRefs.current[index] = el)}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="\d*"
+                        maxLength={1}
+                        autoComplete="one-time-code"
+                        aria-label={`OTP digit ${index + 1}`}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(index, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                        onPaste={handleOtpPaste}
+                        className="h-14 w-full text-center text-xl font-bold text-slate-900 border border-slate-200 bg-slate-50/50 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all caret-blue-500"
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-center gap-3">
+                    <span className="h-px w-16 bg-slate-100" />
+                    <p className="text-xs font-bold text-slate-400 tracking-wide uppercase">Didn't receive the code?</p>
+                    <span className="h-px w-16 bg-slate-100" />
+                  </div>
+
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={countdown > 0}
+                      className="text-sm font-bold text-[#2563eb] hover:text-[#1d4ed8] disabled:text-slate-400 transition-colors disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {countdown > 0 ? `Resend code in ${countdown}s` : "Resend code"}
+                    </button>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/10 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={isSubmitting || otp.join("").length !== 6}
+                  >
+                    {isSubmitting ? "Verifying…" : "Verify & Login"}
+                  </Button>
+
+                  <p className="text-center text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 justify-center font-medium">
+                      <ShieldCheck size={14} /> Your data is secure and protected
+                    </span>
+                  </p>
+                </form>
+              )}
+            </div>
+          </div>
+
+          {/* Empty footer layout placeholder */}
+          <div className="p-6 text-center select-none" />
         </div>
       </motion.div>
     </div>

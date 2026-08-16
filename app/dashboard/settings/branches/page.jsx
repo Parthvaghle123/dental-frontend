@@ -7,6 +7,7 @@ import {
   Search, Palette, Check, X, Building, Edit, Trash, Ban, UploadCloud, Clock
 } from "lucide-react";
 import { ClockTimePicker } from "@/components/ui/clock-time-picker";
+import { motion } from "framer-motion";
 
 const formatTime = (timeStr) => {
   if (!timeStr) return '--:--';
@@ -435,24 +436,57 @@ export default function ClinicBranchesPage() {
           />
         </div>
 
-        <div className="flex items-center p-1 bg-slate-50 rounded-xl border border-slate-100 w-full md:w-auto shrink-0 overflow-x-auto">
+        <div className="flex items-center p-1 bg-slate-50 rounded-full border border-slate-200 w-full md:w-auto shrink-0 overflow-x-auto h-10 shadow-sm">
           <button
             onClick={() => setStatusFilter("ALL")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${statusFilter === "ALL" ? 'bg-white text-blue-600 shadow-sm border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`relative px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 border border-transparent h-full flex items-center justify-center ${statusFilter === "ALL"
+              ? "text-blue-600"
+              : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              }`}
           >
-            All Status
+            {statusFilter === "ALL" && (
+              <motion.div
+                layoutId="branch-tab-indicator"
+                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                initial={false}
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10">All Status</span>
           </button>
           <button
             onClick={() => setStatusFilter("ACTIVE")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${statusFilter === "ACTIVE" ? 'bg-white text-emerald-600 shadow-sm border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`relative px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 border border-transparent h-full flex items-center justify-center ${statusFilter === "ACTIVE"
+              ? "text-blue-600"
+              : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              }`}
           >
-            Active
+            {statusFilter === "ACTIVE" && (
+              <motion.div
+                layoutId="branch-tab-indicator"
+                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                initial={false}
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10">Active</span>
           </button>
           <button
             onClick={() => setStatusFilter("INACTIVE")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${statusFilter === "INACTIVE" ? 'bg-white text-slate-700 shadow-sm border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`relative px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 border border-transparent h-full flex items-center justify-center ${statusFilter === "INACTIVE"
+              ? "text-blue-600"
+              : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              }`}
           >
-            Inactive
+            {statusFilter === "INACTIVE" && (
+              <motion.div
+                layoutId="branch-tab-indicator"
+                className="absolute inset-0 rounded-full bg-white border border-blue-600 shadow-sm"
+                initial={false}
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10">Inactive</span>
           </button>
         </div>
       </div>
