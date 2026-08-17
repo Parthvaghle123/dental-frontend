@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Mail, Lock, ShieldCheck } from "lucide-react";
+import { Mail, Lock, ShieldCheck, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Cookies from "js-cookie";
@@ -323,6 +323,14 @@ function LoginContent() {
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className="flex w-full max-w-[1220px] overflow-hidden rounded-3xl bg-white shadow-[0_20px_80px_-15px_rgba(0,0,0,0.1)] border border-slate-100 flex-col lg:flex-row relative z-10 min-h-[640px]"
       >
+        {/* Close Button */}
+        <button
+          onClick={() => router.push("/")}
+          className="absolute top-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-400 shadow-sm transition-all hover:bg-slate-50 hover:text-slate-600 hover:shadow-md active:scale-95 cursor-pointer"
+          aria-label="Close"
+        >
+          <X size={18} strokeWidth={2.5} />
+        </button>
         {/* ── Left Column: Brand Hero (visible on lg+) ── */}
         <div className="hidden lg:flex lg:w-[48%] relative flex-col justify-between p-12 bg-gradient-to-br from-[#ebf3fc] via-[#f4f8fe] to-[#e4effc] overflow-hidden shrink-0 border-r border-slate-100 select-none min-h-[640px]">
 

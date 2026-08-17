@@ -102,10 +102,10 @@ function CustomSelect({ value, onChange, options, placeholder = "Select option",
 function CustomMultiSelect({ value, onChange, options, placeholder = "Select options" }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
-  
+
   const [customSkill, setCustomSkill] = useState("");
   const [showCustomInput, setShowCustomInput] = useState(false);
-  
+
   const selectedValues = value ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
 
   useEffect(() => {
@@ -124,7 +124,7 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
       setIsOpen(false);
       return;
     }
-    
+
     let newValues;
     if (selectedValues.includes(val)) {
       newValues = selectedValues.filter(v => v !== val);
@@ -133,7 +133,7 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
     }
     onChange(newValues.join(", "));
   };
-  
+
   const addCustomSkill = () => {
     if (customSkill.trim()) {
       if (!selectedValues.includes(customSkill.trim())) {
@@ -160,9 +160,9 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
             selectedValues.map(val => (
               <span key={val} className="px-2.5 py-1 bg-[#EBF1FF] text-[#0052FF] text-xs font-bold rounded-lg flex items-center gap-1.5">
                 {val}
-                <X 
-                  size={12} 
-                  className="cursor-pointer hover:text-red-500" 
+                <X
+                  size={12}
+                  className="cursor-pointer hover:text-red-500"
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleOption(val);
@@ -189,7 +189,7 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
             <div className="py-1.5 max-h-[250px] overflow-y-auto style-scrollbar">
               {options.map((opt) => {
                 const isSelected = selectedValues.includes(opt.value);
-                
+
                 if (opt.value === "Other" && showCustomInput) return null;
 
                 return (
@@ -205,9 +205,8 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
                     `}
                   >
                     <div className="flex items-center gap-3 w-full">
-                      <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
-                        isSelected ? "bg-[#0052FF] border-[#0052FF] text-white" : "border-slate-300 bg-white"
-                      }`}>
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${isSelected ? "bg-[#0052FF] border-[#0052FF] text-white" : "border-slate-300 bg-white"
+                        }`}>
                         {isSelected && <CheckCircle2 size={12} strokeWidth={3} />}
                       </div>
                       <span>{opt.label}</span>
@@ -219,7 +218,7 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
           </motion.div>
         )}
       </AnimatePresence>
-      
+
       <AnimatePresence>
         {showCustomInput && (
           <motion.div
@@ -235,10 +234,10 @@ function CustomMultiSelect({ value, onChange, options, placeholder = "Select opt
                 value={customSkill}
                 onChange={(e) => setCustomSkill(e.target.value)}
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        addCustomSkill();
-                    }
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCustomSkill();
+                  }
                 }}
                 className="flex-1 h-[44px] px-4 text-[14px] text-[#0f172a] border border-slate-200 bg-white rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               />
@@ -340,7 +339,7 @@ function InternshipApplyForm() {
 
   useEffect(() => {
     if (!mapsLoaded || !window.google || !window.google.maps || !window.google.maps.places) return;
-    
+
     // Only fetch predictions if the user is typing
     if (!showAddressPredictions) return;
 
@@ -374,16 +373,16 @@ function InternshipApplyForm() {
 
   const handleAddressSelect = (prediction) => {
     setShowAddressPredictions(false);
-    
+
     if (!window.google || !window.google.maps || !window.google.maps.Geocoder) return;
-    
+
     const geocoder = new window.google.maps.Geocoder();
     geocoder.geocode({ placeId: prediction.place_id }, (results, status) => {
       if (status === "OK" && results[0]) {
         const place = results[0];
         let city = '';
         let state = '';
-        let fullAddress = prediction.description; 
+        let fullAddress = prediction.description;
 
         place.address_components.forEach(component => {
           const types = component.types;
@@ -846,10 +845,10 @@ function InternshipApplyForm() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center p-6 relative overflow-hidden">
-        {/* Soft background blue wave effect */}
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-100/30 rounded-full blur-3xl pointer-events-none select-none"></div>
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-100/30 rounded-full blur-3xl pointer-events-none select-none"></div>
+      <div className="min-h-screen bg-gradient-to-br from-[#f0f4f8] to-[#e2e8f0] flex items-center justify-center p-6 relative overflow-hidden">
+        {/* Decorative background blobs */}
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
 
         <div className="absolute bottom-6 right-6 text-slate-200 pointer-events-none select-none hidden md:block">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-16 h-16 opacity-30 text-[#0052FF]" xmlns="http://www.w3.org/2000/svg">
@@ -981,10 +980,10 @@ function InternshipApplyForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex flex-col relative overflow-hidden">
-      {/* Decorative Wavy Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#EEF4FF]/40 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-[#EEF4FF]/40 rounded-full blur-3xl pointer-events-none -z-10" />
+    <div className="min-h-screen bg-gradient-to-br from-[#f0f4f8] to-[#e2e8f0] flex flex-col relative overflow-hidden">
+      {/* Decorative background blobs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 px-6 md:px-12 pt-16 pb-4 items-start z-10">
@@ -1081,8 +1080,8 @@ function InternshipApplyForm() {
                     {/* Icon Circle */}
                     <div
                       className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 border-2 ${isActive || isCompleted
-                          ? "bg-[#0052FF] border-[#0052FF] text-white shadow-[0_4px_15px_rgba(0,82,255,0.25)]"
-                          : "bg-white border-slate-200 text-slate-400"
+                        ? "bg-[#0052FF] border-[#0052FF] text-white shadow-[0_4px_15px_rgba(0,82,255,0.25)]"
+                        : "bg-white border-slate-200 text-slate-400"
                         }`}
                     >
                       <IconComponent size={20} />
@@ -1090,8 +1089,8 @@ function InternshipApplyForm() {
                     {/* Number Badge */}
                     <div
                       className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold mt-2.5 transition-all duration-300 ${isActive || isCompleted
-                          ? "bg-[#0052FF] text-white"
-                          : "bg-slate-200 text-slate-500"
+                        ? "bg-[#0052FF] text-white"
+                        : "bg-slate-200 text-slate-500"
                         }`}
                     >
                       {step}
@@ -1209,7 +1208,7 @@ function InternshipApplyForm() {
                       autoComplete="off"
                       className={inputClass}
                     />
-                    
+
                     <AnimatePresence>
                       {showAddressPredictions && addressPredictions.length > 0 && (
                         <motion.div
@@ -1670,7 +1669,7 @@ function InternshipApplyForm() {
 export default function InternshipApplyPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-[#f0f4f8] to-[#e2e8f0] flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     }>

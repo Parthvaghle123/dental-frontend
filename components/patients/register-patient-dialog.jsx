@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -18,6 +18,8 @@ import {
   UserPlus,
   Plus,
   ShieldAlert,
+  Search,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
@@ -36,6 +38,7 @@ const emptyFormData = (defaultBranchId = "") => ({
   address: "",
   city: "",
   referred_by: "",
+  referred_by_id: "",
   notes: "",
 });
 
@@ -51,6 +54,15 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
   const [showNewConditionModal, setShowNewConditionModal] = useState(false);
   const [newConditionName, setNewConditionName] = useState("");
   const [isSavingCondition, setIsSavingCondition] = useState(false);
+
+  // Referral combobox state
+  const [referralQuery, setReferralQuery] = useState("");
+  const [referralSuggestions, setReferralSuggestions] = useState([]);
+  const [isReferralLoading, setIsReferralLoading] = useState(false);
+  const [isReferralOpen, setIsReferralOpen] = useState(false);
+  const [referralError, setReferralError] = useState(false);
+  const referralContainerRef = useRef(null);
+  const referralDebounceRef = useRef(null);
 
   const addressContainerRef = useRef(null);
   const [mapsLoaded, setMapsLoaded] = useState(false);
@@ -129,6 +141,9 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       if (addressContainerRef.current && !addressContainerRef.current.contains(e.target)) {
         setShowAddressPredictions(false);
       }
+      if (referralContainerRef.current && !referralContainerRef.current.contains(e.target)) {
+        setIsReferralOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -136,15 +151,15 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
 
   const handleAddressSelect = (prediction) => {
     setShowAddressPredictions(false);
-    
+
     if (!window.google || !window.google.maps || !window.google.maps.Geocoder) return;
-    
+
     const geocoder = new window.google.maps.Geocoder();
     geocoder.geocode({ placeId: prediction.place_id }, (results, status) => {
       if (status === "OK" && results[0]) {
         const place = results[0];
         let city = '';
-        let fullAddress = prediction.description; 
+        let fullAddress = prediction.description;
 
         place.address_components.forEach(component => {
           const types = component.types;
@@ -177,8 +192,68 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       setFormData(emptyFormData(defaultBranchId));
       setIsGenderDropdownOpen(false);
       setIsFormBranchDropdownOpen(false);
+      setReferralQuery("");
+      setReferralSuggestions([]);
+      setIsReferralOpen(false);
+      setReferralError(false);
     }
   }, [isOpen, branches]);
+
+  // Debounced referral search
+  const fetchReferrals = useCallback(async (query) => {
+    setIsReferralLoading(true);
+    setReferralError(false);
+    try {
+      const res = await apiFetch(`/staff/referral-search?search=${encodeURIComponent(query)}`, { skipCache: true });
+      if (res.ok) {
+        const data = await res.json();
+        setReferralSuggestions(data.data || []);
+      } else {
+        setReferralError(true);
+        setReferralSuggestions([]);
+      }
+    } catch (err) {
+      console.error("Referral search error:", err);
+      setReferralError(true);
+      setReferralSuggestions([]);
+    } finally {
+      setIsReferralLoading(false);
+    }
+  }, []);
+
+  const handleReferralInputChange = (e) => {
+    const val = e.target.value;
+    setReferralQuery(val);
+    setFormData(prev => ({ ...prev, referred_by: val, referred_by_id: "" }));
+
+    if (!val.trim()) {
+      // User cleared the input — close dropdown, reset suggestions
+      setIsReferralOpen(false);
+      setReferralSuggestions([]);
+      if (referralDebounceRef.current) clearTimeout(referralDebounceRef.current);
+      return;
+    }
+
+    // Only open and search when user is actively typing
+    setIsReferralOpen(true);
+    if (referralDebounceRef.current) clearTimeout(referralDebounceRef.current);
+    referralDebounceRef.current = setTimeout(() => {
+      fetchReferrals(val);
+    }, 300);
+  };
+
+  const handleReferralSelect = (person) => {
+    setReferralQuery(person.name);
+    setFormData(prev => ({ ...prev, referred_by: person.name, referred_by_id: person.id }));
+    setIsReferralOpen(false);
+  };
+
+  const handleReferralClear = () => {
+    setReferralQuery("");
+    setFormData(prev => ({ ...prev, referred_by: "", referred_by_id: "" }));
+    setReferralSuggestions([]);
+    setIsReferralOpen(false);
+  };
 
   const handleDobChange = (dob) => {
     let calculatedAge = "";
@@ -215,7 +290,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         newDob = `${dobYear}-${month}-${day}`;
       }
     } else if (ageStr === "") {
-        newDob = "";
+      newDob = "";
     }
 
     setFormData(prev => ({
@@ -272,6 +347,10 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
     }
     setFormData(emptyFormData(defaultBranchId));
     setSelectedConditions([]);
+    setReferralQuery("");
+    setReferralSuggestions([]);
+    setIsReferralOpen(false);
+    setReferralError(false);
   };
 
   const handleSubmit = async (e) => {
@@ -316,6 +395,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         address: formData.address.trim() || undefined,
         city: formData.city.trim() || undefined,
         referred_by: formData.referred_by.trim() || undefined,
+        referred_by_id: formData.referred_by_id || undefined,
         notes: formData.notes.trim() || undefined,
         medical_conditions: selectedConditions.length > 0 ? selectedConditions : undefined,
       };
@@ -715,17 +795,87 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Referred By</label>
-                  <div className="relative flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all bg-slate-50 focus-within:bg-white">
-                    <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
-                      <User size={16} />
+                  <div className="relative" ref={referralContainerRef}>
+                    <div className={`relative flex rounded-xl border overflow-hidden transition-all bg-slate-50 ${isReferralOpen ? "border-blue-500 ring-2 ring-blue-500/20 bg-white" : "border-slate-200"
+                      } ${formData.referred_by_id ? "border-emerald-400 bg-emerald-50/30" : ""}`}>
+                      <div className={`border-r border-slate-200 px-3 flex items-center justify-center shrink-0 ${formData.referred_by_id ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"
+                        }`}>
+                        {formData.referred_by_id ? <UserCheck size={16} /> : <User size={16} />}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Search doctor or owner..."
+                        value={referralQuery}
+                        onChange={handleReferralInputChange}
+                        autoComplete="off"
+                        className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                      />
+                      {referralQuery && (
+                        <button
+                          type="button"
+                          onClick={handleReferralClear}
+                          className="pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                      {isReferralLoading && (
+                        <div className="pr-3 flex items-center text-blue-500">
+                          <Loader2 size={14} className="animate-spin" />
+                        </div>
+                      )}
                     </div>
-                    <input
-                      type="text"
-                      placeholder="Dr. Rajesh Patel"
-                      value={formData.referred_by}
-                      onChange={(e) => setFormData(prev => ({ ...prev, referred_by: e.target.value }))}
-                      className="w-full px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
-                    />
+
+                    <AnimatePresence>
+                      {isReferralOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 4 }}
+                          transition={{ duration: 0.13 }}
+                          className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden"
+                        >
+                          {isReferralLoading ? (
+                            <div className="flex items-center justify-center gap-2 px-4 py-5 text-sm text-slate-500">
+                              <Loader2 size={15} className="animate-spin text-blue-500" />
+                              <span>Searching...</span>
+                            </div>
+                          ) : referralError ? (
+                            <div className="px-4 py-4 text-sm text-red-500 text-center font-medium">
+                              Failed to load suggestions. Try again.
+                            </div>
+                          ) : referralSuggestions.length === 0 ? (
+                            <div className="px-4 py-4 text-sm text-slate-400 text-center font-medium">
+                              {referralQuery ? "No matching doctors or owners found." : "Type to search doctors & owners..."}
+                            </div>
+                          ) : (
+                            <div className="max-h-52 overflow-y-auto py-1">
+                              {referralSuggestions.map((person) => (
+                                <button
+                                  key={person.id}
+                                  type="button"
+                                  onClick={() => handleReferralSelect(person)}
+                                  className={`w-full text-left px-4 py-3 transition-colors hover:bg-blue-50 flex flex-col gap-0.5 border-b border-slate-50 last:border-none ${formData.referred_by_id === person.id ? "bg-blue-50" : ""
+                                    }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm font-semibold text-slate-800">Dr. {person.name}</span>
+                                    {formData.referred_by_id === person.id && (
+                                      <Check size={14} className="text-blue-500 shrink-0" />
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-slate-500 font-medium">
+                                    {person.phone ? person.phone : <span className="italic text-slate-300">No phone on record</span>}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+
                   </div>
                 </div>
                 <div className="space-y-1.5">

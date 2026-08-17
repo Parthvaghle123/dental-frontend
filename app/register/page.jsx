@@ -18,7 +18,8 @@ import {
   Globe, 
   ChevronDown, 
   Sun, 
-  Moon 
+  Moon,
+  X
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useJsApiLoader } from "@react-google-maps/api";
@@ -203,6 +204,14 @@ export default function RegisterPage() {
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className="flex w-full max-w-[1320px] rounded-3xl bg-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 overflow-hidden flex-col lg:flex-row min-h-[700px] relative z-10"
       >
+        {/* Close Button */}
+        <button
+          onClick={() => router.push("/")}
+          className="absolute top-6 right-6 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-400 shadow-sm transition-all hover:bg-slate-50 hover:text-slate-600 hover:shadow-md active:scale-95 cursor-pointer"
+          aria-label="Close"
+        >
+          <X size={18} strokeWidth={2.5} />
+        </button>
         
         {/* ── Left Column: Brand Hero ── */}
         <div className="hidden lg:flex lg:w-[42%] relative flex-col justify-between p-12 bg-gradient-to-br from-[#ebf3fc] via-[#f4f8fe] to-[#e4effc] overflow-hidden shrink-0 border-r border-slate-100 select-none min-h-[700px]">
@@ -310,7 +319,7 @@ export default function RegisterPage() {
 
           {/* Form Core */}
           <div className="w-full flex flex-col items-center justify-center z-10">
-            <div className="w-full max-w-[560px] space-y-6">
+            <div className="w-full max-w-[680px] space-y-6">
               
               {/* Header */}
               <div className="flex items-center gap-3.5">
