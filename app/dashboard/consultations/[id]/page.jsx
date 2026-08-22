@@ -330,6 +330,7 @@ export default function ConsultationDetailPage() {
         setSelectedTeeth([]);
         setSelectedConditions([]);
         setToothNotes("");
+        await fetchConsultation(true);
       } else {
         const errData = await res.json().catch(() => null);
         toast.error(errData?.message || "Failed to update chart");
@@ -348,8 +349,9 @@ export default function ConsultationDetailPage() {
         method: "DELETE",
       });
       if (res.ok) {
-        setChartEntries(chartEntries.filter((e) => e.id !== entryId));
+        setChartEntries(prev => prev.filter((e) => e.id !== entryId));
         toast.success("Tooth condition removed");
+        await fetchConsultation(true);
       } else {
         const errData = await res.json().catch(() => null);
         toast.error(errData?.message || "Failed to remove condition");
@@ -940,19 +942,26 @@ function ClinicalTab({
     setSelectedTeeth(newSelectedTeeth);
 
     if (newSelectedTeeth.length > 0) {
-      if (newSelectedTeeth.length === 1) {
-        const entries = getToothEntries(newSelectedTeeth[0]);
-        if (entries.length > 0) {
-          setSelectedConditions(entries.map(e => e.condition));
-          setToothNotes(entries[0].notes || "");
-        } else {
-          setSelectedConditions([]);
-          setToothNotes("");
-        }
-      } else {
-        setSelectedConditions([]);
-        setToothNotes("");
-      }
+      // Find conditions for each selected tooth
+      const conditionsLists = newSelectedTeeth.map(tooth => 
+        getToothEntries(tooth).map(e => e.condition)
+      );
+      
+      // Find the intersection (conditions common to all selected teeth)
+      const commonConditions = conditionsLists.reduce((acc, curr) => 
+        acc.filter(c => curr.includes(c))
+      );
+      setSelectedConditions(commonConditions);
+
+      // Check notes: if all selected teeth have the same note, show it. Otherwise show empty.
+      const firstToothEntries = getToothEntries(newSelectedTeeth[0]);
+      const firstNote = firstToothEntries[0]?.notes || "";
+      const allHaveSameNote = newSelectedTeeth.every(tooth => {
+        const entries = getToothEntries(tooth);
+        const note = entries[0]?.notes || "";
+        return note === firstNote;
+      });
+      setToothNotes(allHaveSameNote ? firstNote : "");
     } else {
       setSelectedConditions([]);
       setToothNotes("");
@@ -1064,6 +1073,15 @@ function ClinicalTab({
                         setSelectedConditions([...selectedConditions, condition.value]);
                       } else {
                         setSelectedConditions(selectedConditions.filter(c => c !== condition.value));
+                        // If the entry is already saved in the database for any of the selected teeth, remove them
+                        const matchingEntries = chartEntries.filter(
+                          (entry) => selectedTeeth.includes(String(entry.tooth_number)) && entry.condition === condition.value
+                        );
+                        matchingEntries.forEach(entry => {
+                          if (entry.id) {
+                            onRemoveEntry(entry.id);
+                          }
+                        });
                       }
                     }}
                     disabled={isCompleted || selectedTeeth.length === 0}

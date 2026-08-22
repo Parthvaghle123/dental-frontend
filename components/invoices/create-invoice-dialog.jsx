@@ -502,7 +502,8 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
                       <input
                         type="number"
                         min="0"
-                        value={item.discount}
+                        placeholder="0.00"
+                        value={(!item.discount || Number(item.discount) === 0) ? "" : item.discount}
                         onChange={(e) => updateLineItem(idx, "discount", e.target.value)}
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       />
@@ -527,7 +528,8 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
                   <input
                     type="number"
                     min="0"
-                    value={formData.consultation_fee}
+                    placeholder="0.00"
+                    value={(!formData.consultation_fee || Number(formData.consultation_fee) === 0) ? "" : formData.consultation_fee}
                     onChange={(e) => setFormData({ ...formData, consultation_fee: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
@@ -537,7 +539,8 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
                   <input
                     type="number"
                     min="0"
-                    value={formData.other_amount}
+                    placeholder="0.00"
+                    value={(!formData.other_amount || Number(formData.other_amount) === 0) ? "" : formData.other_amount}
                     onChange={(e) => setFormData({ ...formData, other_amount: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
@@ -547,7 +550,8 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
                   <input
                     type="number"
                     min="0"
-                    value={formData.discount}
+                    placeholder="0.00"
+                    value={(!formData.discount || Number(formData.discount) === 0) ? "" : formData.discount}
                     onChange={(e) => setFormData({ ...formData, discount: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
