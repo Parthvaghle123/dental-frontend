@@ -137,7 +137,9 @@ export default function CatalogPage() {
 
       setSuccess(`Added procedure: ${form.name}`);
       setForm({ name: "", default_cost: "", duration_minutes: "30" });
-      await fetchCatalog(true);
+      if (data.data) {
+        setProcedures(prev => [data.data, ...prev]);
+      }
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
       setError(err.message);
@@ -171,7 +173,9 @@ export default function CatalogPage() {
 
       setSuccess(`Updated procedure: ${payload.name}`);
       setEditingProcedure(null);
-      await fetchCatalog(true);
+      if (data.data) {
+        setProcedures(prev => prev.map(p => p.id === editingProcedure.id ? data.data : p));
+      }
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
       alert(err.message);
@@ -193,7 +197,7 @@ export default function CatalogPage() {
         throw new Error(data.message || "Failed to change status.");
       }
 
-      await fetchCatalog(true);
+      setProcedures(prev => prev.map(p => p.id === id ? { ...p, is_active: !currentStatus } : p).filter(p => (statusFilter === "Active" ? p.is_active : !p.is_active)));
     } catch (err) {
       alert(err.message);
     }
@@ -217,7 +221,7 @@ export default function CatalogPage() {
 
       setSuccess("Procedure deleted successfully.");
       setDeleteProcedureId(null);
-      await fetchCatalog(true);
+      setProcedures(prev => prev.filter(p => p.id !== deleteProcedureId));
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
       alert(err.message || "Failed to delete procedure");

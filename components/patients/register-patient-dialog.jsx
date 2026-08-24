@@ -410,7 +410,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       if (res.ok) {
         toast.success(result.message || "Patient registered successfully!");
         resetForm();
-        onSuccess && onSuccess();
+        onSuccess && onSuccess(result.data || result);
         onClose();
         if (result.data && result.data.id) {
           if (typeof window !== "undefined") {

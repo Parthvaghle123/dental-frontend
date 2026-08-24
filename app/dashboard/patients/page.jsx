@@ -690,7 +690,11 @@ export default function PatientsPage() {
                         isOpen={showRegisterDialog}
                         onClose={() => setShowRegisterDialog(false)}
                         branches={branches}
-                        onSuccess={async () => await fetchPatients(true)}
+                        onSuccess={(newPatient) => {
+                            if (newPatient) {
+                                setPatients(prev => [newPatient, ...prev]);
+                            }
+                        }}
                     />
                 )}
             </AnimatePresence>

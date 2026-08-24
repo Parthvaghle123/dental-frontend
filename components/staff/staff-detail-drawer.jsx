@@ -116,6 +116,7 @@ export default function StaffDetailDrawer({ staffId, initialData, isOpen, onClos
           email: data.data.email || "",
           role: data.data.role || "DOCTOR"
         });
+        if (onUpdate) onUpdate(data.data);
       }
     } catch (err) {
       setError("Failed to fetch staff details.");
@@ -155,7 +156,7 @@ export default function StaffDetailDrawer({ staffId, initialData, isOpen, onClos
       if (res.ok && data.success) {
         setSuccess("Staff details updated successfully.");
         fetchStaffDetails();
-        if (onUpdate) onUpdate();
+        if (onUpdate && data.data) onUpdate(data.data);
         setTimeout(() => {
           setSuccess(null);
           onClose();

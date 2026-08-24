@@ -717,12 +717,15 @@ export default function DashboardContent() {
       let upcomingUrl = `/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&`;
       if (branchFilter !== "all") upcomingUrl += `branch_id=${branchFilter}&`;
 
+      const skipStaticCache = skipCache && (branches.length === 0 || doctors.length === 0 || !clinicInfo.orgName);
+      const staticFetchOpts = { skipCache: skipStaticCache };
       const fetchOpts = { skipCache };
+
       const [meRes, branchesRes, doctorsRes, patientsRes, todayRes, yesterdayRes, upcomingRes] = await Promise.all([
-        apiFetch("/auth/me", fetchOpts),
-        apiFetch("/branches", fetchOpts),
-        apiFetch("/staff?role=DOCTOR&is_active=true", fetchOpts),
-        apiFetch("/patients", fetchOpts),
+        apiFetch("/auth/me", staticFetchOpts),
+        apiFetch("/branches", staticFetchOpts),
+        apiFetch("/staff?role=DOCTOR&is_active=true", staticFetchOpts),
+        apiFetch("/patients", staticFetchOpts),
         apiFetch(todayUrl, fetchOpts),
         apiFetch(yesterdayUrl, fetchOpts),
         apiFetch(upcomingUrl, fetchOpts),

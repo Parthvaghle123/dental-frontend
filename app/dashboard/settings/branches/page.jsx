@@ -348,7 +348,11 @@ export default function ClinicBranchesPage() {
       }
 
       setIsModalOpen(false);
-      await fetchData(true);
+      if (isEditing) {
+        setBranches(prev => prev.map(b => b.id === selectedBranch.id ? { ...b, ...data.data } : b));
+      } else {
+        setBranches(prev => [...prev, data.data]);
+      }
     } catch (err) {
       setError(err.message);
     } finally {

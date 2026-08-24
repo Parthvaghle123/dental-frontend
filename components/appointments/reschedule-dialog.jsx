@@ -142,8 +142,9 @@ export default function RescheduleDialog({
       });
 
       if (res.ok) {
+        const result = await res.json();
         toast.success("Appointment rescheduled successfully!");
-        onSuccess && onSuccess();
+        onSuccess && onSuccess(result.data || result);
         onClose();
       } else {
         const errData = await res.json().catch(() => null);

@@ -361,8 +361,9 @@ export default function AppointmentsPage() {
 
       if (res.ok) {
         toast.success(`Appointment status updated to ${newStatus}`);
-        if (activeTab === "today") fetchTodaySchedule(true);
-        else fetchAllAppointments(true);
+        const updateState = (prev) => prev.map(appt => appt.id === appointmentId ? { ...appt, status: newStatus } : appt);
+        setTodayData(updateState);
+        setAllAppointments(updateState);
       } else {
         const err = await res.json().catch(() => null);
         toast.error(err?.message || "Failed to update status");
@@ -563,9 +564,17 @@ export default function AppointmentsPage() {
           <BookAppointmentDialog
             isOpen={showBookDialog}
             onClose={() => setShowBookDialog(false)}
-            onSuccess={() => {
-              if (activeTab === "today") fetchTodaySchedule(true);
-              else fetchAllAppointments(true);
+            onSuccess={(newAppt) => {
+              if (newAppt) {
+                if (activeTab === "today") {
+                  setTodayData(prev => [newAppt, ...prev]);
+                } else {
+                  setAllAppointments(prev => [newAppt, ...prev]);
+                }
+              } else {
+                if (activeTab === "today") fetchTodaySchedule(true);
+                else fetchAllAppointments(true);
+              }
             }}
           />
         )}
@@ -574,9 +583,15 @@ export default function AppointmentsPage() {
             isOpen={!!rescheduleAppointment}
             appointment={rescheduleAppointment}
             onClose={() => setRescheduleAppointment(null)}
-            onSuccess={() => {
-              if (activeTab === "today") fetchTodaySchedule(true);
-              else fetchAllAppointments(true);
+            onSuccess={(updatedAppt) => {
+              if (updatedAppt) {
+                const updater = (prev) => prev.map(appt => appt.id === updatedAppt.id ? updatedAppt : appt);
+                setTodayData(updater);
+                setAllAppointments(updater);
+              } else {
+                if (activeTab === "today") fetchTodaySchedule(true);
+                else fetchAllAppointments(true);
+              }
             }}
           />
         )}

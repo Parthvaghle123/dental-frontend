@@ -344,8 +344,9 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
       });
 
       if (res.ok) {
+        const data = await res.json();
         toast.success("Patient updated successfully!");
-        onSuccess?.();
+        onSuccess?.(data.data || data);
         onClose();
       } else {
         const data = await res.json();

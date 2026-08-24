@@ -376,8 +376,9 @@ export default function BookAppointmentDialog({
       });
 
       if (res.ok) {
+        const result = await res.json();
         toast.success("Appointment booked successfully!");
-        onSuccess && onSuccess();
+        onSuccess && onSuccess(result.data || result);
         onClose();
       } else {
         const errData = await res.json().catch(() => null);

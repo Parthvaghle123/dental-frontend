@@ -184,7 +184,7 @@ export default function StaffPage() {
         body: JSON.stringify({ status: newStatus, is_active: newStatus === "ACTIVE" }),
       });
       if (res.ok) {
-        await fetchStaff(true);
+        setStaff(prev => prev.map(s => s.id === staffId ? { ...s, status: newStatus, is_active: newStatus === "ACTIVE" } : s));
       } else {
         const errorData = await res.json();
         toast.error(errorData.message || "Failed to update staff status");
@@ -206,7 +206,7 @@ export default function StaffPage() {
       });
       if (res.ok) {
         setDeleteStaffId(null);
-        await fetchStaff(true);
+        setStaff(prev => prev.filter(s => s.id !== deleteStaffId));
       }
     } catch (err) {
       console.error("Failed to delete staff", err);
@@ -283,7 +283,9 @@ export default function StaffPage() {
           branch_ids: defaultBranch ? [defaultBranch] : [],
           primary_branch_id: defaultBranch
         });
-        await fetchStaff(true);
+        if (data.data) {
+          setStaff(prev => [...prev, data.data]);
+        }
         setTimeout(() => setSuccess(null), 5000);
       }
     } catch (err) {
@@ -924,7 +926,11 @@ export default function StaffPage() {
         initialData={staff.find(s => s.id === selectedStaffId)}
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        onUpdate={async () => await fetchStaff(true)}
+        onUpdate={(updatedStaff) => {
+          if (updatedStaff) {
+            setStaff(prev => prev.map(s => s.id === updatedStaff.id ? updatedStaff : s));
+          }
+        }}
       />
 
       {deleteStaffId && (

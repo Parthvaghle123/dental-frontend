@@ -137,7 +137,11 @@ export default function MedicalConditionsPage() {
 
       if (res.ok) {
         toast.success(`Medical condition ${editingId ? "updated" : "added"} successfully.`);
-        await fetchData(true);
+        if (editingId) {
+          setConditions(prev => prev.map(c => c.id === editingId ? { ...c, ...data.data } : c));
+        } else {
+          setConditions(prev => [...prev, data.data]);
+        }
         handleCloseModal();
       } else {
         const errorMsg = Array.isArray(data.message) ? data.message[0] : (data.message || `Failed to ${editingId ? "update" : "save"} medical condition`);
@@ -167,7 +171,7 @@ export default function MedicalConditionsPage() {
       });
       if (res.ok) {
         toast.success("Medical condition deleted successfully.");
-        await fetchData(true);
+        setConditions(prev => prev.filter(c => c.id !== deletingConditionId));
         setDeletingConditionId(null);
       } else {
         const data = await res.json();
@@ -193,7 +197,7 @@ export default function MedicalConditionsPage() {
       });
       if (res.ok) {
         toast.success(`Condition marked as ${!condition.is_active ? 'active' : 'inactive'}.`);
-        await fetchData(true);
+        setConditions(prev => prev.map(c => c.id === condition.id ? { ...c, is_active: !condition.is_active } : c));
       } else {
         const data = await res.json();
         toast.error(data.message || "Failed to update status.");
