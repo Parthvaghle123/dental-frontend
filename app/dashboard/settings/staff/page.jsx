@@ -157,8 +157,15 @@ export default function StaffPage() {
   const fetchStaff = async (skipCache = false) => {
     if (!skipCache) setIsLoading(true);
     try {
-      const isActiveParam = statusFilter === "Active" ? "true" : "false";
-      const res = await apiFetch(`/staff?is_active=${isActiveParam}`, { skipCache });
+      let queryParam = "";
+      if (statusFilter === "Active") {
+        queryParam = "is_active=true";
+      } else if (statusFilter === "Pending") {
+        queryParam = "is_pending=true";
+      } else {
+        queryParam = "is_active=false";
+      }
+      const res = await apiFetch(`/staff?${queryParam}`, { skipCache });
       const data = await res.json();
       if (data.success && data.data) {
         setStaff(data.data);
@@ -184,7 +191,16 @@ export default function StaffPage() {
         body: JSON.stringify({ status: newStatus, is_active: newStatus === "ACTIVE" }),
       });
       if (res.ok) {
-        setStaff(prev => prev.map(s => s.id === staffId ? { ...s, status: newStatus, is_active: newStatus === "ACTIVE" } : s));
+        const shouldKeep = 
+          (statusFilter === "Active" && (newStatus === "ACTIVE" || newStatus === "PENDING")) ||
+          (statusFilter === "Pending" && newStatus === "PENDING") ||
+          (statusFilter === "Inactive" && newStatus === "INACTIVE");
+        
+        if (shouldKeep) {
+          setStaff(prev => prev.map(s => s.id === staffId ? { ...s, status: newStatus, is_active: newStatus === "ACTIVE" } : s));
+        } else {
+          setStaff(prev => prev.filter(s => s.id !== staffId));
+        }
       } else {
         const errorData = await res.json();
         toast.error(errorData.message || "Failed to update staff status");
@@ -284,7 +300,15 @@ export default function StaffPage() {
           primary_branch_id: defaultBranch
         });
         if (data.data) {
-          setStaff(prev => [...prev, data.data]);
+          const newStatus = data.data.status || "PENDING";
+          const shouldKeep = 
+            (statusFilter === "Active" && (newStatus === "ACTIVE" || newStatus === "PENDING")) ||
+            (statusFilter === "Pending" && newStatus === "PENDING") ||
+            (statusFilter === "Inactive" && newStatus === "INACTIVE");
+          
+          if (shouldKeep) {
+            setStaff(prev => [...prev, data.data]);
+          }
         }
         setTimeout(() => setSuccess(null), 5000);
       }
@@ -563,6 +587,7 @@ export default function StaffPage() {
                       onChange={setStatusFilter}
                       options={[
                         { value: "Active", label: "Active" },
+                        { value: "Pending", label: "Pending" },
                         { value: "Inactive", label: "Inactive" },
                       ]}
                     />
@@ -663,9 +688,21 @@ export default function StaffPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${member.status === 'INACTIVE' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${member.status === 'INACTIVE' ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
-                          {member.status || 'Active'}
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                          member.status === 'INACTIVE' 
+                            ? 'bg-red-50 text-red-700 border-red-100' 
+                            : member.status === 'PENDING'
+                            ? 'bg-amber-50 text-amber-700 border-amber-100'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            member.status === 'INACTIVE' 
+                              ? 'bg-red-500' 
+                              : member.status === 'PENDING'
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                          }`}></span>
+                          {member.status === 'PENDING' ? 'Pending' : member.status === 'INACTIVE' ? 'Inactive' : 'Active'}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -854,14 +891,32 @@ export default function StaffPage() {
                       </div>
 
                       <div className="flex items-center gap-4 col-span-1">
-                        <div className={`h-12 w-12 rounded-[14px] flex items-center justify-center shrink-0 ${member.status === 'INACTIVE' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                        <div className={`h-12 w-12 rounded-[14px] flex items-center justify-center shrink-0 ${
+                          member.status === 'INACTIVE' 
+                            ? 'bg-red-50 text-red-600' 
+                            : member.status === 'PENDING'
+                            ? 'bg-amber-50 text-amber-600'
+                            : 'bg-emerald-50 text-emerald-600'
+                        }`}>
                           <Shield className="h-5 w-5" />
                         </div>
                         <div>
                           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Status</span>
-                          <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium border ${member.status === 'INACTIVE' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${member.status === 'INACTIVE' ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
-                            {member.status || 'Active'}
+                          <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium border ${
+                            member.status === 'INACTIVE' 
+                              ? 'bg-red-50 text-red-700 border-red-100' 
+                              : member.status === 'PENDING'
+                              ? 'bg-amber-50 text-amber-700 border-amber-100'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                              member.status === 'INACTIVE' 
+                                ? 'bg-red-500' 
+                                : member.status === 'PENDING'
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500'
+                            }`}></span>
+                            {member.status === 'PENDING' ? 'Pending' : member.status === 'INACTIVE' ? 'Inactive' : 'Active'}
                           </span>
                         </div>
                       </div>
@@ -928,7 +983,19 @@ export default function StaffPage() {
         onClose={() => setIsDrawerOpen(false)}
         onUpdate={(updatedStaff) => {
           if (updatedStaff) {
-            setStaff(prev => prev.map(s => s.id === updatedStaff.id ? updatedStaff : s));
+            const existingMember = staff.find(s => s.id === updatedStaff.id);
+            const mergedStaff = existingMember ? { ...existingMember, ...updatedStaff } : updatedStaff;
+            const newStatus = mergedStaff.status;
+            const shouldKeep = 
+              (statusFilter === "Active" && (newStatus === "ACTIVE" || newStatus === "PENDING")) ||
+              (statusFilter === "Pending" && newStatus === "PENDING") ||
+              (statusFilter === "Inactive" && newStatus === "INACTIVE");
+            
+            if (shouldKeep) {
+              setStaff(prev => prev.map(s => s.id === updatedStaff.id ? mergedStaff : s));
+            } else {
+              setStaff(prev => prev.filter(s => s.id !== updatedStaff.id));
+            }
           }
         }}
       />

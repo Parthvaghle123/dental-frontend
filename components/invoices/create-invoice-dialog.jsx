@@ -395,38 +395,10 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Branch <span className="text-red-500">*</span></label>
-              <CustomSelect
-                value={formData.branch_id}
-                onChange={(val) => setFormData({ ...formData, branch_id: val })}
-                options={branches.map(b => ({ value: b.id, label: b.name }))}
-                icon={Building2}
-              />
-            </div>
-            <div className="space-y-1.5">
               <label className="text-sm font-semibold text-slate-700">Invoice Date <span className="text-red-500">*</span></label>
               <CustomDatePicker
                 date={formData.invoice_date}
                 setDate={(val) => setFormData({ ...formData, invoice_date: val })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 pt-4 border-t border-slate-100">
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Consultation</label>
-              <CustomSelect
-                value={formData.consultation_id || ""}
-                onChange={(val) => handleLinkConsultation(val)}
-                options={[
-                  { value: "", label: "None" },
-                  ...consultations.map(c => ({
-                    value: c.id,
-                    label: `${new Date(c.consultation_date).toLocaleDateString()} - ${formatDoctorName(c.doctor)}${c.chief_complaint ? ` - ${c.chief_complaint}` : ""}`
-                  }))
-                ]}
-                icon={Stethoscope}
-                placeholder="Select Consultation"
               />
             </div>
             <div className="space-y-1.5">
@@ -443,6 +415,25 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
                 ]}
                 icon={Activity}
                 placeholder="Select Treatment Plan"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 pt-4 border-t border-slate-100">
+            <div className="space-y-1.5 md:col-span-2">
+              <label className="text-sm font-semibold text-slate-700">Consultation</label>
+              <CustomSelect
+                value={formData.consultation_id || ""}
+                onChange={(val) => handleLinkConsultation(val)}
+                options={[
+                  { value: "", label: "None" },
+                  ...consultations.map(c => ({
+                    value: c.id,
+                    label: `${new Date(c.consultation_date).toLocaleDateString()} - ${formatDoctorName(c.doctor)}${c.chief_complaint ? ` - ${c.chief_complaint}` : ""}`
+                  }))
+                ]}
+                icon={Stethoscope}
+                placeholder="Select Consultation"
               />
             </div>
           </div>

@@ -120,7 +120,9 @@ export default function BookAppointmentDialog({
   prefilledTreatmentPlanId = null,
   prefilledPhaseId = null,
   prefilledBranchId = null,
-  prefilledDoctorId = null
+  prefilledDoctorId = null,
+  prefilledDate = null,
+  prefilledTime = null
 }) {
   const [loading, setLoading] = useState(false);
   const [fetchingSlots, setFetchingSlots] = useState(false);
@@ -154,8 +156,8 @@ export default function BookAppointmentDialog({
     patient_id: prefilledPatientId || "",
     branch_id: prefilledBranchId || "",
     doctor_id: prefilledDoctorId || "",
-    date: new Date().toISOString().split("T")[0], // YYYY-MM-DD
-    time: "", // HH:MM format
+    date: prefilledDate || new Date().toISOString().split("T")[0], // YYYY-MM-DD
+    time: prefilledTime || "", // HH:MM format
     treatment_plan_id: prefilledTreatmentPlanId || "",
     treatment_plan_phase_id: prefilledPhaseId || "",
     notes_for_doctor: "",
@@ -287,7 +289,6 @@ export default function BookAppointmentDialog({
           setAvailableSlots([]);
           setAllSlots([]);
           setSlotsUnavailableReason("");
-          setFormData((prev) => ({ ...prev, time: "" }));
         }
         try {
           const result = await fetchAvailableSlots({
@@ -301,16 +302,31 @@ export default function BookAppointmentDialog({
           if (!isMounted) return false;
 
           if (result.available || (result.all_slots && result.all_slots.length > 0)) {
-            setAvailableSlots(result.slots || []);
+            const slotsList = result.slots || [];
+            setAvailableSlots(slotsList);
             setAllSlots(result.all_slots || result.slots || []);
             setMorningSlots(result.morning_slots || []);
             setEveningSlots(result.evening_slots || []);
+
+            const availableTimes = slotsList
+              .filter(s => (typeof s === "string" ? true : s?.available !== false))
+              .map(s => (typeof s === "string" ? s : s?.time));
+
+            setFormData((prev) => {
+              const currentTime = prev.time;
+              const isCurrentTimeAvailable = availableTimes.includes(currentTime);
+              return {
+                ...prev,
+                time: isCurrentTimeAvailable && currentTime ? currentTime : (availableTimes[0] || ""),
+              };
+            });
           } else {
             setAvailableSlots([]);
             setAllSlots([]);
             setMorningSlots([]);
             setEveningSlots([]);
             setSlotsUnavailableReason(result.reason || "No available slots for this date.");
+            setFormData((prev) => ({ ...prev, time: "" }));
           }
           return result.fromCache;
         } catch (error) {
@@ -428,7 +444,6 @@ export default function BookAppointmentDialog({
           <form id="book-appointment-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Section 1: Core Details */}
             <div className="space-y-4">
-              <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-2">Basic Details</h4>
 
               {!prefilledPatientId && (
                 <div className="space-y-1.5">
@@ -448,7 +463,7 @@ export default function BookAppointmentDialog({
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                {/* <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Branch <span className="text-red-500">*</span></label>
                   <CustomSelect
                     value={formData.branch_id}
@@ -456,8 +471,8 @@ export default function BookAppointmentDialog({
                     options={branches.map(b => ({ value: b.id, label: b.name }))}
                     icon={Building2}
                   />
-                </div>
-                <div className="space-y-1.5">
+                </div> */}
+                <div className="space-y-1.5 md:col-span-2">
                   <label className="text-sm font-semibold text-slate-700">Doctor <span className="text-red-500">*</span></label>
                   <CustomSelect
                     value={formData.doctor_id}
@@ -472,7 +487,6 @@ export default function BookAppointmentDialog({
 
             {/* Section 2: Date & Time */}
             <div className="space-y-4 pt-4 border-t border-slate-100">
-              <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-2">Date & Time</h4>
 
               <div className="space-y-4">
                 <div className="space-y-1.5">

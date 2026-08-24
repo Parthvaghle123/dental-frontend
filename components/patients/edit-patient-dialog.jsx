@@ -541,7 +541,7 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
 
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                {/* <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">
                     Registration Branch <span className="text-red-500">*</span>
                   </label>
@@ -598,9 +598,9 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
                       )}
                     </AnimatePresence>
                   </div>
-                </div>
+                </div> */}
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-sm font-semibold text-slate-700">
                     Medical Conditions
                   </label>

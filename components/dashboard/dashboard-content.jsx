@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   Activity,
   User,
   Landmark,
+  MoreHorizontal,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area } from "recharts";
 import Cookies from "js-cookie";
@@ -131,7 +133,7 @@ function FilterSelect({ value, onChange, options, icon: Icon, placeholder = "Sel
 function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, subtextColor = "text-emerald-600", sparkStroke, sparkFill, delay = "0ms" }) {
   const sparkData = generateSparklineData(value, title.length);
   return (
-    <div 
+    <div
       className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 animate-fade-in-up"
       style={{ animationFillMode: 'both', animationDelay: delay }}
     >
@@ -598,6 +600,628 @@ function DashboardSkeleton() {
   );
 }
 
+// Helper to get unique appointments by ID
+const getUniqueAppointments = (appointments) => {
+  const seen = new Set();
+  return appointments.filter(appt => {
+    if (!appt || !appt.id) return false;
+    if (seen.has(appt.id)) return false;
+    seen.add(appt.id);
+    return true;
+  });
+};
+
+// Timezone-safe date formatting helpers
+function formatHeaderTitleDate(dateString) {
+  if (!dateString) return "";
+  const dateObj = parseLocalYYYYMMDD(dateString);
+  const monthName = dateObj.toLocaleDateString("en-US", { month: "long" });
+  const day = dateObj.getDate();
+  const year = dateObj.getFullYear();
+  return `${day} ${monthName} ${year}`;
+}
+
+function formatHeaderSubtitleDate(dateString) {
+  if (!dateString) return "";
+  const dateObj = parseLocalYYYYMMDD(dateString);
+  return dateObj.toLocaleDateString("en-US", { weekday: "long" });
+}
+
+function getWeekRangeDetails(dateString) {
+  if (!dateString) return { title: "", subtitle: "" };
+  const dateObj = parseLocalYYYYMMDD(dateString);
+  const startOfWeek = new Date(dateObj);
+  startOfWeek.setDate(dateObj.getDate() - dateObj.getDay());
+
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(startOfWeek.getDate() + 6);
+
+  const startDay = startOfWeek.getDate();
+  const endDay = endOfWeek.getDate();
+  const startMonth = startOfWeek.toLocaleDateString("en-US", { month: "long" });
+  const endMonth = endOfWeek.toLocaleDateString("en-US", { month: "long" });
+  const startYear = startOfWeek.getFullYear();
+  const endYear = endOfWeek.getFullYear();
+
+  let title = "";
+  if (startYear !== endYear) {
+    title = `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+  } else if (startMonth !== endMonth) {
+    title = `${startDay} ${startMonth} – ${endDay} ${endMonth} ${startYear}`;
+  } else {
+    title = `${startDay} – ${endDay} ${startMonth} ${startYear}`;
+  }
+
+  const firstDayOfYear = new Date(dateObj.getFullYear(), 0, 1);
+  const pastDaysOfYear = (dateObj - firstDayOfYear) / 86400000;
+  const weekNumber = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+
+  return {
+    title,
+    subtitle: `Week ${weekNumber}`,
+  };
+}
+
+function getMonthRangeDetails(dateString) {
+  if (!dateString) return { title: "", subtitle: "" };
+  const dateObj = parseLocalYYYYMMDD(dateString);
+  const monthName = dateObj.toLocaleDateString("en-US", { month: "long" });
+  const year = dateObj.getFullYear();
+  return {
+    title: `${monthName} ${year}`,
+    subtitle: "Monthly Schedule",
+  };
+}
+
+function getYearRangeDetails(dateString) {
+  if (!dateString) return { title: "", subtitle: "" };
+  const dateObj = parseLocalYYYYMMDD(dateString);
+  return {
+    title: `${dateObj.getFullYear()}`,
+    subtitle: "Yearly Schedule",
+  };
+}
+
+const getWeekDays = (selectedDate) => {
+  const dateObj = parseLocalYYYYMMDD(selectedDate);
+  const startOfWeek = new Date(dateObj);
+  startOfWeek.setDate(dateObj.getDate() - dateObj.getDay());
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const currDate = new Date(startOfWeek);
+    currDate.setDate(startOfWeek.getDate() + i);
+    days.push({
+      date: currDate,
+      dateString: toLocalYYYYMMDD(currDate),
+      dayLabel: currDate.toLocaleDateString("en-US", { weekday: "short" }),
+      dayNum: currDate.getDate(),
+    });
+  }
+  return days;
+};
+
+const getMonthGridDays = (selectedDate) => {
+  const dateObj = parseLocalYYYYMMDD(selectedDate);
+  const year = dateObj.getFullYear();
+  const month = dateObj.getMonth();
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const days = [];
+
+  const prevMonthTotalDays = new Date(year, month, 0).getDate();
+  for (let i = firstDayIndex - 1; i >= 0; i--) {
+    const prevDate = new Date(year, month - 1, prevMonthTotalDays - i);
+    days.push({
+      day: prevMonthTotalDays - i,
+      isCurrentMonth: false,
+      dateString: toLocalYYYYMMDD(prevDate),
+      date: prevDate,
+    });
+  }
+
+  for (let i = 1; i <= totalDays; i++) {
+    const currDate = new Date(year, month, i);
+    days.push({
+      day: i,
+      isCurrentMonth: true,
+      dateString: toLocalYYYYMMDD(currDate),
+      date: currDate,
+    });
+  }
+
+  const remaining = 42 - days.length;
+  for (let i = 1; i <= remaining; i++) {
+    const nextDate = new Date(year, month + 1, i);
+    days.push({
+      day: i,
+      isCurrentMonth: false,
+      dateString: toLocalYYYYMMDD(nextDate),
+      date: nextDate,
+    });
+  }
+
+  return days;
+};
+
+
+
+function DayViewCard({ appt, onStatusChange, onReschedule }) {
+  const status = appt.status || "SCHEDULED";
+
+  const borderColors = {
+    SCHEDULED: "border-l-[6px] border-l-slate-400",
+    CONFIRMED: "border-l-[6px] border-l-blue-500",
+    IN_PROGRESS: "border-l-[6px] border-l-amber-500",
+    COMPLETED: "border-l-[6px] border-l-emerald-500",
+    CANCELLED: "border-l-[6px] border-l-red-500",
+    NO_SHOW: "border-l-[6px] border-l-red-400",
+    RESCHEDULED: "border-l-[6px] border-l-purple-500",
+  };
+
+  const bgColors = {
+    SCHEDULED: "bg-slate-50 hover:bg-slate-100/80",
+    CONFIRMED: "bg-blue-50/40 hover:bg-blue-50/60",
+    IN_PROGRESS: "bg-amber-50/60 hover:bg-amber-50/80",
+    COMPLETED: "bg-emerald-50/60 hover:bg-emerald-50/80",
+    CANCELLED: "bg-red-50/30 hover:bg-red-50/50",
+    NO_SHOW: "bg-red-50/30 hover:bg-red-50/50",
+    RESCHEDULED: "bg-purple-50/40 hover:bg-purple-50/60",
+  };
+
+  const borderClass = borderColors[status] || "border-l-[6px] border-l-slate-400";
+  const bgClass = bgColors[status] || "bg-slate-50";
+
+  return (
+    <div 
+      onClick={(e) => e.stopPropagation()}
+      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border border-slate-150/70 shadow-sm ${borderClass} ${bgClass} transition-all duration-200 w-full gap-3 group relative`}
+    >
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1 min-w-0">
+        <div className="shrink-0">
+          <p className="text-sm font-extrabold text-slate-800">
+            {formatTimeDisplay(getAppointmentTime(appt))}
+          </p>
+          <p className="text-[10px] text-slate-400 font-bold mt-0.5 uppercase tracking-wide">
+            ({getDurationLabel(appt)})
+          </p>
+        </div>
+
+        <div className="hidden sm:flex w-8 h-8 rounded-full bg-white items-center justify-center shrink-0 border border-slate-200/60">
+          <User className="h-4 w-4 text-slate-400" />
+        </div>
+
+        <div className="min-w-0">
+          <Link
+            href={`/dashboard/patients/${appt.patient?.id}`}
+            className="font-extrabold text-slate-900 hover:text-blue-600 text-sm transition-colors block truncate hover:underline"
+          >
+            {getPatientName(appt.patient)}
+          </Link>
+          {appt.doctor && (
+            <p className="text-xs text-slate-500 mt-0.5 font-medium truncate flex items-center gap-1.5">
+              <span className="text-slate-400 font-bold">Doctor:</span> Dr. {appt.doctor.first_name}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200/50">
+        <div className="flex items-center gap-1.5 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <Link
+            href={`/dashboard/patients/${appt.patient?.id}`}
+            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm"
+          >
+            <Eye size={12} />
+            View
+          </Link>
+          {(status === "SCHEDULED" || status === "CONFIRMED") && (
+            <button
+              type="button"
+              onClick={() => onReschedule(appt)}
+              className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm cursor-pointer"
+            >
+              <CalendarDays size={12} />
+              Reschedule
+            </button>
+          )}
+
+          <StatusDropdown
+            status={status}
+            onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
+            align="right"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick }) {
+  const allDayAppts = appointments.filter(appt => {
+    const hr = getAppointmentHour(appt);
+    return hr === null || !timelineHours.some(th => th.value === hr);
+  });
+
+  return (
+    <div className="divide-y divide-slate-150 max-h-[640px] overflow-y-auto pr-1 bg-white rounded-b-2xl">
+      {allDayAppts.length > 0 && (
+        <div className="flex items-stretch min-h-[80px] group border-t-0">
+          <div className="w-[100px] pr-4 py-4 text-right shrink-0 border-r border-slate-100 flex items-start justify-end select-none bg-slate-50/20">
+            <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">All Day</span>
+          </div>
+          <div className="flex-1 p-3 bg-slate-50/5 overflow-x-auto min-w-0">
+            <div className="flex flex-col gap-2.5">
+              {allDayAppts.map((appt) => (
+                <DayViewCard
+                  key={appt.id}
+                  appt={appt}
+                  onStatusChange={onStatusChange}
+                  onReschedule={onReschedule}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {timelineHours.map(({ value: hourVal, label: hourLabel }) => {
+        const hourAppts = appointments.filter(appt => getAppointmentHour(appt) === hourVal);
+        return (
+          <div key={hourVal} className="flex items-stretch min-h-[80px] group">
+            <div className="w-[100px] pr-4 py-4 text-right shrink-0 border-r border-slate-100 flex items-start justify-end select-none bg-slate-50/20">
+              <span className="text-xs font-extrabold text-slate-400">{hourLabel}</span>
+            </div>
+            <div 
+              onClick={() => onSlotClick({ startTime: `${String(hourVal).padStart(2, "0")}:00` })}
+              className="flex-1 p-3 bg-slate-50/5 overflow-x-auto min-w-0 cursor-pointer hover:bg-slate-100/5 transition-colors"
+            >
+              <div className="flex flex-col gap-2.5">
+                {hourAppts.length > 0 ? (
+                  hourAppts.map((appt) => (
+                    <DayViewCard
+                      key={appt.id}
+                      appt={appt}
+                      onStatusChange={onStatusChange}
+                      onReschedule={onReschedule}
+                    />
+                  ))
+                ) : (
+                  <div className="h-6 flex items-center text-[11px] text-slate-350 italic opacity-0 group-hover:opacity-100 transition-opacity select-none pl-2">
+                    No appointments scheduled
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function WeekViewCard({ appt, onStatusChange, onReschedule }) {
+  const status = appt.status || "SCHEDULED";
+
+  const styles = {
+    SCHEDULED: "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200/50",
+    CONFIRMED: "bg-blue-50 text-blue-800 hover:bg-blue-100 border-blue-200/50",
+    IN_PROGRESS: "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200/50",
+    COMPLETED: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200/50",
+    CANCELLED: "bg-red-50 text-red-800 hover:bg-red-100 border-red-200/50",
+    NO_SHOW: "bg-red-50 text-red-800 hover:bg-red-100 border-red-200/50",
+    RESCHEDULED: "bg-purple-50 text-purple-800 hover:bg-purple-100 border-purple-200/50",
+  };
+
+  const dots = {
+    SCHEDULED: "bg-slate-400",
+    CONFIRMED: "bg-blue-500",
+    IN_PROGRESS: "bg-amber-500",
+    COMPLETED: "bg-emerald-500",
+    CANCELLED: "bg-red-500",
+    NO_SHOW: "bg-red-400",
+    RESCHEDULED: "bg-purple-500",
+  };
+
+  const styleClass = styles[status] || "bg-slate-100 text-slate-700";
+  const dotClass = dots[status] || "bg-slate-400";
+
+  return (
+    <div 
+      onClick={(e) => e.stopPropagation()}
+      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/card relative`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+      <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
+      <span className="truncate">{getPatientName(appt.patient)}</span>
+    </div>
+  );
+}
+
+function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onStatusChange, onReschedule, onSlotClick }) {
+  const weekDays = getWeekDays(selectedDate);
+  const todayStr = toLocalYYYYMMDD(new Date());
+
+  return (
+    <div className="flex flex-col h-full bg-white select-none rounded-b-2xl">
+      <div className="grid grid-cols-[80px_1fr] border-b border-slate-150 shrink-0 bg-slate-50/50">
+        <div className="border-r border-slate-100 flex items-center justify-center p-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          Time
+        </div>
+        <div className="grid grid-cols-7 divide-x divide-slate-100">
+          {weekDays.map(({ date, dateString, dayLabel, dayNum }) => {
+            const isSelected = dateString === selectedDate;
+            const isToday = dateString === todayStr;
+            return (
+              <div
+                key={dateString}
+                onClick={() => onDateSelect(dateString)}
+                className={`p-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all hover:bg-slate-50 ${isSelected ? "bg-blue-50/30" : ""
+                  }`}
+              >
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                  {dayLabel}
+                </span>
+                <span
+                  className={`text-sm font-extrabold h-7 w-7 rounded-full flex items-center justify-center transition-all ${isSelected
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : isToday
+                        ? "border border-blue-500 text-blue-600"
+                        : "text-slate-800"
+                    }`}
+                >
+                  {dayNum}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="overflow-y-auto max-h-[560px] divide-y divide-slate-150/40">
+        {timelineHours.map(({ value: hourVal, label: hourLabel }) => {
+          return (
+            <div key={hourVal} className="grid grid-cols-[80px_1fr] items-stretch min-h-[90px]">
+              <div className="border-r border-slate-100 text-right pr-3 py-3 flex items-start justify-end select-none bg-slate-50/10">
+                <span className="text-[10px] font-extrabold text-slate-400">{hourLabel}</span>
+              </div>
+              <div className="grid grid-cols-7 divide-x divide-slate-100 bg-slate-50/5">
+                {weekDays.map(({ dateString }) => {
+                  const cellAppts = appointments.filter(appt => {
+                    const apptTime = getAppointmentTime(appt);
+                    if (!apptTime) return false;
+                    const datePart = apptTime.split("T")[0];
+                    const hr = getAppointmentHour(appt);
+                    return datePart === dateString && hr === hourVal;
+                  });
+
+                  return (
+                    <div
+                      key={dateString}
+                      onClick={() => onSlotClick({ date: dateString, startTime: `${String(hourVal).padStart(2, "0")}:00` })}
+                      className="p-1.5 flex flex-col gap-1.5 min-h-[90px] overflow-y-auto styled-scrollbar hover:bg-slate-50/30 transition-colors cursor-pointer"
+                    >
+                      {cellAppts.map(appt => (
+                        <WeekViewCard
+                          key={appt.id}
+                          appt={appt}
+                          onStatusChange={onStatusChange}
+                          onReschedule={onReschedule}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MonthViewBadge({ appt, onClick }) {
+  const status = appt.status || "SCHEDULED";
+
+  const styles = {
+    SCHEDULED: "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200/50",
+    CONFIRMED: "bg-blue-50 text-blue-800 hover:bg-blue-100 border-blue-200/50",
+    IN_PROGRESS: "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200/50",
+    COMPLETED: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200/50",
+    CANCELLED: "bg-red-50 text-red-800 hover:bg-red-100 border-red-200/50",
+    NO_SHOW: "bg-red-50 text-red-800 hover:bg-red-100 border-red-200/50",
+    RESCHEDULED: "bg-purple-50 text-purple-800 hover:bg-purple-100 border-purple-200/50",
+  };
+
+  const dots = {
+    SCHEDULED: "bg-slate-400",
+    CONFIRMED: "bg-blue-500",
+    IN_PROGRESS: "bg-amber-500",
+    COMPLETED: "bg-emerald-500",
+    CANCELLED: "bg-red-500",
+    NO_SHOW: "bg-red-400",
+    RESCHEDULED: "bg-purple-500",
+  };
+
+  const styleClass = styles[status] || "bg-slate-100 text-slate-700";
+  const dotClass = dots[status] || "bg-slate-400";
+
+  return (
+    <div 
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/badge relative cursor-pointer`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+      <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
+      <span className="truncate">{getPatientName(appt.patient)}</span>
+    </div>
+  );
+}
+
+function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick, onMoreClick }) {
+  const cells = getMonthGridDays(selectedDate);
+  const todayStr = toLocalYYYYMMDD(new Date());
+
+  return (
+    <div className="flex flex-col bg-white border border-slate-200 rounded-b-2xl overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/50 text-center select-none font-bold">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+          <span key={day} className="py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wide">
+            {day}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 grid-rows-6 border-collapse divide-y divide-slate-150 border-t border-slate-150">
+        {cells.map((cell, index) => {
+          const isSelected = cell.dateString === selectedDate;
+          const isToday = cell.dateString === todayStr;
+
+          const dayAppts = appointments.filter(appt => {
+            const apptTime = getAppointmentTime(appt);
+            if (!apptTime) return false;
+            return apptTime.split("T")[0] === cell.dateString;
+          });
+
+          return (
+            <div
+              key={`${cell.dateString}-${index}`}
+              onClick={() => onCellClick(cell.dateString)}
+              className={`min-h-[100px] p-2 flex flex-col gap-1 border-r border-slate-150 last:border-r-0 cursor-pointer transition-colors ${cell.isCurrentMonth
+                  ? isSelected
+                    ? "bg-blue-50/10 hover:bg-blue-50/20"
+                    : "hover:bg-slate-50/50"
+                  : "bg-slate-50/30 text-slate-350 hover:bg-slate-50/50"
+                }`}
+            >
+              <div 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMoreClick(cell.dateString);
+                }}
+                className="flex justify-end select-none"
+              >
+                <span
+                  className={`text-xs font-extrabold h-6 w-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${isSelected
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : isToday
+                        ? "border border-blue-500 text-blue-600 hover:bg-blue-50"
+                        : cell.isCurrentMonth
+                          ? "text-slate-800 hover:bg-slate-100"
+                          : "text-slate-300 font-bold hover:bg-slate-50"
+                    }`}
+                >
+                  {cell.day}
+                </span>
+              </div>
+
+              <div className="flex-1 flex flex-col gap-1 overflow-y-auto max-h-[70px] styled-scrollbar">
+                {dayAppts.length > 3 ? (
+                  <>
+                    {dayAppts.slice(0, 2).map(appt => (
+                      <MonthViewBadge
+                        key={appt.id}
+                        appt={appt}
+                        onClick={() => onAppointmentClick(appt)}
+                      />
+                    ))}
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMoreClick(cell.dateString);
+                      }}
+                      className="text-[9.5px] font-extrabold text-blue-600 hover:text-blue-800 mt-0.5 pl-1 cursor-pointer select-none shrink-0"
+                    >
+                      + {dayAppts.length - 2} more
+                    </div>
+                  </>
+                ) : (
+                  dayAppts.map(appt => (
+                    <MonthViewBadge
+                      key={appt.id}
+                      appt={appt}
+                      onClick={() => onAppointmentClick(appt)}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function YearView({ appointments, selectedDate, onMonthSelect }) {
+  const dateObj = parseLocalYYYYMMDD(selectedDate);
+  const year = dateObj.getFullYear();
+
+  const MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 p-4 bg-white rounded-b-2xl select-none">
+      {MONTHS.map((monthName, idx) => {
+        const monthNum = idx;
+
+        const monthAppts = appointments.filter(appt => {
+          const apptTime = getAppointmentTime(appt);
+          if (!apptTime) return false;
+          const apptDate = new Date(apptTime);
+          return apptDate.getFullYear() === year && apptDate.getMonth() === monthNum;
+        });
+
+        const completed = monthAppts.filter(a => a.status === "COMPLETED").length;
+        const pending = monthAppts.filter(a => a.status === "SCHEDULED" || a.status === "CONFIRMED").length;
+
+        const firstDayStr = `${year}-${String(monthNum + 1).padStart(2, "0")}-01`;
+
+        return (
+          <div
+            key={monthName}
+            onClick={() => onMonthSelect(firstDayStr)}
+            className="border border-slate-200/85 rounded-xl p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer bg-slate-50/5 flex flex-col gap-3 min-h-[140px] group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-extrabold text-slate-800 text-sm group-hover:text-blue-600 transition-colors">
+                {monthName}
+              </span>
+              <span className="px-2 py-0.5 text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full">
+                {monthAppts.length} Appt{monthAppts.length !== 1 ? "s" : ""}
+              </span>
+            </div>
+
+            <div className="flex-1 flex flex-col justify-center gap-1.5 border-t border-slate-100 pt-2 text-xs">
+              <div className="flex justify-between items-center text-slate-550 font-medium">
+                <span>Completed:</span>
+                <span className="font-bold text-slate-800">{completed}</span>
+              </div>
+              <div className="flex justify-between items-center text-slate-550 font-medium">
+                <span>Pending/Scheduled:</span>
+                <span className="font-bold text-slate-800">{pending}</span>
+              </div>
+              <div className="flex justify-between items-center text-slate-550 font-medium">
+                <span>Others:</span>
+                <span className="font-bold text-slate-800">
+                  {monthAppts.length - completed - pending}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function DashboardContent() {
   const router = useRouter();
   // ફીચર પરમિશન ચેક કરવા માટે useFeatureAccess હૂક
@@ -644,28 +1268,51 @@ export default function DashboardContent() {
   });
 
   const [showBookDialog, setShowBookDialog] = useState(false);
+  const [prefilledBooking, setPrefilledBooking] = useState(null);
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
 
-  const handlePrevDay = () => {
-    const current = parseLocalYYYYMMDD(selectedDate);
-    current.setDate(current.getDate() - 1);
-    const prevStr = toLocalYYYYMMDD(current);
-    setSelectedDate(prevStr);
+  const handleOpenBookDialog = (date, time = null) => {
+    setPrefilledBooking({
+      date,
+      time,
+      doctor_id: doctorFilter !== "all" ? doctorFilter : null,
+      branch_id: branchFilter !== "all" ? branchFilter : null,
+    });
+    setShowBookDialog(true);
+  };
 
-    // Auto-sync calendar month if date goes out of currently viewed month
-    const [y, m] = prevStr.split("-").map(Number);
+  const handlePrevDate = () => {
+    const current = parseLocalYYYYMMDD(selectedDate);
+    if (timeFilter === "today") {
+      current.setDate(current.getDate() - 1);
+    } else if (timeFilter === "week") {
+      current.setDate(current.getDate() - 7);
+    } else if (timeFilter === "month") {
+      current.setMonth(current.getMonth() - 1);
+    } else if (timeFilter === "year") {
+      current.setFullYear(current.getFullYear() - 1);
+    }
+    const newStr = toLocalYYYYMMDD(current);
+    setSelectedDate(newStr);
+    const [y, m] = newStr.split("-").map(Number);
     setCalendarMonth(new Date(y, m - 1, 1));
   };
 
-  const handleNextDay = () => {
+  const handleNextDate = () => {
     const current = parseLocalYYYYMMDD(selectedDate);
-    current.setDate(current.getDate() + 1);
-    const nextStr = toLocalYYYYMMDD(current);
-    setSelectedDate(nextStr);
-
-    // Auto-sync calendar month if date goes out of currently viewed month
-    const [y, m] = nextStr.split("-").map(Number);
+    if (timeFilter === "today") {
+      current.setDate(current.getDate() + 1);
+    } else if (timeFilter === "week") {
+      current.setDate(current.getDate() + 7);
+    } else if (timeFilter === "month") {
+      current.setMonth(current.getMonth() + 1);
+    } else if (timeFilter === "year") {
+      current.setFullYear(current.getFullYear() + 1);
+    }
+    const newStr = toLocalYYYYMMDD(current);
+    setSelectedDate(newStr);
+    const [y, m] = newStr.split("-").map(Number);
     setCalendarMonth(new Date(y, m - 1, 1));
   };
 
@@ -673,6 +1320,11 @@ export default function DashboardContent() {
     const today = new Date();
     setSelectedDate(toLocalYYYYMMDD(today));
     setCalendarMonth(today);
+    setTimeFilter("today");
+  };
+
+  const handleViewChange = (newView) => {
+    setTimeFilter(newView);
   };
 
   const fetchDashboard = useCallback(async (skipCache = false) => {
@@ -694,6 +1346,9 @@ export default function DashboardContent() {
         startDate = toLocalYYYYMMDD(startOfMonth);
         const endOfMonth = new Date(dateForCalc.getFullYear(), dateForCalc.getMonth() + 1, 0);
         endDate = toLocalYYYYMMDD(endOfMonth);
+      } else if (timeFilter === "year") {
+        startDate = `${dateForCalc.getFullYear()}-01-01`;
+        endDate = `${dateForCalc.getFullYear()}-12-31`;
       } else {
         startDate = selectedDate;
         endDate = selectedDate;
@@ -883,7 +1538,7 @@ export default function DashboardContent() {
       // Fetch schedules to bind timeline strictly to doctor's daily active hours
       const uniqueDoctorIds = Array.from(uniqueDoctors);
       const dayOfWeek = getDayOfWeekFromDate(selectedDate);
-      
+
       if (!skipCache && allFromCache) {
         setLoading(false);
       }
@@ -1016,12 +1671,7 @@ export default function DashboardContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Welcome back! Here's what's happening at your clinic {timeFilter === 'today' ? 'today' : timeFilter === 'week' ? 'this week' : 'this month'}.</p>
-        </div>
-        <div className="flex bg-slate-100 p-1 rounded-lg shrink-0">
-          <button onClick={() => setTimeFilter("today")} className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${timeFilter === "today" ? "bg-white shadow-sm text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Today</button>
-          <button onClick={() => setTimeFilter("week")} className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${timeFilter === "week" ? "bg-white shadow-sm text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Week</button>
-          <button onClick={() => setTimeFilter("month")} className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${timeFilter === "month" ? "bg-white shadow-sm text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Month</button>
+          <p className="text-sm text-slate-500 mt-1">Welcome back! Here's what's happening at your clinic {timeFilter === 'today' ? 'today' : timeFilter === 'week' ? 'this week' : timeFilter === 'month' ? 'this month' : 'this year'}.</p>
         </div>
       </div>
 
@@ -1038,7 +1688,7 @@ export default function DashboardContent() {
           delay="0ms"
         />
         <StatCard
-          title={timeFilter === "today" ? "Today's Appointments" : timeFilter === "week" ? "This Week's Appointments" : "This Month's Appointments"}
+          title={timeFilter === "today" ? "Today's Appointments" : timeFilter === "week" ? "This Week's Appointments" : timeFilter === "month" ? "This Month's Appointments" : "This Year's Appointments"}
           value={stats.todayTotal}
           icon={Calendar}
           iconBg="bg-blue-50"
@@ -1072,249 +1722,214 @@ export default function DashboardContent() {
       </div>
 
       {/* Main Content Calendar & Timeline - FULL WIDTH (col-span-12) */}
-      <div className="grid grid-cols-1 2xl:grid-cols-12 min-[1800px]:grid-cols-[minmax(350px,400px)_1fr] gap-5 sm:gap-6">
-        {/* Left Column: Calendar & Filters parent card container */}
-        <div 
-          className="2xl:col-span-3 min-[1800px]:col-span-1 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col gap-5 select-none animate-fade-in-up"
-          style={{ animationFillMode: 'both', animationDelay: '200ms' }}
-        >
-          <div className="flex flex-col md:flex-row 2xl:flex-col gap-5">
-            <div className="flex flex-col gap-3 flex-1 2xl:flex-none">
-              <MiniCalendar
-                selectedDate={selectedDate}
-                onDateSelect={(date) => {
-                  setSelectedDate(date);
-                  const [y, m] = date.split("-").map(Number);
-                  setCalendarMonth(new Date(y, m - 1, 1));
-                }}
-                calendarMonth={calendarMonth}
-                setCalendarMonth={setCalendarMonth}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col w-full animate-fade-in-up"
+        style={{ animationFillMode: 'both', animationDelay: '200ms' }}
+      >
+        {/* Scheduler Header */}
+        <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-150 shrink-0">
+              <Calendar className="h-5 w-5 text-slate-700" />
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                {timeFilter === "today"
+                  ? formatHeaderTitleDate(selectedDate)
+                  : timeFilter === "week"
+                    ? getWeekRangeDetails(selectedDate).title
+                    : timeFilter === "month"
+                      ? getMonthRangeDetails(selectedDate).title
+                      : getYearRangeDetails(selectedDate).title}
+              </h2>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1.5">
+                {timeFilter === "today"
+                  ? formatHeaderSubtitleDate(selectedDate)
+                  : timeFilter === "week"
+                    ? getWeekRangeDetails(selectedDate).subtitle
+                    : timeFilter === "month"
+                      ? getMonthRangeDetails(selectedDate).subtitle
+                      : getYearRangeDetails(selectedDate).subtitle}
+              </p>
+            </div>
+          </div>
+
+          {/* Controls (Navigation & Views & Filters) */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Dropdown Filters inside header */}
+            <div className="flex items-center gap-2">
+              <FilterSelect
+                value={branchFilter}
+                onChange={setBranchFilter}
+                options={[
+                  { value: "all", label: "All Branches" },
+                  ...branches.map((b) => ({ value: b.id, label: b.name })),
+                ]}
+                icon={Building2}
+                placeholder="Branch"
+              />
+              <FilterSelect
+                value={doctorFilter}
+                onChange={setDoctorFilter}
+                options={[
+                  { value: "all", label: "All Doctors" },
+                  ...doctors.map((d) => ({
+                    value: d.id,
+                    label: `Dr. ${d.first_name} ${d.last_name || ""}`.trim(),
+                  })),
+                ]}
+                icon={Stethoscope}
+                placeholder="Doctor"
               />
             </div>
 
-            {/* Filters & Action Wrapper */}
-            <div className="flex-1 2xl:flex-none flex flex-col gap-4 md:self-start 2xl:self-stretch w-full">
-              {/* Filters Card Container */}
-              <div className="bg-slate-50/30 rounded-xl border border-slate-200/60 p-4 space-y-3.5 w-full">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">Filters</h3>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Branch</label>
-                    <FilterSelect
-                      value={branchFilter}
-                      onChange={setBranchFilter}
-                      options={[
-                        { value: "all", label: "All Branches" },
-                        ...branches.map((b) => ({ value: b.id, label: b.name })),
-                      ]}
-                      icon={Building2}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Doctor</label>
-                    <FilterSelect
-                      value={doctorFilter}
-                      onChange={setDoctorFilter}
-                      options={[
-                        { value: "all", label: "All Doctors" },
-                        ...doctors.map((d) => ({
-                          value: d.id,
-                          label: `Dr. ${d.first_name} ${d.last_name || ""}`.trim(),
-                        })),
-                      ]}
-                      icon={Stethoscope}
-                    />
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Mobile/Tablet Add Appointment Button */}
+            {/* Date Navigation */}
+            <div className="flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/40">
               <button
                 type="button"
-                onClick={() => setShowBookDialog(true)}
-                className="2xl:hidden w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-blue-600 hover:bg-blue-50 text-blue-600 font-extrabold rounded-xl shadow-sm hover:shadow transition-all text-sm h-[44px]"
+                onClick={handlePrevDate}
+                className="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
               >
-                <Plus size={16} />
-                Add Appointment
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleSetToday}
+                className="px-3 py-1 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-white hover:shadow-sm transition-all cursor-pointer min-w-[48px] text-center"
+              >
+                {timeFilter === "today" ? "Today" : timeFilter === "week" ? "Week" : timeFilter === "month" ? "Month" : "Year"}
+              </button>
+              <button
+                type="button"
+                onClick={handleNextDate}
+                className="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-          </div>
 
-          {/* Add Appointment Button (Desktop 2xl+) */}
-          <button
-            type="button"
-            onClick={() => setShowBookDialog(true)}
-            className="hidden 2xl:flex w-full items-center justify-center gap-2 px-4 py-3 bg-white border border-blue-600 hover:bg-blue-50 text-blue-600 font-extrabold rounded-xl shadow-sm hover:shadow transition-all text-sm h-[44px] mt-auto"
-          >
-            <Plus size={16} />
-            Add Appointment
-          </button>
+            {/* View Tabs */}
+            <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/40 select-none">
+              {[
+                { id: "today", label: "Day" },
+                { id: "week", label: "Week" },
+                { id: "month", label: "Month" },
+                { id: "year", label: "Year" }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleViewChange(tab.id)}
+                  className={`relative px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer rounded-lg border border-transparent ${timeFilter === tab.id
+                      ? "text-blue-600 font-extrabold"
+                      : "text-slate-500 hover:text-slate-800"
+                    }`}
+                >
+                  {timeFilter === tab.id && (
+                    <motion.div
+                      layoutId="dashboard-tab-indicator"
+                      className="absolute inset-0 rounded-lg bg-white border border-slate-200/20 shadow-sm"
+                      initial={false}
+                      transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Daily Timeline Schedule */}
-        <div 
-          className="2xl:col-span-9 min-[1800px]:col-span-1 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col self-stretch w-full animate-fade-in-up"
-          style={{ animationFillMode: 'both', animationDelay: '250ms' }}
-        >
-          {/* Header */}
-          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/40 shrink-0">
-            <div className="flex flex-col justify-center">
-              <span className="text-sm font-bold text-black uppercase tracking-wider mb-0.5">Appointments</span>
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-800 tracking-tight">{formatHeaderDate(selectedDate)}</h2>
-              </div>
+        {/* Scheduler Body Container */}
+        <div className="flex-1 min-h-[520px] bg-slate-50/10 relative overflow-hidden">
+          {loading ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/50 z-20">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
             </div>
-
-            {/* Header filters */}
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-slate-400 shrink-0">Branch:</span>
-                <FilterSelect
-                  value={branchFilter}
-                  onChange={setBranchFilter}
-                  options={[
-                    { value: "all", label: "All Branches" },
-                    ...branches.map((b) => ({ value: b.id, label: b.name })),
-                  ]}
-                  icon={Building2}
-                />
+          ) : scheduleByDoctor.flatMap(g => g.appointments || []).length === 0 ? (
+            <div className="text-center py-20 bg-white">
+              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                <Calendar className="h-8 w-8 text-slate-300" />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-slate-400 shrink-0">Doctor:</span>
-                <FilterSelect
-                  value={doctorFilter}
-                  onChange={setDoctorFilter}
-                  options={[
-                    { value: "all", label: "All Doctors" },
-                    ...doctors.map((d) => ({
-                      value: d.id,
-                      label: `Dr. ${d.first_name} ${d.last_name || ""}`.trim(),
-                    })),
-                  ]}
-                  icon={Stethoscope}
-                />
-              </div>
+              <h3 className="text-lg font-bold text-slate-800">No appointments scheduled</h3>
+              <p className="text-sm text-slate-500 mt-1">Schedule is clear for the selected date and filters.</p>
             </div>
-          </div>
+          ) : (
+            (() => {
+              const flatAppts = getUniqueAppointments(scheduleByDoctor.flatMap(g => g.appointments || []));
 
-          {/* Schedule timeline */}
-          <div className="flex-1 p-4 sm:p-5 space-y-4 max-h-[620px] overflow-y-auto">
-            {loading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-              </div>
-            ) : scheduleByDoctor.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
-                  <Calendar className="h-8 w-8 text-slate-300" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-800">No appointments scheduled</h3>
-                <p className="text-sm text-slate-500 mt-1">Schedule is clear for the selected date and filters.</p>
-              </div>
-            ) : (
-              (() => {
-                const displayGroups = doctorFilter === "all"
-                  ? [{
-                    isCombined: true,
-                    appointments: scheduleByDoctor.flatMap(g => g.appointments),
-                  }]
-                  : scheduleByDoctor;
-
-                return displayGroups.map((group) => {
-                  let combinedShifts = [];
-                  if (group.isCombined) {
-                    Object.values(doctorSchedules).forEach(shifts => {
-                      combinedShifts = combinedShifts.concat(shifts);
-                    });
-                  } else {
-                    combinedShifts = doctorSchedules[group.doctor?.id] || [];
-                  }
-                  const timelineHours = getTimelineHours(group.appointments, combinedShifts);
-
-                  return (
-                    <div key={group.isCombined ? "all-doctors" : (group.doctor?.id || group.doctor?.first_name)} className="border border-slate-200 rounded-xl overflow-hidden bg-white mb-6 last:mb-0 shadow-sm">
-                      <div className="flex items-center gap-3 px-4 py-3 bg-slate-50/50 border-b border-slate-200">
-                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-sm border border-blue-100 shadow-sm">
-                          {group.isCombined ? <Users className="h-4 w-4" /> : getDoctorInitials(group.doctor)}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-extrabold text-slate-900 truncate text-sm sm:text-base">
-                            {group.isCombined ? "All Doctors Schedule" : getDoctorName(group.doctor)}
-                          </p>
-                          <p className="text-xs text-slate-500 truncate mt-0.5">
-                            {group.isCombined ? "Clinic Overview" : (group.doctor?.specialization || "General Dentist")}
-                          </p>
-                        </div>
-                        <div className="ml-auto">
-                          <span className="px-3 py-1 text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full">
-                            {group.appointments.length} Appointment{group.appointments.length !== 1 ? "s" : ""}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Timeline grid */}
-                      <div className="divide-y divide-slate-100">
-                        {timelineHours.map(({ value: hourVal, label: hourLabel, phase }, index) => {
-                          const prevPhase = index > 0 ? timelineHours[index - 1].phase : null;
-                          const showPhaseHeader = phase !== prevPhase;
-                          const hourAppointments = group.appointments.filter(appt => getAppointmentHour(appt) === hourVal);
-                          return (
-                            <React.Fragment key={hourVal}>
-                              {showPhaseHeader && (
-                                <div className="bg-slate-100/80 px-4 py-1.5 text-[10px] font-extrabold text-slate-500 uppercase tracking-widest border-t border-slate-200">
-                                  {phase}
-                                </div>
-                              )}
-                              <div className="flex items-stretch min-h-[72px] border-t border-slate-150/30 first:border-t-0">
-                                <div className="w-[88px] pr-4 py-4 text-right shrink-0 border-r border-slate-100 flex items-start justify-end select-none bg-slate-50/10">
-                                  <span className="text-[11.5px] font-extrabold text-slate-400">{hourLabel}</span>
-                                </div>
-                                <div className="flex-1 p-2 bg-slate-50/20 overflow-x-auto min-w-0 styled-scrollbar">
-                                  <div className="flex gap-3 items-stretch min-h-full">
-                                    {hourAppointments.length > 0 ? (
-                                      hourAppointments.map((appt) => (
-                                        <div key={appt.id} className="w-[320px] sm:w-[360px] shrink-0 flex flex-col justify-center">
-                                          <AppointmentCard
-                                            appt={appt}
-                                            handleStatusChange={handleStatusChange}
-                                            router={router}
-                                            setRescheduleAppointment={setRescheduleAppointment}
-                                            showDoctorName={group.isCombined}
-                                          />
-                                        </div>
-                                      ))
-                                    ) : (
-                                      <div className="h-4" />
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </React.Fragment>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
+              let combinedShifts = [];
+              if (doctorFilter === "all") {
+                Object.values(doctorSchedules).forEach(shifts => {
+                  combinedShifts = combinedShifts.concat(shifts);
                 });
-              })()
-            )}
-          </div>
+              } else {
+                combinedShifts = doctorSchedules[doctorFilter] || [];
+              }
+              const timelineHours = getTimelineHours(flatAppts, combinedShifts);
 
-          {/* Footer Navigation */}
-          <Link
-            href="/dashboard/appointments"
-            className="flex items-center justify-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-50/50 transition-colors bg-blue-50/20 w-full py-4 border-t border-slate-100 mt-auto shrink-0"
-          >
-            View Full Schedule
-            <ArrowRight size={14} />
-          </Link>
+              if (timeFilter === "today") {
+                return (
+                  <DayView
+                    appointments={flatAppts}
+                    timelineHours={timelineHours}
+                    onStatusChange={handleStatusChange}
+                    onReschedule={setRescheduleAppointment}
+                    onSlotClick={({ startTime }) => handleOpenBookDialog(selectedDate, startTime)}
+                  />
+                );
+              } else if (timeFilter === "week") {
+                return (
+                  <WeekView
+                    appointments={flatAppts}
+                    selectedDate={selectedDate}
+                    timelineHours={timelineHours}
+                    onDateSelect={(date) => {
+                      setSelectedDate(date);
+                      const [y, m] = date.split("-").map(Number);
+                      setCalendarMonth(new Date(y, m - 1, 1));
+                    }}
+                    onStatusChange={handleStatusChange}
+                    onReschedule={setRescheduleAppointment}
+                    onSlotClick={({ date, startTime }) => handleOpenBookDialog(date, startTime)}
+                  />
+                );
+              } else if (timeFilter === "month") {
+                return (
+                  <MonthView
+                    appointments={flatAppts}
+                    selectedDate={selectedDate}
+                    onCellClick={(date) => handleOpenBookDialog(date, null)}
+                    onAppointmentClick={(appt) => setRescheduleAppointment(appt)}
+                    onMoreClick={(date) => {
+                      setSelectedDate(date);
+                      const [y, m] = date.split("-").map(Number);
+                      setCalendarMonth(new Date(y, m - 1, 1));
+                      setTimeFilter("today");
+                    }}
+                  />
+                );
+              } else {
+                return (
+                  <YearView
+                    appointments={flatAppts}
+                    selectedDate={selectedDate}
+                    onMonthSelect={(firstDayStr) => {
+                      setSelectedDate(firstDayStr);
+                      setTimeFilter("month");
+                      const [y, m] = firstDayStr.split("-").map(Number);
+                      setCalendarMonth(new Date(y, m - 1, 1));
+                    }}
+                  />
+                );
+              }
+            })()
+          )}
         </div>
       </div>
 
       {/* Row 4: Appointment Overview (Pie Chart) & Upcoming Appointments (List) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
-        <div 
+        <div
           className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col animate-fade-in-up"
           style={{ animationFillMode: 'both', animationDelay: '300ms' }}
         >
@@ -1396,7 +2011,7 @@ export default function DashboardContent() {
           </div>
         </div>
 
-        <div 
+        <div
           className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col animate-fade-in-up"
           style={{ animationFillMode: 'both', animationDelay: '350ms' }}
         >
@@ -1457,7 +2072,7 @@ export default function DashboardContent() {
       {/* Row 5: Quick Actions & Clinic At A Glance */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
         {/* Quick Actions */}
-        <div 
+        <div
           className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 animate-fade-in-up"
           style={{ animationFillMode: 'both', animationDelay: '400ms' }}
         >
@@ -1500,7 +2115,7 @@ export default function DashboardContent() {
         </div>
 
         {/* Clinic At A Glance */}
-        <div 
+        <div
           className="xl:col-span-6 bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 min-w-0 animate-fade-in-up"
           style={{ animationFillMode: 'both', animationDelay: '450ms' }}
         >
@@ -1532,8 +2147,15 @@ export default function DashboardContent() {
       {showBookDialog && (
         <BookAppointmentDialog
           isOpen={showBookDialog}
-          onClose={() => setShowBookDialog(false)}
+          onClose={() => {
+            setShowBookDialog(false);
+            setPrefilledBooking(null);
+          }}
           onSuccess={fetchDashboard}
+          prefilledDate={prefilledBooking?.date}
+          prefilledTime={prefilledBooking?.time}
+          prefilledDoctorId={prefilledBooking?.doctor_id}
+          prefilledBranchId={prefilledBooking?.branch_id}
         />
       )}
       {showRegisterDialog && (

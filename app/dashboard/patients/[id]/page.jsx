@@ -676,9 +676,6 @@ export default function PatientHubPage() {
             <div className="text-center md:text-left">
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight flex items-center justify-center md:justify-start gap-2">
                 {patient.first_name} {patient.last_name}
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center ${patient.is_active ? 'bg-blue-600' : 'bg-slate-400'}`}>
-                  <CheckCircle2 size={14} className="text-white" />
-                </span>
               </h1>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-3 mt-2 text-sm text-gray-500">
                 <span className="font-mono font-bold text-gray-700">
@@ -885,7 +882,7 @@ export default function PatientHubPage() {
                 </button>
               </div>
               <form onSubmit={handleCreateConsultation} className="p-6 space-y-5">
-                <div className="space-y-1.5">
+                {/* <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Branch <span className="text-red-500">*</span></label>
                   <CustomSelect
                     value={consultationForm.branch_id}
@@ -894,7 +891,7 @@ export default function PatientHubPage() {
                     icon={Building2}
                     className="w-full"
                   />
-                </div>
+                </div> */}
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Doctor <span className="text-red-500">*</span></label>

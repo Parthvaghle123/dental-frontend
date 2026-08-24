@@ -997,49 +997,101 @@ function ClinicalTab({
           <div className="flex-1 bg-white rounded-2xl border border-gray-100 p-8 space-y-8 min-w-0">
             {/* Upper Teeth Arch */}
             <div className="space-y-4 w-full">
-              <p className="text-center text-sm font-semibold text-gray-400 uppercase tracking-widest">UPPER JAW</p>
+              <div className="flex justify-between items-center text-sm font-semibold text-gray-400 uppercase tracking-widest px-2 select-none">
+                <span>RIGHT</span>
+                <span>UPPER JAW</span>
+                <span>LEFT</span>
+              </div>
               <div className="flex items-center justify-center gap-1.5 w-full">
                 {(() => {
-                  const allUpperTeeth = [...teethConfig.upperRight, ...teethConfig.upperLeft];
-                  const total = allUpperTeeth.length;
-                  return allUpperTeeth.map((tooth, index) => (
-                    <ToothButton
-                      key={tooth}
-                      number={tooth}
-                      entries={getToothEntries(tooth)}
-                      onClick={() => handleToothClick(tooth)}
-                      disabled={isCompleted}
-                      chartType={clinicalForm.dental_chart_type}
-                      position={{ index, total, isUpper: true }}
-                      selected={selectedTeeth.includes(tooth)}
-                    />
-                  ));
+                  const rightPart = teethConfig.upperRight || [];
+                  const leftPart = teethConfig.upperLeft || [];
+                  const total = rightPart.length + leftPart.length;
+                  return (
+                    <>
+                      {rightPart.map((tooth, index) => (
+                        <ToothButton
+                          key={tooth}
+                          number={tooth}
+                          entries={getToothEntries(tooth)}
+                          onClick={() => handleToothClick(tooth)}
+                          disabled={isCompleted}
+                          chartType={clinicalForm.dental_chart_type}
+                          position={{ index, total, isUpper: true }}
+                          selected={selectedTeeth.includes(tooth)}
+                        />
+                      ))}
+                      
+                      {/* Vertical center dotted/dashed divider */}
+                      <div className="h-28 border-r-2 border-dashed border-slate-200 mx-3 self-center shrink-0" />
+
+                      {leftPart.map((tooth, index) => (
+                        <ToothButton
+                          key={tooth}
+                          number={tooth}
+                          entries={getToothEntries(tooth)}
+                          onClick={() => handleToothClick(tooth)}
+                          disabled={isCompleted}
+                          chartType={clinicalForm.dental_chart_type}
+                          position={{ index: index + rightPart.length, total, isUpper: true }}
+                          selected={selectedTeeth.includes(tooth)}
+                        />
+                      ))}
+                    </>
+                  );
                 })()}
               </div>
             </div>
+
+            {/* Horizontal center dotted/dashed divider */}
+            <div className="border-t-2 border-dashed border-slate-100 w-full my-2" />
 
             {/* Lower Teeth Arch */}
             <div className="space-y-4 w-full">
               <div className="flex items-center justify-center gap-1.5 w-full">
                 {(() => {
-                  // Lower teeth are reversed to match screenshot (48-41 first, then 38-31)
-                  const allLowerTeeth = [...[...teethConfig.lowerRight].reverse(), ...[...teethConfig.lowerLeft].reverse()];
-                  const total = allLowerTeeth.length;
-                  return allLowerTeeth.map((tooth, index) => (
-                    <ToothButton
-                      key={tooth}
-                      number={tooth}
-                      entries={getToothEntries(tooth)}
-                      onClick={() => handleToothClick(tooth)}
-                      disabled={isCompleted}
-                      chartType={clinicalForm.dental_chart_type}
-                      position={{ index, total, isUpper: false }}
-                      selected={selectedTeeth.includes(tooth)}
-                    />
-                  ));
+                  const rightPart = [...(teethConfig.lowerRight || [])].reverse();
+                  const leftPart = [...(teethConfig.lowerLeft || [])].reverse();
+                  const total = rightPart.length + leftPart.length;
+                  return (
+                    <>
+                      {rightPart.map((tooth, index) => (
+                        <ToothButton
+                          key={tooth}
+                          number={tooth}
+                          entries={getToothEntries(tooth)}
+                          onClick={() => handleToothClick(tooth)}
+                          disabled={isCompleted}
+                          chartType={clinicalForm.dental_chart_type}
+                          position={{ index, total, isUpper: false }}
+                          selected={selectedTeeth.includes(tooth)}
+                        />
+                      ))}
+
+                      {/* Vertical center dotted/dashed divider */}
+                      <div className="h-28 border-r-2 border-dashed border-slate-200 mx-3 self-center shrink-0" />
+
+                      {leftPart.map((tooth, index) => (
+                        <ToothButton
+                          key={tooth}
+                          number={tooth}
+                          entries={getToothEntries(tooth)}
+                          onClick={() => handleToothClick(tooth)}
+                          disabled={isCompleted}
+                          chartType={clinicalForm.dental_chart_type}
+                          position={{ index: index + rightPart.length, total, isUpper: false }}
+                          selected={selectedTeeth.includes(tooth)}
+                        />
+                      ))}
+                    </>
+                  );
                 })()}
               </div>
-              <p className="text-center text-sm font-semibold text-gray-400 uppercase tracking-widest">LOWER JAW</p>
+              <div className="flex justify-between items-center text-sm font-semibold text-gray-400 uppercase tracking-widest px-2 select-none">
+                <span>RIGHT</span>
+                <span>LOWER JAW</span>
+                <span>LEFT</span>
+              </div>
             </div>
           </div>
 

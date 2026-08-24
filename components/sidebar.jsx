@@ -129,28 +129,55 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   const [isUserDropdownOpen, setIsUserDropdownOpen] = React.useState(false);
   const userDropdownRef = React.useRef(null);
 
-  React.useEffect(() => {
-    const fetchBranches = async () => {
-      if (userProfile.role === "MAIN_ADMIN") return;
-      try {
-        const res = await apiFetch("/branches");
-        if (res.ok) {
-          const data = await res.json();
-          const fetchedBranches = data.data || data;
-          setBranches(fetchedBranches);
-          if (fetchedBranches.length > 0) {
-            const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-            const branchToSet = storedId ? fetchedBranches.find(b => b.id === storedId) || fetchedBranches[0] : fetchedBranches[0];
-            setActiveBranch(branchToSet);
-            if (typeof window !== 'undefined') localStorage.setItem('active_branch_id', branchToSet.id);
+  const fetchBranches = React.useCallback(async (skipCache = false) => {
+    if (userProfile.role === "MAIN_ADMIN") return;
+    try {
+      const res = await apiFetch("/branches", { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        const fetchedBranches = data.data || data;
+        setBranches(fetchedBranches);
+        if (fetchedBranches.length > 0) {
+          const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+          let branchToSet = storedId ? fetchedBranches.find(b => b.id === storedId) : null;
+          if (!branchToSet) {
+            branchToSet = fetchedBranches[0];
+          }
+          setActiveBranch(branchToSet);
+          if (typeof window !== 'undefined') {
+            const currentStoredId = localStorage.getItem('active_branch_id');
+            if (currentStoredId !== branchToSet.id) {
+              localStorage.setItem('active_branch_id', branchToSet.id);
+              window.dispatchEvent(new Event('branchChanged'));
+            }
+          }
+        } else {
+          setActiveBranch(null);
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('active_branch_id');
+            window.dispatchEvent(new Event('branchChanged'));
           }
         }
-      } catch (err) {
-        console.error("Failed to fetch branches in sidebar:", err);
       }
-    };
-    fetchBranches();
+    } catch (err) {
+      console.error("Failed to fetch branches in sidebar:", err);
+    }
   }, [userProfile.role]);
+
+  React.useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleBranchesUpdated = () => {
+      fetchBranches(true);
+    };
+    window.addEventListener('branchesUpdated', handleBranchesUpdated);
+    return () => {
+      window.removeEventListener('branchesUpdated', handleBranchesUpdated);
+    };
+  }, [fetchBranches]);
 
   React.useEffect(() => {
     function handleClickOutside(event) {

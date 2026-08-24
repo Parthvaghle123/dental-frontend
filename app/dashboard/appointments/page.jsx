@@ -564,17 +564,9 @@ export default function AppointmentsPage() {
           <BookAppointmentDialog
             isOpen={showBookDialog}
             onClose={() => setShowBookDialog(false)}
-            onSuccess={(newAppt) => {
-              if (newAppt) {
-                if (activeTab === "today") {
-                  setTodayData(prev => [newAppt, ...prev]);
-                } else {
-                  setAllAppointments(prev => [newAppt, ...prev]);
-                }
-              } else {
-                if (activeTab === "today") fetchTodaySchedule(true);
-                else fetchAllAppointments(true);
-              }
+            onSuccess={() => {
+              fetchTodaySchedule(true);
+              fetchAllAppointments(true);
             }}
           />
         )}
@@ -583,15 +575,9 @@ export default function AppointmentsPage() {
             isOpen={!!rescheduleAppointment}
             appointment={rescheduleAppointment}
             onClose={() => setRescheduleAppointment(null)}
-            onSuccess={(updatedAppt) => {
-              if (updatedAppt) {
-                const updater = (prev) => prev.map(appt => appt.id === updatedAppt.id ? updatedAppt : appt);
-                setTodayData(updater);
-                setAllAppointments(updater);
-              } else {
-                if (activeTab === "today") fetchTodaySchedule(true);
-                else fetchAllAppointments(true);
-              }
+            onSuccess={() => {
+              fetchTodaySchedule(true);
+              fetchAllAppointments(true);
             }}
           />
         )}
@@ -812,7 +798,10 @@ function ActionMenu({ appointment, onReschedule, onViewDetails, isLastRows }) {
   const toggleMenu = () => {
     if (!isOpen && ref.current) {
       const rect = ref.current.getBoundingClientRect();
-      setCoords({ top: rect.bottom + 4, left: rect.right - 160 });
+      const hasReschedule = (appointment.status === "SCHEDULED" || appointment.status === "CONFIRMED") && onReschedule;
+      const menuHeight = hasReschedule ? 84 : 44;
+      const topPos = isLastRows ? rect.top - menuHeight - 4 : rect.bottom + 4;
+      setCoords({ top: topPos, left: rect.right - 160 });
     }
     setIsOpen(!isOpen);
   };
@@ -850,36 +839,39 @@ function ActionMenu({ appointment, onReschedule, onViewDetails, isLastRows }) {
         <MoreHorizontal size={18} />
       </Button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            ref={dropdownRef}
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
-            transition={{ duration: 0.15 }}
-            style={{ position: 'fixed', top: coords.top, left: coords.left, width: '160px', zIndex: 9999 }}
-            className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
-          >
-            <div className="p-1.5 flex flex-col ">
-              <button
-                onClick={() => { setIsOpen(false); onViewDetails(appointment.patient?.id); }}
-                className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-bold transition-colors"
-              >
-                View Details
-              </button>
-              {(appointment.status === "SCHEDULED" || appointment.status === "CONFIRMED") && onReschedule && (
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              ref={dropdownRef}
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.15 }}
+              style={{ position: 'fixed', top: coords.top, left: coords.left, width: '160px', zIndex: 9999 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
+            >
+              <div className="p-1.5 flex flex-col ">
                 <button
-                  onClick={() => { setIsOpen(false); onReschedule(appointment); }}
+                  onClick={() => { setIsOpen(false); onViewDetails(appointment.patient?.id); }}
                   className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-bold transition-colors"
                 >
-                  Reschedule
+                  View Details
                 </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                {(appointment.status === "SCHEDULED" || appointment.status === "CONFIRMED") && onReschedule && (
+                  <button
+                    onClick={() => { setIsOpen(false); onReschedule(appointment); }}
+                    className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-bold transition-colors"
+                  >
+                    Reschedule
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }

@@ -353,6 +353,9 @@ export default function ClinicBranchesPage() {
       } else {
         setBranches(prev => [...prev, data.data]);
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('branchesUpdated'));
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -370,6 +373,9 @@ export default function ClinicBranchesPage() {
       const data = await res.json();
       if (data.success) {
         setBranches(prev => prev.map(b => b.id === branch.id ? { ...b, is_active: !branch.is_active } : b));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('branchesUpdated'));
+        }
       }
     } catch (err) {
       console.error("Failed to toggle status", err);
@@ -388,6 +394,9 @@ export default function ClinicBranchesPage() {
       if (res.ok && data.success) {
         setBranches(prev => prev.filter(b => b.id !== branchId));
         setDeleteBranchId(null);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('branchesUpdated'));
+        }
       } else {
         alert(data.message || "Failed to delete branch");
       }
