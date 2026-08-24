@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
 import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
@@ -178,7 +178,20 @@ export default function PatientHubPage() {
   const patientId = params.id;
   const isReadOnly = false;
 
-  const [patient, setPatient] = useState({});
+  const [patient, setPatient] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = globalApiCache.get(`/patients/${patientId}`);
+        if (cached) {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed;
+        }
+      } catch (e) {
+        console.error("Error loading initial patient cache:", e);
+      }
+    }
+    return {};
+  });
   const [balance, setBalance] = useState({ billed: 0, paid: 0, pending: 0 });
   const [activeTab, setActiveTab] = useState("consultations");
   const [loading, setLoading] = useState(true);
@@ -544,6 +557,8 @@ export default function PatientHubPage() {
   useEffect(() => {
     let isMounted = true;
     if (patientId) {
+      const isJustCreated = typeof window !== 'undefined' && sessionStorage.getItem(`just_created_patient_${patientId}`) === 'true';
+
       const exec = async (fn) => {
         const fromCache = await fn(false);
         if (fromCache && isMounted) {
@@ -551,7 +566,14 @@ export default function PatientHubPage() {
         }
       };
 
-      exec(fetchPatient);
+      if (isJustCreated) {
+        // Clear the creation flag so subsequent updates/refreshes run normally
+        sessionStorage.removeItem(`just_created_patient_${patientId}`);
+        // We already initialized the state synchronously from cache, so skip initial request
+      } else {
+        exec(fetchPatient);
+      }
+
       fetchBalance();
       exec(fetchConsultations);
       exec(fetchTreatmentPlans);

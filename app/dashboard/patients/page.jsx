@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import Cookies from "js-cookie";
 
@@ -48,6 +48,29 @@ const getPaginationGroup = (currentPage, totalPages) => {
 export default function PatientsPage() {
     const router = useRouter();
     const isReadOnly = false;
+
+    const handlePatientClick = (patient) => {
+        if (typeof window !== "undefined") {
+            try {
+                const cacheData = {
+                    body: JSON.stringify({ message: "Patient fetched successfully.", data: patient }),
+                    status: 200,
+                    statusText: "OK",
+                    headers: { "content-type": "application/json" }
+                };
+                globalApiCache.set(`/patients/${patient.id}`, cacheData);
+                
+                const patientName = `${patient.first_name} ${patient.last_name}`;
+                sessionStorage.setItem(`breadcrumb_${patient.id}`, patientName);
+                window.dispatchEvent(new CustomEvent('breadcrumb-update', {
+                    detail: { segment: patient.id, label: patientName }
+                }));
+            } catch (e) {
+                console.error("Error caching patient on click:", e);
+            }
+        }
+        router.push(`/dashboard/patients/${patient.id}`);
+    };
 
     // Patients List States
     const [patients, setPatients] = useState([]);
@@ -105,7 +128,29 @@ export default function PatientsPage() {
             if (res.ok) {
                 const result = await res.json();
                 const data = result.data || result;
-                setPatients(data.records || data || []);
+                const recordList = data.records || data || [];
+                setPatients(recordList);
+
+                // Pre-populate cache for all patients in the list
+                if (typeof window !== "undefined") {
+                    try {
+                        recordList.forEach((p) => {
+                            const cacheKey = `/patients/${p.id}`;
+                            const existing = globalApiCache.get(cacheKey);
+                            if (!existing) {
+                                const cacheData = {
+                                    body: JSON.stringify({ message: "Patient fetched successfully.", data: p }),
+                                    status: 200,
+                                    statusText: "OK",
+                                    headers: { "content-type": "application/json" }
+                                };
+                                globalApiCache.set(cacheKey, cacheData);
+                            }
+                        });
+                    } catch (e) {
+                        console.error("Error pre-populating patient list cache:", e);
+                    }
+                }
             } else {
                 const errData = await res.json().catch(() => null);
                 setError(errData?.message || `Failed to fetch patients. (Status: ${res.status})`);
@@ -418,7 +463,7 @@ export default function PatientsPage() {
                                                     <tr
                                                         className="hidden xl:table-row hover:bg-slate-50/80 transition-colors cursor-pointer animate-fade-in-up"
                                                         style={{ animationFillMode: 'both', animationDelay: `${index * 50}ms` }}
-                                                        onClick={() => router.push(`/dashboard/patients/${patient.id}`)}
+                                                        onClick={() => handlePatientClick(patient)}
                                                     >
                                                         <td className="px-6 py-4">
                                                             <div className="flex items-center gap-3">
@@ -476,7 +521,7 @@ export default function PatientsPage() {
                                                                         <button
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
-                                                                                router.push(`/dashboard/patients/${patient.id}`);
+                                                                                handlePatientClick(patient);
                                                                             }}
                                                                             className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
                                                                         >
@@ -503,7 +548,7 @@ export default function PatientsPage() {
                                                     <tr
                                                         className="xl:hidden bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-md transition-shadow cursor-pointer block p-0 animate-fade-in-up"
                                                         style={{ animationFillMode: 'both', animationDelay: `${index * 50}ms` }}
-                                                        onClick={() => router.push(`/dashboard/patients/${patient.id}`)}
+                                                        onClick={() => handlePatientClick(patient)}
                                                     >
                                                         <td className="block w-full p-5 border-b border-slate-100">
                                                             <div className="flex items-center justify-between">
@@ -525,7 +570,7 @@ export default function PatientsPage() {
                                                                 <button
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
-                                                                        router.push(`/dashboard/patients/${patient.id}`);
+                                                                        handlePatientClick(patient);
                                                                     }}
                                                                     className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors self-start mt-1"
                                                                 >
@@ -684,7 +729,30 @@ export default function PatientsPage() {
                                             {selectedPatient.first_name} {selectedPatient.last_name}
                                         </h3>
                                         <p className="text-[11px] text-slate-500 mt-1 font-mono">#{selectedPatient.file_number || "N/A"}</p>
-                                        <Link href={`/dashboard/patients/${selectedPatient.id}`}>
+                                        <Link
+                                            href={`/dashboard/patients/${selectedPatient.id}`}
+                                            onClick={() => {
+                                                if (typeof window !== "undefined") {
+                                                    try {
+                                                        const cacheData = {
+                                                            body: JSON.stringify({ message: "Patient fetched successfully.", data: selectedPatient }),
+                                                            status: 200,
+                                                            statusText: "OK",
+                                                            headers: { "content-type": "application/json" }
+                                                        };
+                                                        globalApiCache.set(`/patients/${selectedPatient.id}`, cacheData);
+                                                        
+                                                        const patientName = `${selectedPatient.first_name} ${selectedPatient.last_name}`;
+                                                        sessionStorage.setItem(`breadcrumb_${selectedPatient.id}`, patientName);
+                                                        window.dispatchEvent(new CustomEvent('breadcrumb-update', {
+                                                            detail: { segment: selectedPatient.id, label: patientName }
+                                                        }));
+                                                    } catch (e) {
+                                                        console.error(e);
+                                                    }
+                                                }
+                                            }}
+                                        >
                                             <button className="text-[11px] font-bold text-blue-600 hover:text-blue-700 mt-1">
                                                 View Full Profile →
                                             </button>

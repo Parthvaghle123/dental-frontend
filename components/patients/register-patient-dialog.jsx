@@ -22,7 +22,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
@@ -413,6 +413,28 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         onSuccess && onSuccess();
         onClose();
         if (result.data && result.data.id) {
+          if (typeof window !== "undefined") {
+            try {
+              const patientData = result.data;
+              const cacheData = {
+                body: JSON.stringify({ message: "Patient fetched successfully.", data: patientData }),
+                status: 200,
+                statusText: "OK",
+                headers: { "content-type": "application/json" }
+              };
+              globalApiCache.set(`/patients/${result.data.id}`, cacheData);
+              sessionStorage.setItem(`just_created_patient_${result.data.id}`, "true");
+
+              // Sync breadcrumb instantly
+              const patientName = `${patientData.first_name} ${patientData.last_name}`;
+              sessionStorage.setItem(`breadcrumb_${patientData.id}`, patientName);
+              window.dispatchEvent(new CustomEvent('breadcrumb-update', {
+                detail: { segment: patientData.id, label: patientName }
+              }));
+            } catch (e) {
+              console.error("Error setting patient cache/breadcrumb:", e);
+            }
+          }
           router.push(`/dashboard/patients/${result.data.id}`);
         }
       } else {
