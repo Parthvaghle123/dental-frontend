@@ -178,20 +178,19 @@ export default function PatientHubPage() {
   const patientId = params.id;
   const isReadOnly = false;
 
-  const [patient, setPatient] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = globalApiCache.get(`/patients/${patientId}`);
-        if (cached) {
-          const parsed = JSON.parse(cached.body);
-          return parsed.data || parsed;
-        }
-      } catch (e) {
-        console.error("Error loading initial patient cache:", e);
+  const [patient, setPatient] = useState({});
+
+  useEffect(() => {
+    try {
+      const cached = globalApiCache.get(`/patients/${patientId}`);
+      if (cached) {
+        const parsed = JSON.parse(cached.body);
+        setPatient(parsed.data || parsed);
       }
+    } catch (e) {
+      console.error("Error loading initial patient cache:", e);
     }
-    return {};
-  });
+  }, [patientId]);
   const [balance, setBalance] = useState({ billed: 0, paid: 0, pending: 0 });
   const [activeTab, setActiveTab] = useState("consultations");
   const [loading, setLoading] = useState(true);
@@ -297,7 +296,18 @@ export default function PatientHubPage() {
       if (res.ok) {
         toast.success("Consultation permanently deleted.");
         setDeletingConsultationId(null);
-        await fetchConsultations(true);
+        globalApiCache.invalidate("consultations");
+        globalApiCache.invalidate("treatment-plans");
+        globalApiCache.invalidate("appointments");
+        globalApiCache.invalidate("invoices");
+        globalApiCache.invalidate("prescriptions");
+        await Promise.all([
+          fetchConsultations(true),
+          fetchTreatmentPlans(true),
+          fetchAppointments(true),
+          fetchInvoices(true),
+          fetchPrescriptions(true),
+        ]);
       } else {
         const errData = await res.json().catch(() => null);
         toast.error(errData?.message || "Failed to delete consultation.");
@@ -336,7 +346,16 @@ export default function PatientHubPage() {
       if (res.ok) {
         toast.success("Treatment plan deleted successfully.");
         setDeletingTreatmentPlanId(null);
-        await fetchTreatmentPlans(true);
+        globalApiCache.invalidate("appointments");
+        globalApiCache.invalidate("invoices");
+        globalApiCache.invalidate("treatment-plans");
+        globalApiCache.invalidate("prescriptions");
+        await Promise.all([
+          fetchTreatmentPlans(true),
+          fetchAppointments(true),
+          fetchInvoices(true),
+          fetchPrescriptions(true),
+        ]);
       } else {
         const errData = await res.json().catch(() => null);
         toast.error(errData?.message || "Failed to delete treatment plan.");
