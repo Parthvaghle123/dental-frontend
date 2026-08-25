@@ -69,10 +69,10 @@ export default function FinancePage() {
     [period, dateFrom, dateTo, branchId]
   );
 
-  const fetchReports = useCallback(async () => {
+  const fetchReports = useCallback(async (isBackground = false) => {
     if (period === "custom" && (!dateFrom || !dateTo)) return;
 
-    setLoading(true);
+    if (!isBackground) setLoading(true);
     const qs = queryParams();
     try {
       const [plRes, incomeRes, expenseReportRes, expensesRes] = await Promise.all([
@@ -111,7 +111,21 @@ export default function FinancePage() {
   }, [queryParams, period, dateFrom, dateTo]);
 
   useEffect(() => {
-    if (isAuthorized) fetchReports();
+    let isMounted = true;
+    if (isAuthorized) {
+      fetchReports(false);
+
+      const interval = setInterval(() => {
+        if (isMounted) {
+          fetchReports(true);
+        }
+      }, 10000); // 10 seconds polling
+
+      return () => {
+        isMounted = false;
+        clearInterval(interval);
+      };
+    }
   }, [isAuthorized, fetchReports]);
 
 

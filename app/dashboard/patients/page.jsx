@@ -203,7 +203,17 @@ export default function PatientsPage() {
         fetchPatients(false).then((fromCache) => {
             if (fromCache && isMounted) fetchPatients(true);
         });
-        return () => { isMounted = false; };
+
+        const interval = setInterval(() => {
+            if (isMounted) {
+                fetchPatients(true);
+            }
+        }, 10000); // 10 seconds polling
+
+        return () => {
+            isMounted = false;
+            clearInterval(interval);
+        };
     }, [statusFilter]);
 
     useEffect(() => {

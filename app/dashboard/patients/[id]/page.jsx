@@ -601,6 +601,17 @@ export default function PatientHubPage() {
       exec(fetchBranchesAndDoctors);
       exec(fetchMedicalConditions);
       exec(fetchPrescriptions);
+
+      const interval = setInterval(() => {
+        if (isMounted) {
+          loadAllData(true);
+        }
+      }, 10000); // 10 seconds polling
+
+      return () => {
+        isMounted = false;
+        clearInterval(interval);
+      };
     }
     return () => { isMounted = false; };
   }, [patientId]);

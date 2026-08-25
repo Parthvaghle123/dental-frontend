@@ -1641,7 +1641,17 @@ export default function DashboardContent() {
         fetchDashboard(true);
       }
     });
-    return () => { isMounted = false; };
+
+    const interval = setInterval(() => {
+      if (isMounted) {
+        fetchDashboard(true);
+      }
+    }, 10000); // 10 seconds polling
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [fetchDashboard]);
 
   const handleStatusChange = async (appointmentId, newStatus) => {

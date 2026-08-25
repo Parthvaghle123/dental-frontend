@@ -229,52 +229,9 @@ export default function AppointmentsPage() {
   const [dateTo, setDateTo] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [todayData, setTodayData] = useState(() => {
-    if (typeof window !== "undefined") {
-      const cached = globalApiCache.get("/appointments/today?");
-      if (cached && cached.body) {
-        try {
-          const parsed = JSON.parse(cached.body);
-          const filteredData = parsed.data;
-          let flattenedAppointments = [];
-          if (filteredData && filteredData.by_doctor) {
-            filteredData.by_doctor.forEach(docGroup => {
-              const docAppts = docGroup.appointments.map(appt => ({
-                ...appt,
-                doctor: docGroup.doctor,
-                branch: appt.branch || { name: "N/A" }
-              }));
-              flattenedAppointments = [...flattenedAppointments, ...docAppts];
-            });
-          }
-          return flattenedAppointments;
-        } catch (e) {
-          return [];
-        }
-      }
-    }
-    return [];
-  });
-  const [allAppointments, setAllAppointments] = useState(() => {
-    if (typeof window !== "undefined") {
-      const cached = globalApiCache.get("/appointments?");
-      if (cached && cached.body) {
-        try {
-          const parsed = JSON.parse(cached.body);
-          return parsed.data?.data || parsed.data?.items || parsed.data || [];
-        } catch (e) {
-          return [];
-        }
-      }
-    }
-    return [];
-  });
-  const [loading, setLoading] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !globalApiCache.get("/appointments/today?");
-    }
-    return true;
-  });
+  const [todayData, setTodayData] = useState([]);
+  const [allAppointments, setAllAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Action states
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
@@ -294,7 +251,21 @@ export default function AppointmentsPage() {
          if (c && isMounted) fetchAllAppointments(true);
       });
     }
-    return () => { isMounted = false; };
+
+    const interval = setInterval(() => {
+      if (isMounted) {
+        if (activeTab === "today") {
+          fetchTodaySchedule(true);
+        } else {
+          fetchAllAppointments(true);
+        }
+      }
+    }, 10000); // 10 seconds polling
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
 
   const fetchFilters = async () => {
