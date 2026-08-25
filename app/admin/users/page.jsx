@@ -268,8 +268,8 @@ export default function AdminUsersPage() {
                     onClick={() => router.push(`/admin/users/${user.id}`)}
                     className="hover:bg-slate-50/50 transition-colors cursor-pointer"
                   >
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex items-center justify-center gap-3">
+                    <td className="px-6 py-4 text-left">
+                      <div className="flex items-center justify-start gap-3">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-sm shadow-sm border border-blue-100 shrink-0">
                           {((user.first_name || "U")[0] + (user.last_name || "")[0]).toUpperCase()}
                         </div>

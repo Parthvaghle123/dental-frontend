@@ -12,26 +12,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export default function MedicalConditionsPage() {
-  const [conditions, setConditions] = useState(() => {
-    if (typeof window !== "undefined") {
-      const cached = globalApiCache.get("/medical-conditions");
-      if (cached && cached.body) {
-        try {
-          const parsed = JSON.parse(cached.body);
-          return parsed.data || parsed || [];
-        } catch (e) {
-          return [];
-        }
-      }
-    }
-    return [];
-  });
-  const [loading, setLoading] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !globalApiCache.get("/medical-conditions");
-    }
-    return true;
-  });
+  const [conditions, setConditions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -54,9 +36,22 @@ export default function MedicalConditionsPage() {
   const [form, setForm] = useState({ name: "" });
 
   useEffect(() => {
+    // Read from cache immediately on mount (client-only, no SSR mismatch)
+    const cached = globalApiCache.get("/medical-conditions");
+    if (cached && cached.body) {
+      try {
+        const parsed = JSON.parse(cached.body);
+        const data = parsed.data || parsed || [];
+        if (data.length > 0) {
+          setConditions(data);
+          setLoading(false);
+        }
+      } catch (e) {}
+    }
+
     let isMounted = true;
     fetchData(false).then((fromCache) => {
-        if (fromCache && isMounted) fetchData(true);
+      if (fromCache && isMounted) fetchData(true);
     });
     return () => { isMounted = false; };
   }, []);

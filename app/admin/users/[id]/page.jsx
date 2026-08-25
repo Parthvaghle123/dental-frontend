@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2,
   Users,
@@ -25,6 +25,8 @@ import {
   Shield,
   ArrowLeft,
   Pencil,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -99,6 +101,9 @@ export default function UserDetailPage({ params }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -199,6 +204,37 @@ export default function UserDetailPage({ params }) {
       }
     } catch (err) {
       toast.error("Error updating status");
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    setIsDeleting(true);
+    try {
+      const res = await apiFetch(`/admin/users/${userId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("User and all associated records permanently deleted.");
+        globalApiCache.delete("/admin/users");
+        // Navigate away — no state updates after this point
+        window.location.href = "/admin/users";
+        return;
+      }
+      // Show real server error message
+      let message = "Failed to delete user.";
+      try {
+        const errData = await res.json();
+        message = errData.message || message;
+      } catch (_) {}
+      toast.error(message);
+    } catch (err) {
+      // Only show if it's not a navigation abort
+      if (err?.name !== "AbortError") {
+        toast.error("An error occurred while deleting the user.");
+      }
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -328,6 +364,98 @@ export default function UserDetailPage({ params }) {
           <ArrowLeft className="h-4 w-4 transform group-hover:-translate-x-1 transition-transform" />
           Back to Users
         </button>
+      </motion.div>
+
+      {/* User Profile Header Card */}
+      <motion.div
+        variants={itemVariants}
+        className="bg-white p-6 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-blue-100/50 transition-all duration-300"
+      >
+        <div className="flex flex-col sm:flex-row items-center gap-4.5">
+          {/* Avatar with initials */}
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-xl shadow-[0_4px_12px_-3px_rgba(59,130,246,0.15)] shrink-0">
+            {userInitials}
+          </div>
+
+          <div className="text-center sm:text-left">
+            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+              {userFullName}
+            </h2>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1.5">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100 shadow-sm whitespace-nowrap">
+                {user.role}
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-150 whitespace-nowrap">
+                {userSpecialty}
+              </span>
+              {user.organization?.name && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-750 border border-violet-100/50 whitespace-nowrap">
+                  {user.organization.name}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1 mt-3.5 text-xs font-semibold text-slate-500">
+              <span className="flex items-center justify-center sm:justify-start gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-slate-400" />
+                {user.email}
+              </span>
+              {user.phone && (
+                <span className="flex items-center justify-center sm:justify-start gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-slate-400" />
+                  {user.phone}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 shrink-0">
+          {/* Status Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
+              className="flex items-center gap-2 px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition-colors cursor-pointer"
+            >
+              <span className={`w-2 h-2 rounded-full ${user.is_active ? "bg-emerald-500" : "bg-orange-500"}`} />
+              {user.is_active ? "Active" : "Inactive"}
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+
+            {isStatusDropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setIsStatusDropdownOpen(false)}
+                />
+                <div className="absolute right-0 mt-1.5 w-36 bg-white rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-100 z-30 p-1 origin-top-right">
+                  <button
+                    onClick={() => handleStatusChange("Active")}
+                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-750 hover:bg-emerald-50 rounded-lg flex items-center gap-2 transition-colors"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    Active
+                  </button>
+                  <button
+                    onClick={() => handleStatusChange("Inactive")}
+                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-750 hover:bg-orange-50 rounded-lg flex items-center gap-2 transition-colors mt-0.5"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-orange-500" />
+                    Inactive
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Delete Button */}
+          <button
+            onClick={() => setShowDeleteConfirm(true)}
+            className="flex items-center gap-2 px-3.5 py-2 bg-red-50 text-red-650 hover:bg-red-100/70 border border-red-100/30 rounded-xl text-xs font-bold transition-all shadow-sm duration-300 cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete User
+          </button>
+        </div>
       </motion.div>
 
 
@@ -521,6 +649,41 @@ export default function UserDetailPage({ params }) {
           </div>
         </motion.div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6">
+              <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete User?</h3>
+              <p className="text-[15px] text-slate-500 leading-relaxed">
+                This action is <span className="text-red-600 font-bold">permanent</span> and <span className="text-red-600 font-bold">cannot be undone</span>. 
+                It will permanently delete this owner, their organization <strong>({user.organization?.name || "Clinic"})</strong>, 
+                all branches, staff, clinical records, patient profiles, prescriptions, billing history, and active sessions.
+              </p>
+            </div>
+            <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-6 py-2.5 border border-slate-200 bg-white text-slate-700 font-bold text-[15px] rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                autoFocus
+                disabled={isDeleting}
+                onClick={handleDeleteUser}
+                className="px-6 py-2.5 bg-[#e60000] text-white font-bold text-[15px] rounded-xl hover:bg-red-700 transition-colors shadow-sm border border-transparent disabled:opacity-70 flex items-center justify-center min-w-[120px]"
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }
