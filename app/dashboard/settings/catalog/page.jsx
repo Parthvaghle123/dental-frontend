@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import {
   ClipboardList, Search, Plus, Clock, IndianRupee,
   MoreVertical, Check, X, Activity, ChevronLeft, ChevronRight, Edit2, CheckCircle2, XCircle, ChevronsUpDown, Trash2
@@ -60,8 +60,26 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
 };
 
 export default function CatalogPage() {
-  const [procedures, setProcedures] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [procedures, setProcedures] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/catalog?is_active=true&limit=1000");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data?.records || parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !globalApiCache.get("/catalog?is_active=true&limit=1000");
+    }
+    return true;
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Active");
   const [actionDropdownOpen, setActionDropdownOpen] = useState(null);
@@ -88,10 +106,12 @@ export default function CatalogPage() {
   }, [statusFilter]);
 
   const fetchCatalog = async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    const isActiveParam = statusFilter === "Active" ? "true" : "false";
+    const url = `/catalog?is_active=${isActiveParam}&limit=1000`;
+    const hasCache = globalApiCache.get(url);
+    if (!hasCache && !skipCache) setLoading(true);
     try {
-      const isActiveParam = statusFilter === "Active" ? "true" : "false";
-      const res = await apiFetch(`/catalog?is_active=${isActiveParam}&limit=1000`, { skipCache });
+      const res = await apiFetch(url, { skipCache });
       const data = await res.json();
       if (data.success) {
         setProcedures(data.data?.records || []);
@@ -139,6 +159,7 @@ export default function CatalogPage() {
       setForm({ name: "", default_cost: "", duration_minutes: "30" });
       if (data.data) {
         setProcedures(prev => [data.data, ...prev]);
+        updateCachedList("catalog", (list) => [data.data, ...list]);
       }
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
@@ -175,6 +196,7 @@ export default function CatalogPage() {
       setEditingProcedure(null);
       if (data.data) {
         setProcedures(prev => prev.map(p => p.id === editingProcedure.id ? data.data : p));
+        updateCachedList("catalog", (list) => list.map(p => p.id === editingProcedure.id ? data.data : p));
       }
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
@@ -198,6 +220,7 @@ export default function CatalogPage() {
       }
 
       setProcedures(prev => prev.map(p => p.id === id ? { ...p, is_active: !currentStatus } : p).filter(p => (statusFilter === "Active" ? p.is_active : !p.is_active)));
+      updateCachedList("catalog", (list) => list.map(p => p.id === id ? { ...p, is_active: !currentStatus } : p));
     } catch (err) {
       alert(err.message);
     }
@@ -222,6 +245,7 @@ export default function CatalogPage() {
       setSuccess("Procedure deleted successfully.");
       setDeleteProcedureId(null);
       setProcedures(prev => prev.filter(p => p.id !== deleteProcedureId));
+      updateCachedList("catalog", (list) => list.filter(p => p.id !== deleteProcedureId));
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
       alert(err.message || "Failed to delete procedure");

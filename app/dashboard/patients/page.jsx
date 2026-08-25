@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiFetch, globalApiCache } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import Cookies from "js-cookie";
 
@@ -73,9 +73,28 @@ export default function PatientsPage() {
     };
 
     // Patients List States
-    const [patients, setPatients] = useState([]);
+    const [patients, setPatients] = useState(() => {
+        if (typeof window !== "undefined") {
+            const cached = globalApiCache.get("/patients");
+            if (cached && cached.body) {
+                try {
+                    const parsed = JSON.parse(cached.body);
+                    const list = parsed.data?.records || parsed.data || parsed || [];
+                    return list;
+                } catch (e) {
+                    return [];
+                }
+            }
+        }
+        return [];
+    });
     const [branches, setBranches] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => {
+        if (typeof window !== "undefined") {
+            return !globalApiCache.get("/patients");
+        }
+        return true;
+    });
     const [error, setError] = useState(null);
 
     // Filters & Search for List
@@ -116,13 +135,14 @@ export default function PatientsPage() {
 
     const fetchPatients = async (skipCache = false) => {
         try {
-            if (!skipCache) setLoading(true);
-            setError(null);
-
             let url = "/patients";
             if (statusFilter === "true" || statusFilter === "false") {
                 url += `?is_active=${statusFilter}`;
             }
+
+            const hasCache = globalApiCache.get(url);
+            if (!hasCache && !skipCache) setLoading(true);
+            setError(null);
 
             const res = await apiFetch(url, { skipCache });
             if (res.ok) {
@@ -200,6 +220,7 @@ export default function PatientsPage() {
             if (res.ok) {
                 toast.success(`Patient marked as ${!currentStatus ? 'Active' : 'Inactive'}`);
                 setPatients(patients.map(p => p.id === patientId ? { ...p, is_active: !currentStatus } : p));
+                updateCachedList("patients", (list) => list.map(p => p.id === patientId ? { ...p, is_active: !currentStatus } : p));
             } else {
                 toast.error("Failed to update status");
             }
@@ -693,6 +714,7 @@ export default function PatientsPage() {
                         onSuccess={(newPatient) => {
                             if (newPatient) {
                                 setPatients(prev => [newPatient, ...prev]);
+                                updateCachedList("patients", (list) => [newPatient, ...list]);
                             }
                         }}
                     />

@@ -720,11 +720,11 @@ export default function InvoiceDetailsPage() {
                   <div className="relative z-10">
                     <div
                       onClick={() => setIsPaymentModeDropdownOpen(!isPaymentModeDropdownOpen)}
-                      className={`relative flex items-center rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
+                      className={`relative flex rounded-xl border overflow-hidden transition-all bg-slate-50 cursor-pointer min-h-[46px]
                         ${isPaymentModeDropdownOpen ? "border-blue-500 ring-4 ring-blue-500/10 bg-white" : "border-slate-200 hover:bg-slate-100/50"}
                       `}
                     >
-                      <div className="bg-slate-100 border-r border-slate-200 h-full px-3 flex items-center justify-center text-slate-400 shrink-0">
+                      <div className="bg-slate-100 border-r border-slate-200 px-3 flex items-center justify-center text-slate-400 shrink-0">
                         <Wallet size={16} />
                       </div>
                       <div className="w-full pl-3 pr-10 py-3 text-sm text-slate-900 font-medium">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import {
   Search, UserPlus, Building2, User, Mail,
   Check, ChevronsUpDown, X, MoreVertical, Shield, MapPin, ChevronLeft, ChevronRight, Edit2, Trash2, UserX, UserCheck
@@ -64,9 +64,27 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
 
 export default function StaffPage() {
   const currentUserRole = typeof window !== "undefined" ? Cookies.get("user_role") : "";
-  const [staff, setStaff] = useState([]);
+  const [staff, setStaff] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/staff?is_active=true");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
   const [branches, setBranches] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !globalApiCache.get("/staff?is_active=true");
+    }
+    return true;
+  });
   const [actionDropdownOpen, setActionDropdownOpen] = useState(null);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -155,7 +173,6 @@ export default function StaffPage() {
   };
 
   const fetchStaff = async (skipCache = false) => {
-    if (!skipCache) setIsLoading(true);
     try {
       let queryParam = "";
       if (statusFilter === "Active") {
@@ -165,7 +182,10 @@ export default function StaffPage() {
       } else {
         queryParam = "is_active=false";
       }
-      const res = await apiFetch(`/staff?${queryParam}`, { skipCache });
+      const url = `/staff?${queryParam}`;
+      const hasCache = globalApiCache.get(url);
+      if (!hasCache && !skipCache) setIsLoading(true);
+      const res = await apiFetch(url, { skipCache });
       const data = await res.json();
       if (data.success && data.data) {
         setStaff(data.data);
@@ -198,8 +218,10 @@ export default function StaffPage() {
         
         if (shouldKeep) {
           setStaff(prev => prev.map(s => s.id === staffId ? { ...s, status: newStatus, is_active: newStatus === "ACTIVE" } : s));
+          updateCachedList("staff", (list) => list.map(s => s.id === staffId ? { ...s, status: newStatus, is_active: newStatus === "ACTIVE" } : s));
         } else {
           setStaff(prev => prev.filter(s => s.id !== staffId));
+          updateCachedList("staff", (list) => list.filter(s => s.id !== staffId));
         }
       } else {
         const errorData = await res.json();
@@ -223,6 +245,7 @@ export default function StaffPage() {
       if (res.ok) {
         setDeleteStaffId(null);
         setStaff(prev => prev.filter(s => s.id !== deleteStaffId));
+        updateCachedList("staff", (list) => list.filter(s => s.id !== deleteStaffId));
       }
     } catch (err) {
       console.error("Failed to delete staff", err);
@@ -308,6 +331,7 @@ export default function StaffPage() {
           
           if (shouldKeep) {
             setStaff(prev => [...prev, data.data]);
+            updateCachedList("staff", (list) => [...list, data.data]);
           }
         }
         setTimeout(() => setSuccess(null), 5000);

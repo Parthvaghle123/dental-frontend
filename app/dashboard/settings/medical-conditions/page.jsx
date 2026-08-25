@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import {
   Search, Check, X, ShieldAlert, FileText, Loader2, Plus,
   Filter, LayoutGrid, List as ListIcon, Pencil, Trash2,
@@ -12,8 +12,26 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export default function MedicalConditionsPage() {
-  const [conditions, setConditions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [conditions, setConditions] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/medical-conditions");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !globalApiCache.get("/medical-conditions");
+    }
+    return true;
+  });
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,7 +70,8 @@ export default function MedicalConditionsPage() {
   ];
 
   const fetchData = async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    const hasCache = globalApiCache.get("/medical-conditions");
+    if (!hasCache && !skipCache) setLoading(true);
     try {
       const res = await apiFetch("/medical-conditions", { skipCache });
       const data = await res.json();
@@ -139,8 +158,10 @@ export default function MedicalConditionsPage() {
         toast.success(`Medical condition ${editingId ? "updated" : "added"} successfully.`);
         if (editingId) {
           setConditions(prev => prev.map(c => c.id === editingId ? { ...c, ...data.data } : c));
+          updateCachedList("medical-conditions", (list) => list.map(c => c.id === editingId ? { ...c, ...data.data } : c));
         } else {
           setConditions(prev => [...prev, data.data]);
+          updateCachedList("medical-conditions", (list) => [...list, data.data]);
         }
         handleCloseModal();
       } else {
@@ -172,6 +193,7 @@ export default function MedicalConditionsPage() {
       if (res.ok) {
         toast.success("Medical condition deleted successfully.");
         setConditions(prev => prev.filter(c => c.id !== deletingConditionId));
+        updateCachedList("medical-conditions", (list) => list.filter(c => c.id !== deletingConditionId));
         setDeletingConditionId(null);
       } else {
         const data = await res.json();
@@ -198,6 +220,7 @@ export default function MedicalConditionsPage() {
       if (res.ok) {
         toast.success(`Condition marked as ${!condition.is_active ? 'active' : 'inactive'}.`);
         setConditions(prev => prev.map(c => c.id === condition.id ? { ...c, is_active: !condition.is_active } : c));
+        updateCachedList("medical-conditions", (list) => list.map(c => c.id === condition.id ? { ...c, is_active: !condition.is_active } : c));
       } else {
         const data = await res.json();
         toast.error(data.message || "Failed to update status.");

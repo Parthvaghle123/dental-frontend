@@ -29,7 +29,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area } from "recharts";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import {
   STATUS_STYLES,
@@ -1234,9 +1234,43 @@ export default function DashboardContent() {
   }, [hasAccess]);
 
 
-  const [loading, setLoading] = useState(true);
-  const [branches, setBranches] = useState([]);
-  const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      const hasMe = globalApiCache.get("/auth/me");
+      const hasBranches = globalApiCache.get("/branches");
+      const hasPatients = globalApiCache.get("/patients");
+      return !(hasMe && hasBranches && hasPatients);
+    }
+    return true;
+  });
+  const [branches, setBranches] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/branches");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+  const [doctors, setDoctors] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/staff?role=DOCTOR&is_active=true");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
   const [branchFilter, setBranchFilter] = useState("all");
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState("today");
@@ -1328,7 +1362,8 @@ export default function DashboardContent() {
   };
 
   const fetchDashboard = useCallback(async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    const hasCache = globalApiCache.get("/auth/me") && globalApiCache.get("/branches") && globalApiCache.get("/patients");
+    if (!hasCache && !skipCache) setLoading(true);
     try {
       const [y, m, d] = selectedDate.split("-").map(Number);
       const dateForCalc = new Date(y, m - 1, d);
@@ -1630,6 +1665,7 @@ export default function DashboardContent() {
 
       if (res.ok) {
         toast.success(`Status updated to ${newStatus}`);
+        updateCachedList("appointments", (list) => list.map(appt => appt.id === appointmentId ? { ...appt, status: newStatus } : appt));
         fetchDashboard();
       } else {
         const err = await res.json().catch(() => null);

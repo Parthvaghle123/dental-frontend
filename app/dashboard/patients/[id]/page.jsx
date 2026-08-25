@@ -1073,6 +1073,18 @@ export default function PatientHubPage() {
                 <p className="text-[15px] text-slate-500 leading-relaxed">
                   Are you sure you want to permanently delete this consultation record? This action cannot be undone and will remove all associated dental chart findings.
                 </p>
+                <div className="mt-4 p-3 bg-red-50/85 rounded-xl border border-red-100 flex gap-2.5 text-red-700 text-xs">
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-semibold block">Warning: This will also permanently delete:</span>
+                    <ul className="list-disc list-inside space-y-0.5 opacity-90">
+                      <li>Associated treatment plans</li>
+                      <li>Associated prescriptions</li>
+                      <li>Associated appointments</li>
+                      <li>Associated invoices and payments</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
               <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
                 <button
@@ -1110,8 +1122,20 @@ export default function PatientHubPage() {
               <div className="p-6">
                 <h3 className="font-bold text-slate-900 text-[22px] mb-2 leading-tight">Delete Treatment Plan?</h3>
                 <p className="text-[15px] text-slate-500 leading-relaxed">
-                  Are you sure you want to permanently delete this treatment plan? This action cannot be undone and will delete all associated plan phases and records.
+                  Are you sure you want to permanently delete this treatment plan? This action cannot be undone.
                 </p>
+                <div className="mt-4 p-3 bg-red-50/85 rounded-xl border border-red-100 flex gap-2.5 text-red-700 text-xs">
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-semibold block">Warning: This will also permanently delete:</span>
+                    <ul className="list-disc list-inside space-y-0.5 opacity-90">
+                      <li>Associated plan phases and records</li>
+                      <li>Associated prescriptions</li>
+                      <li>Associated appointments</li>
+                      <li>Associated invoices and payments</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
               <div className="p-5 border-t border-slate-50 bg-white flex justify-end gap-3">
                 <button

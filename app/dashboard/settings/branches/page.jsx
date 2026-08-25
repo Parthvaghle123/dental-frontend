@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import {
   Building2, MapPin, Phone, MessageSquare, MoreVertical, Plus,
   Search, Palette, Check, X, Building, Edit, Trash, Ban, UploadCloud, Clock
@@ -22,9 +22,27 @@ const formatTime = (timeStr) => {
 };
 
 export default function ClinicBranchesPage() {
-  const [branches, setBranches] = useState([]);
+  const [branches, setBranches] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/branches");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data || parsed || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
   const [org, setOrg] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !globalApiCache.get("/branches");
+    }
+    return true;
+  });
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -194,7 +212,8 @@ export default function ClinicBranchesPage() {
   };
 
   const fetchData = async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    const hasCache = globalApiCache.get("/branches");
+    if (!hasCache && !skipCache) setLoading(true);
     try {
       const res = await apiFetch("/branches", { skipCache });
       const data = await res.json();
@@ -350,8 +369,10 @@ export default function ClinicBranchesPage() {
       setIsModalOpen(false);
       if (isEditing) {
         setBranches(prev => prev.map(b => b.id === selectedBranch.id ? { ...b, ...data.data } : b));
+        updateCachedList("branches", (list) => list.map(b => b.id === selectedBranch.id ? { ...b, ...data.data } : b));
       } else {
         setBranches(prev => [...prev, data.data]);
+        updateCachedList("branches", (list) => [...list, data.data]);
       }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('branchesUpdated'));
@@ -373,6 +394,7 @@ export default function ClinicBranchesPage() {
       const data = await res.json();
       if (data.success) {
         setBranches(prev => prev.map(b => b.id === branch.id ? { ...b, is_active: !branch.is_active } : b));
+        updateCachedList("branches", (list) => list.map(b => b.id === branch.id ? { ...b, is_active: !branch.is_active } : b));
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('branchesUpdated'));
         }
@@ -393,6 +415,7 @@ export default function ClinicBranchesPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setBranches(prev => prev.filter(b => b.id !== branchId));
+        updateCachedList("branches", (list) => list.filter(b => b.id !== branchId));
         setDeleteBranchId(null);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('branchesUpdated'));

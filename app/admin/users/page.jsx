@@ -198,7 +198,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">User Management</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and monitor all doctor, receptionist, and owner accounts across the platform.</p>
+          <p className="text-sm text-gray-500 mt-1">Manage and monitor all clinic owner accounts across the platform.</p>
         </div>
       </div>
 
@@ -211,7 +211,7 @@ export default function AdminUsersPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Search by name, file number, mobile..."
+              placeholder="Search by name, email, clinic..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);

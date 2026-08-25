@@ -20,7 +20,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatTime, formatDate } from "@/lib/appointment-utils";
@@ -229,10 +229,52 @@ export default function AppointmentsPage() {
   const [dateTo, setDateTo] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Appointments Data
-  const [todayData, setTodayData] = useState([]);
-  const [allAppointments, setAllAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [todayData, setTodayData] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/appointments/today?");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          const filteredData = parsed.data;
+          let flattenedAppointments = [];
+          if (filteredData && filteredData.by_doctor) {
+            filteredData.by_doctor.forEach(docGroup => {
+              const docAppts = docGroup.appointments.map(appt => ({
+                ...appt,
+                doctor: docGroup.doctor,
+                branch: appt.branch || { name: "N/A" }
+              }));
+              flattenedAppointments = [...flattenedAppointments, ...docAppts];
+            });
+          }
+          return flattenedAppointments;
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+  const [allAppointments, setAllAppointments] = useState(() => {
+    if (typeof window !== "undefined") {
+      const cached = globalApiCache.get("/appointments?");
+      if (cached && cached.body) {
+        try {
+          const parsed = JSON.parse(cached.body);
+          return parsed.data?.data || parsed.data?.items || parsed.data || [];
+        } catch (e) {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !globalApiCache.get("/appointments/today?");
+    }
+    return true;
+  });
 
   // Action states
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
@@ -275,10 +317,12 @@ export default function AppointmentsPage() {
   };
 
   const fetchTodaySchedule = async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    let url = "/appointments/today?";
+    if (branchFilter !== "all") url += `branch_id=${branchFilter}&`;
+
+    const hasCache = globalApiCache.get(url);
+    if (!hasCache && !skipCache) setLoading(true);
     try {
-      let url = "/appointments/today?";
-      if (branchFilter !== "all") url += `branch_id=${branchFilter}&`;
 
       const res = await apiFetch(url, { skipCache });
       if (res.ok) {
@@ -312,14 +356,16 @@ export default function AppointmentsPage() {
   };
 
   const fetchAllAppointments = async (skipCache = false) => {
-    if (!skipCache) setLoading(true);
+    let url = "/appointments?";
+    if (branchFilter !== "all") url += `branch_id=${branchFilter}&`;
+    if (doctorFilter !== "all") url += `doctor_id=${doctorFilter}&`;
+    if (statusFilter !== "all") url += `status=${statusFilter}&`;
+    if (dateFrom) url += `date_from=${dateFrom}&`;
+    if (dateTo) url += `date_to=${dateTo}&`;
+
+    const hasCache = globalApiCache.get(url);
+    if (!hasCache && !skipCache) setLoading(true);
     try {
-      let url = "/appointments?";
-      if (branchFilter !== "all") url += `branch_id=${branchFilter}&`;
-      if (doctorFilter !== "all") url += `doctor_id=${doctorFilter}&`;
-      if (statusFilter !== "all") url += `status=${statusFilter}&`;
-      if (dateFrom) url += `date_from=${dateFrom}&`;
-      if (dateTo) url += `date_to=${dateTo}&`;
 
       const res = await apiFetch(url, { skipCache });
       if (res.ok) {
@@ -364,6 +410,7 @@ export default function AppointmentsPage() {
         const updateState = (prev) => prev.map(appt => appt.id === appointmentId ? { ...appt, status: newStatus } : appt);
         setTodayData(updateState);
         setAllAppointments(updateState);
+        updateCachedList("appointments", (list) => list.map(appt => appt.id === appointmentId ? { ...appt, status: newStatus } : appt));
       } else {
         const err = await res.json().catch(() => null);
         toast.error(err?.message || "Failed to update status");
