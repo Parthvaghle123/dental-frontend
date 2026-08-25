@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { ClockTimePicker } from "@/components/ui/clock-time-picker";
 import { motion } from "framer-motion";
+import Cookies from "js-cookie";
 
 const formatTime = (timeStr) => {
   if (!timeStr) return '--:--';
@@ -22,6 +23,7 @@ const formatTime = (timeStr) => {
 };
 
 export default function ClinicBranchesPage() {
+  const currentUserRole = typeof window !== "undefined" ? Cookies.get("user_role") : "";
   const [branches, setBranches] = useState(() => {
     if (typeof window !== "undefined") {
       const cached = globalApiCache.get("/branches");
@@ -449,12 +451,14 @@ export default function ClinicBranchesPage() {
             <p className="mt-0.5 text-sm text-slate-500">Manage physical locations, contact numbers, and appointment badge styling.</p>
           </div>
         </div>
-        <button
-          onClick={handleOpenAdd}
-          className="px-5 py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2 shrink-0"
-        >
-          <Plus className="h-4 w-4" /> Add Branch
-        </button>
+        {currentUserRole !== 'BRANCH_ADMIN' && (
+          <button
+            onClick={handleOpenAdd}
+            className="px-5 py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2 shrink-0"
+          >
+            <Plus className="h-4 w-4" /> Add Branch
+          </button>
+        )}
       </div>
 
       {/* Filters Area */}
@@ -610,44 +614,46 @@ export default function ClinicBranchesPage() {
                   </div>
                 </div>
 
-                <div className="relative">
-                  <button
-                    onClick={() => setActiveMenuId(activeMenuId === branch.id ? null : branch.id)}
-                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors border border-slate-100"
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
+                {currentUserRole !== 'BRANCH_ADMIN' && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setActiveMenuId(activeMenuId === branch.id ? null : branch.id)}
+                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors border border-slate-100"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
 
-                  {activeMenuId === branch.id && (
-                    <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-200 z-10 py-1.5 overflow-hidden animate-fade-in-up">
-                      <button
-                        onClick={() => handleOpenEdit(branch)}
-                        className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
-                      >
-                        <Edit className="h-4 w-4 text-slate-400" /> Edit Details
-                      </button>
-                      <button
-                        onClick={() => handleToggleStatus(branch)}
-                        className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
-                      >
-                        {branch.is_active ? <Ban className="h-4 w-4 text-orange-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
-                        {branch.is_active ? "Inactive" : "Active"}
-                      </button>
+                    {activeMenuId === branch.id && (
+                      <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-200 z-10 py-1.5 overflow-hidden animate-fade-in-up">
+                        <button
+                          onClick={() => handleOpenEdit(branch)}
+                          className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
+                        >
+                          <Edit className="h-4 w-4 text-slate-400" /> Edit Details
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(branch)}
+                          className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
+                        >
+                          {branch.is_active ? <Ban className="h-4 w-4 text-orange-500" /> : <Check className="h-4 w-4 text-emerald-500" />}
+                          {branch.is_active ? "Inactive" : "Active"}
+                        </button>
 
-                      <div className="h-px bg-slate-100 my-1 mx-3"></div>
+                        <div className="h-px bg-slate-100 my-1 mx-3"></div>
 
-                      <button
-                        onClick={() => {
-                          setDeleteBranchId(branch.id);
-                          setActiveMenuId(null);
-                        }}
-                        className="w-full text-left px-4 py-2 text-sm text-slate-900 hover:bg-slate-50 font-bold flex items-center gap-3 transition-colors"
-                      >
-                        <Trash className="h-4 w-4 text-slate-700" /> Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        <button
+                          onClick={() => {
+                            setDeleteBranchId(branch.id);
+                            setActiveMenuId(null);
+                          }}
+                          className="w-full text-left px-4 py-2 text-sm text-slate-900 hover:bg-slate-50 font-bold flex items-center gap-3 transition-colors"
+                        >
+                          <Trash className="h-4 w-4 text-slate-700" /> Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-4 pt-4 border-t border-slate-50">
