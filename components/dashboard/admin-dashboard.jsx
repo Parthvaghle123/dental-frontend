@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Building2,
   Users,
@@ -18,6 +18,8 @@ import {
   TrendingDown,
   MoreHorizontal,
   ChevronRight,
+  Activity,
+  CalendarClock,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -43,6 +45,113 @@ function formatCurrency(val) {
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(val);
+}
+
+function generateSparklineData(value, seed = 1) {
+  const points = 7;
+  const base = Math.max(Number(value) || 0, 1);
+  return Array.from({ length: points }, (_, i) => {
+    const progress = i / (points - 1);
+    const wave = Math.sin(i * seed * 0.9) * 0.12;
+    const v = i === points - 1 ? base : Math.max(0, Math.round(base * (0.35 + progress * 0.55 + wave)));
+    return { v };
+  });
+}
+
+function MiniSparkline({ data, strokeColor, fillColor }) {
+  return (
+    <div className="hidden sm:block w-[72px] h-[36px] shrink-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 2, right: 2, left: 0, bottom: 2 }}>
+          <Area
+            type="monotone"
+            dataKey="v"
+            stroke={strokeColor}
+            fill={fillColor}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, sparkStroke, sparkFill, delay = "0ms" }) {
+  const sparkData = generateSparklineData(value, title.length);
+  return (
+    <div
+      className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 animate-fade-in-up"
+      style={{ animationFillMode: 'both', animationDelay: delay }}
+    >
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${iconBg} flex items-center justify-center shrink-0`}>
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-500">{title}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">{value}</p>
+          {subtext && <div className="mt-0.5">{subtext}</div>}
+        </div>
+      </div>
+      <MiniSparkline data={sparkData} strokeColor={sparkStroke} fillColor={sparkFill} />
+    </div>
+  );
+}
+
+function DashboardSelect({ value, onChange, options }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between gap-1.5 pr-8 pl-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-all cursor-pointer shadow-sm min-w-[110px]"
+      >
+        <span className="truncate">{selected?.label || ""}</span>
+        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+      </button>
+      {isOpen && (
+        <div className="absolute right-0 z-50 mt-1 min-w-[130px] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                onChange(opt.value);
+                setIsOpen(false);
+              }}
+              className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-1.5 ${
+                value === opt.value
+                  ? "bg-blue-600 text-white font-semibold"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {value === opt.value ? (
+                <span className="text-white font-extrabold text-[10px]">✓</span>
+              ) : (
+                <span className="w-2.5 shrink-0" />
+              )}
+              <span>{opt.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function AdminDashboardContent() {
@@ -140,20 +249,6 @@ export default function AdminDashboardContent() {
   const totalAppointments = stats.totalAppointments ?? 0;
   const totalPatients = stats.totalPatients ?? 0;
 
-  const renderGrowth = (value) => {
-    if (value === null || value === undefined) return null;
-    const isNegative = value < 0;
-    const absVal = Math.abs(value);
-    return (
-      <p className="text-[10px] flex items-center gap-0.5 mt-1">
-        <span className={isNegative ? "text-rose-600 font-bold" : "text-emerald-600 font-bold"}>
-          {isNegative ? "▼" : "▲"} {absVal}%
-        </span>{" "}
-        <span className="text-slate-400 font-normal">from last month</span>
-      </p>
-    );
-  };
-
   const statusPieData = [
     { name: "Confirmed", value: appointmentStatus.confirmed || 0, color: "#3b82f6" },
     { name: "Completed", value: appointmentStatus.completed || 0, color: "#10b981" },
@@ -172,190 +267,225 @@ export default function AdminDashboardContent() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Admin Dashboard</h1>
-          <p className="text-sm text-gray-555 mt-1 font-medium">Overview of the platform statistics, system clinics, plans, and subscriber activity.</p>
+          <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
+          <p className="text-sm text-slate-500 mt-1">Overview of the platform statistics, system clinics, plans, and subscriber activity.</p>
         </div>
       </div>
 
       {/* Top Stats Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Card 1: Clinics */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Clinics</p>
-            <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{totalClinics}</p>
-            {renderGrowth(growth.clinics)}
-          </div>
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl shrink-0">
-            <Building2 className="h-5 w-5" />
-          </div>
-        </div>
-
-        {/* Card 2: Users */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Users</p>
-            <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{totalUsers}</p>
-            {renderGrowth(growth.users)}
-          </div>
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
-
-        {/* Card 3: Appointments */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Appts</p>
-            <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{totalAppointments}</p>
-            {renderGrowth(growth.appointments)}
-          </div>
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl shrink-0">
-            <Calendar className="h-5 w-5" />
-          </div>
-        </div>
-
-        {/* Card 4: Patients */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Patients</p>
-            <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{totalPatients}</p>
-            {renderGrowth(growth.patients)}
-          </div>
-          <div className="p-3 bg-purple-50 text-purple-600 rounded-xl shrink-0">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Clinics"
+          value={totalClinics}
+          icon={Building2}
+          iconBg="bg-blue-50"
+          iconColor="text-blue-600"
+          sparkStroke="#3B82F6"
+          sparkFill="#3B82F620"
+          delay="0ms"
+        />
+        <StatCard
+          title="Total Users"
+          value={totalUsers}
+          icon={Users}
+          iconBg="bg-emerald-50"
+          iconColor="text-emerald-600"
+          sparkStroke="#10B981"
+          sparkFill="#10B98120"
+          delay="50ms"
+        />
+        <StatCard
+          title="Total Appts"
+          value={totalAppointments}
+          icon={Calendar}
+          iconBg="bg-blue-50"
+          iconColor="text-blue-600"
+          sparkStroke="#3B82F6"
+          sparkFill="#3B82F620"
+          delay="100ms"
+        />
+        <StatCard
+          title="Total Patients"
+          value={totalPatients}
+          icon={Users}
+          iconBg="bg-purple-50"
+          iconColor="text-purple-600"
+          sparkStroke="#A855F7"
+          sparkFill="#A855F720"
+          delay="150ms"
+        />
       </div>
 
       {/* Row 2: Appointment Overview & Appointment Status (50/50 split) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Left: Appointment Overview Line Chart */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">Appointment Overview</h3>
-            <div className="relative">
-              <select
-                value={appointmentPeriod}
-                onChange={(e) => setAppointmentPeriod(e.target.value)}
-                className="appearance-none pr-7 pl-3 py-1 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors bg-white focus:outline-none cursor-pointer"
-              >
-                <option value="today">Today</option>
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="last_month">Last Month</option>
-              </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+        <div
+          className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '200ms' }}
+        >
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-white shrink-0">
+            <div className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-blue-600" />
+              <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Appointment Overview</h2>
             </div>
+            <DashboardSelect
+              value={appointmentPeriod}
+              onChange={setAppointmentPeriod}
+              options={[
+                { value: "today", label: "Today" },
+                { value: "week", label: "This Week" },
+                { value: "month", label: "This Month" },
+                { value: "last_month", label: "Last Month" },
+              ]}
+            />
           </div>
-          <div className="h-64 mt-6">
-            {(loading && !dashboardData) ? (
-              <div className="h-full flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-              </div>
-            ) : appointmentOverview.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                No appointment data available
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={appointmentOverview} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorReg" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.08} />
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    formatter={(value) => [value, "Appointments"]}
-                    contentStyle={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #e2e8f0" }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="count"
-                    stroke="#3b82f6"
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#colorReg)"
-                    dot={{ r: 5, fill: "#3b82f6", strokeWidth: 2, stroke: "#ffffff" }}
-                    activeDot={{ r: 7 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
+          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+            <div className="h-64 w-full">
+              {(loading && !dashboardData) ? (
+                <div className="h-full flex items-center justify-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+                </div>
+              ) : appointmentOverview.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+                  No appointment data available
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={appointmentOverview} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorReg" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.08} />
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                    <Tooltip
+                      formatter={(value) => [value, "Appointments"]}
+                      contentStyle={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #e2e8f0" }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      stroke="#3b82f6"
+                      strokeWidth={3}
+                      fillOpacity={1}
+                      fill="url(#colorReg)"
+                      dot={{ r: 5, fill: "#3b82f6", strokeWidth: 2, stroke: "#ffffff" }}
+                      activeDot={{ r: 7 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Right: Appointment Status Donut Chart */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <h3 className="text-sm font-bold text-slate-800">Appointment Status</h3>
-          {(loading && !dashboardData) ? (
-            <div className="flex-1 flex items-center justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-            </div>
-          ) : statusPieTotal === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm py-16">
-              No appointment data available
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col sm:flex-row items-center justify-between mt-6 px-4">
-              <div className="relative w-40 h-40">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={statusPieData}
-                      innerRadius={55}
-                      outerRadius={75}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {statusPieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-extrabold text-slate-900">{statusPieTotal}</span>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
-                </div>
+        <div
+          className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '250ms' }}
+        >
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <ClipboardList className="h-5 w-5 text-blue-600" />
+            <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Appointment Status</h2>
+          </div>
+          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            {(loading && !dashboardData) ? (
+              <div className="flex-1 flex items-center justify-center py-16">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
               </div>
-              {/* Legend */}
-              <div className="space-y-2.5 min-w-[120px]">
-                {statusPieData.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-slate-500 font-medium">{item.name}</span>
+            ) : statusPieTotal === 0 ? (
+              <div className="flex-1 flex items-center justify-center text-slate-400 text-sm py-16">
+                No appointment data available
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 mt-2">
+                  <div className="w-full sm:w-[180px] h-[180px] relative shrink-0 flex items-center justify-center mx-auto">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={statusPieData}
+                          innerRadius={58}
+                          outerRadius={82}
+                          paddingAngle={3}
+                          dataKey="value"
+                        >
+                          {statusPieData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="text-center">
+                        <p className="text-2xl font-extrabold text-slate-900">{statusPieTotal}</p>
+                        <p className="text-xs text-slate-500 font-medium">Total</p>
+                      </div>
                     </div>
-                    <span className="font-bold text-slate-800 ml-4">
-                      {item.value} <span className="text-[10px] text-slate-400 font-normal">({statusPieTotal > 0 ? Math.round(item.value / statusPieTotal * 100) : 0}%)</span>
-                    </span>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                  {/* Legend */}
+                  <div className="flex-1 w-full space-y-2.5">
+                    {statusPieData.map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-sm gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                          <span className="font-semibold text-slate-700 capitalize truncate">{item.name}</span>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-bold text-slate-900">{item.value}</span>
+                          <span className="text-slate-400 text-xs w-10 text-right">
+                            {statusPieTotal > 0 ? Math.round(item.value / statusPieTotal * 100) : 0}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Breakdown Grid at bottom */}
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-5 pt-4 border-t border-slate-100">
+                  {[
+                    { label: "Total", value: statusPieTotal },
+                    { label: "Confirmed", value: appointmentStatus.confirmed || 0 },
+                    { label: "Completed", value: appointmentStatus.completed || 0 },
+                    { label: "Pending", value: appointmentStatus.pending || 0 },
+                    { label: "Cancelled", value: appointmentStatus.cancelled || 0 },
+                  ].map((item) => (
+                    <div key={item.label} className="text-center px-1">
+                      <p className="text-base sm:text-lg font-extrabold text-slate-900">{item.value}</p>
+                      <p className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase leading-tight mt-0.5">{item.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Row 3: Recent Appointments */}
       <div className="grid grid-cols-1 gap-6">
         {/* Recent Appointments */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">Recent Appointments</h3>
+        <div
+          className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '300ms' }}
+        >
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-white shrink-0">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="h-5 w-5 text-blue-600" />
+              <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Recent Appointments</h2>
+            </div>
             <Link href="/admin/users" className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-0.5">
               <span>View All</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="mt-5 overflow-x-auto">
+          <div className="p-4 sm:p-5 flex-1 overflow-x-auto">
             {(loading && !dashboardData) ? (
               <div className="flex-1 flex items-center justify-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -365,13 +495,13 @@ export default function AdminDashboardContent() {
                 No recent appointments
               </div>
             ) : (
-              <table className="w-full text-center text-sm text-slate-500">
-                <thead className="text-[11px] text-slate-400 uppercase bg-slate-50/50">
+              <table className="w-full text-sm text-slate-500">
+                <thead className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50/50">
                   <tr>
-                    <th scope="col" className="px-4 py-3 font-semibold rounded-l-xl text-center">Patient</th>
-                    <th scope="col" className="px-4 py-3 font-semibold text-center">Doctor</th>
-                    <th scope="col" className="px-4 py-3 font-semibold text-center">Date & Time</th>
-                    <th scope="col" className="px-4 py-3 font-semibold rounded-r-xl text-center">Status</th>
+                    <th scope="col" className="px-5 py-3 text-left font-bold rounded-l-xl">Patient</th>
+                    <th scope="col" className="px-5 py-3 text-left font-bold">Doctor</th>
+                    <th scope="col" className="px-5 py-3 text-center font-bold">Date & Time</th>
+                    <th scope="col" className="px-5 py-3 text-center font-bold rounded-r-xl">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100/80">
@@ -383,32 +513,32 @@ export default function AdminDashboardContent() {
                       .toUpperCase()
                       .slice(0, 2) || "PT";
 
-                    const sampleColors = {
-                      Confirmed: "bg-blue-50 text-blue-700 border-blue-100",
-                      Completed: "bg-emerald-50 text-emerald-700 border-emerald-100",
-                      Pending: "bg-amber-50 text-amber-600 border-amber-100",
-                      Cancelled: "bg-rose-50 text-rose-600 border-rose-100",
+                    const statusStyleMap = {
+                      Confirmed: "bg-blue-50 text-blue-700 border-blue-200/60",
+                      Completed: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
+                      Pending: "bg-amber-50 text-amber-700 border-amber-200/60",
+                      Cancelled: "bg-rose-50 text-rose-700 border-rose-200/60",
                     };
 
                     return (
                       <tr key={appt.id || idx} className="hover:bg-slate-50/50 transition-colors group">
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-3">
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold shrink-0 shadow-sm text-[10px]">
                               {initials}
                             </div>
                             <div className="font-bold text-slate-800 text-xs">{appt.patientName}</div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-center">
+                        <td className="px-5 py-3.5 whitespace-nowrap text-left">
                           <div className="text-xs font-medium text-slate-600">{appt.doctorName}</div>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-center">
+                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
                           <div className="text-xs font-bold text-slate-800 leading-tight">{appt.date}</div>
-                          <div className="text-[10px] text-slate-400 font-semibold">{appt.time}</div>
+                          <div className="text-[10px] text-slate-400 font-semibold mt-0.5">{appt.time}</div>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-center">
-                          <span className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold inline-block ${sampleColors[appt.status] || "bg-slate-50 text-slate-600 border-slate-100"}`}>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
+                          <span className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold inline-block ${statusStyleMap[appt.status] || "bg-slate-50 text-slate-600 border-slate-100"}`}>
                             {appt.status}
                           </span>
                         </td>
@@ -424,32 +554,37 @@ export default function AdminDashboardContent() {
 
       {/* Row 4: Income vs Expense Overview */}
       <div className="grid grid-cols-1 gap-6">
-        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-800">Profit & Loss Overview</h3>
-            <div className="relative">
-              <select
-                value={financePeriod}
-                onChange={(e) => setFinancePeriod(e.target.value)}
-                className="appearance-none pr-7 pl-3 py-1 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors bg-white focus:outline-none cursor-pointer"
-              >
-                <option value="today">Today</option>
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="last_month">Last Month</option>
-                <option value="year">This Year</option>
-              </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+        <div
+          className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between animate-fade-in-up"
+          style={{ animationFillMode: 'both', animationDelay: '350ms' }}
+        >
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-white shrink-0">
+            <div className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-blue-600" />
+              <h2 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Profit & Loss Overview</h2>
             </div>
+            <DashboardSelect
+              value={financePeriod}
+              onChange={setFinancePeriod}
+              options={[
+                { value: "today", label: "Today" },
+                { value: "week", label: "This Week" },
+                { value: "month", label: "This Month" },
+                { value: "last_month", label: "Last Month" },
+                { value: "year", label: "This Year" },
+              ]}
+            />
           </div>
-          <div className="w-full">
-            {(loading && !dashboardData) ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-              </div>
-            ) : (
-              <ProfitLossChart trend={profitLoss} />
-            )}
+          <div className="p-4 sm:p-5 flex-1 w-full">
+            <div className="mt-2">
+              {(loading && !dashboardData) ? (
+                <div className="flex items-center justify-center h-64">
+                  <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+                </div>
+              ) : (
+                <ProfitLossChart trend={profitLoss} />
+              )}
+            </div>
           </div>
         </div>
       </div>

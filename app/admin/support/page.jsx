@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useRouter } from "next/navigation";
+import { ResponsiveContainer, AreaChart, Area } from "recharts";
 
 
 const getPaginationGroup = (currentPage, totalPages) => {
@@ -31,6 +32,58 @@ const getPaginationGroup = (currentPage, totalPages) => {
   if (currentPage >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
   return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
 };
+
+// Helper to generate sparkline data
+function generateSparklineData(value, seed = 1) {
+  const points = 7;
+  const base = Math.max(Number(value) || 0, 1);
+  return Array.from({ length: points }, (_, i) => {
+    const progress = i / (points - 1);
+    const wave = Math.sin(i * seed * 0.9) * 0.12;
+    const v = i === points - 1 ? base : Math.max(0, Math.round(base * (0.35 + progress * 0.55 + wave)));
+    return { v };
+  });
+}
+
+// Sparkline component matching the dashboard design
+function MiniSparkline({ data, strokeColor, fillColor }) {
+  return (
+    <div className="hidden sm:block w-[72px] h-[36px] shrink-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 2, right: 2, left: 0, bottom: 2 }}>
+          <Area
+            type="monotone"
+            dataKey="v"
+            stroke={strokeColor}
+            fill={fillColor}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+// Standard StatCard component
+function StatCard({ title, value, icon: Icon, iconBg, iconColor, sparkStroke, sparkFill }) {
+  const sparkData = generateSparklineData(value, title.length);
+  return (
+    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 h-[104px]">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-500">{title}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">{value}</p>
+        </div>
+      </div>
+      <MiniSparkline data={sparkData} strokeColor={sparkStroke} fillColor={sparkFill} />
+    </div>
+  );
+}
 
 export default function AdminSupportPage() {
   const [tickets, setTickets] = useState([]);
@@ -165,55 +218,52 @@ export default function AdminSupportPage() {
       </div>
 
       {/* Stats Summary Rows */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.01)] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Tickets</p>
-            <h3 className="text-3xl font-extrabold text-slate-800 mt-1.5">{totalCount}</h3>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500">
-            <HelpCircle size={22} />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.01)] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Open</p>
-            <h3 className="text-3xl font-extrabold text-amber-600 mt-1.5">{openCount}</h3>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500">
-            <AlertCircle size={22} />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.01)] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">In Progress</p>
-            <h3 className="text-3xl font-extrabold text-blue-600 mt-1.5">{progressCount}</h3>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500">
-            <Clock size={22} />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.01)] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Resolved</p>
-            <h3 className="text-3xl font-extrabold text-emerald-600 mt-1.5">{resolvedCount}</h3>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-500">
-            <CheckCircle2 size={22} />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <StatCard
+          title="Total Tickets"
+          value={totalCount}
+          icon={HelpCircle}
+          iconBg="bg-slate-50"
+          iconColor="text-slate-500"
+          sparkStroke="#94A3B8"
+          sparkFill="#94A3B820"
+        />
+        <StatCard
+          title="Open"
+          value={openCount}
+          icon={AlertCircle}
+          iconBg="bg-amber-50"
+          iconColor="text-amber-500"
+          sparkStroke="#F59E0B"
+          sparkFill="#F59E0B20"
+        />
+        <StatCard
+          title="In Progress"
+          value={progressCount}
+          icon={Clock}
+          iconBg="bg-blue-50"
+          iconColor="text-blue-500"
+          sparkStroke="#3B82F6"
+          sparkFill="#3B82F620"
+        />
+        <StatCard
+          title="Resolved"
+          value={resolvedCount}
+          icon={CheckCircle2}
+          iconBg="bg-emerald-50"
+          iconColor="text-emerald-500"
+          sparkStroke="#10B981"
+          sparkFill="#10B98120"
+        />
       </div>
 
       {/* Main Card with Toolbar & Table */}
-      <div className="bg-white rounded-2xl border border-gray-150 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.04)]">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col w-full">
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-4 bg-white">
           {/* Search */}
           <div className="relative w-full max-w-sm">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
               placeholder="Search by name, clinic, problem..."
@@ -222,14 +272,14 @@ export default function AdminSupportPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="pl-10 h-10 w-full text-sm text-gray-900 border border-gray-200 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-400 shadow-sm"
+              className="pl-10 h-10 w-full text-sm text-slate-700 border border-slate-200 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-sm"
             />
           </div>
           
           {/* Filters */}
           <div className="flex items-center gap-3">
             {/* Status Filter Toggle */}
-            <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+            <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
               {["ALL", "OPEN", "IN_PROGRESS", "RESOLVED"].map(status => (
                 <button
                   key={status}
@@ -237,10 +287,10 @@ export default function AdminSupportPage() {
                     setStatusFilter(status);
                     setCurrentPage(1);
                   }}
-                  className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                     statusFilter === status
                       ? "bg-blue-50 text-blue-600"
-                      : "text-gray-500 hover:text-gray-700"
+                      : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   {status.replace("_", " ")}
@@ -251,7 +301,7 @@ export default function AdminSupportPage() {
         </div>
 
         {/* Tickets Table */}
-        <div className="border-t border-gray-100">
+        <div className="border-t border-slate-100/60">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Loader2 className="animate-spin text-blue-600" size={32} />
@@ -268,8 +318,8 @@ export default function AdminSupportPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full text-left text-sm text-gray-600 min-w-[800px]">
-              <thead className="bg-white text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-gray-100">
+            <table className="w-full text-left text-sm text-slate-600 min-w-[800px]">
+              <thead className="bg-white text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                 <tr>
                   <th className="px-6 py-4 text-center">User</th>
                   <th className="px-6 py-4 text-center">Role / ID</th>
@@ -278,7 +328,7 @@ export default function AdminSupportPage() {
                   <th className="px-6 py-4 text-center">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-slate-100/60 bg-white">
                 {paginatedTickets.map((ticket) => (
                   <tr
                     key={ticket.id}
@@ -287,7 +337,7 @@ export default function AdminSupportPage() {
                   >
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-sm shadow-sm border border-blue-100 shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-sm shadow-[0_2px_8px_-3px_rgba(59,130,246,0.15)] shrink-0 border border-blue-100">
                           {((ticket.user?.first_name || "U")[0] + (ticket.user?.last_name || "")[0]).toUpperCase()}
                         </div>
                         <p className="font-bold text-slate-900 text-sm whitespace-nowrap">
@@ -296,12 +346,12 @@ export default function AdminSupportPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center justify-center px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-sm whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-55 bg-opacity-80 text-slate-500 border border-slate-200 shadow-sm whitespace-nowrap">
                         {ticket.user?.role || "USER"}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center justify-center gap-1.5 whitespace-nowrap">
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wide flex items-center justify-center gap-1.5 whitespace-nowrap">
                         {ticket.organization?.name || "No Clinic"}
                         <span className="text-slate-300">•</span>
                         <span className="text-slate-400 normal-case">
@@ -323,7 +373,7 @@ export default function AdminSupportPage() {
                             e.stopPropagation();
                             setOpenDropdownId(openDropdownId === ticket.id ? null : ticket.id);
                           }}
-                          className={`px-3 py-1.5 rounded-xl border text-[10px] font-extrabold flex items-center gap-1.5 transition-all outline-none mx-auto ${
+                          className={`px-3 py-1.5 rounded-lg border text-[10px] font-extrabold flex items-center gap-1.5 transition-all outline-none mx-auto shadow-sm cursor-pointer ${
                             ticket.status === "RESOLVED" ? "opacity-80 cursor-not-allowed" : "cursor-pointer"
                           } ${getStatusBadgeClass(
                             ticket.status
@@ -346,7 +396,7 @@ export default function AdminSupportPage() {
                                   setOpenDropdownId(null);
                                 }}
                             ></div>
-                            <div className="absolute right-0 mt-2 w-44 bg-white rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-100 z-20 p-2 origin-top-right">
+                            <div className="absolute right-0 mt-2 w-44 bg-white rounded-lg shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-200 z-20 p-1 origin-top-right">
                               {["OPEN", "IN_PROGRESS", "RESOLVED"]
                                 .filter(status => {
                                   if (ticket.status === "OPEN") {
@@ -365,8 +415,8 @@ export default function AdminSupportPage() {
                                       handleStatusChange(ticket.id, status);
                                       setOpenDropdownId(null);
                                     }}
-                                    className={`w-full text-left px-3 py-2 text-[12px] font-semibold hover:bg-slate-50 rounded-xl flex items-center gap-3 transition-colors ${
-                                      ticket.status === status ? "text-blue-600 font-bold bg-blue-50/40" : "text-slate-600"
+                                    className={`w-full text-left px-2.5 py-2 text-[12px] font-bold hover:bg-slate-50 rounded-md flex items-center gap-3 transition-colors ${
+                                      ticket.status === status ? "text-blue-600 font-extrabold bg-blue-50/40" : "text-slate-700"
                                     }`}
                                   >
                                     <span className={`w-2 h-2 rounded-full ${

@@ -45,13 +45,57 @@ import { apiFetch, globalApiCache } from "@/lib/api";
 import { toast } from "sonner";
 import ProfitLossChart from "@/components/finance/profit-loss-chart";
 
-// Mock Chart Data matching the reference design
+// Helper to generate sparkline data
+function generateSparklineData(value, seed = 1) {
+  const points = 7;
+  const base = Math.max(Number(value) || 0, 1);
+  return Array.from({ length: points }, (_, i) => {
+    const progress = i / (points - 1);
+    const wave = Math.sin(i * seed * 0.9) * 0.12;
+    const v = i === points - 1 ? base : Math.max(0, Math.round(base * (0.35 + progress * 0.55 + wave)));
+    return { v };
+  });
+}
 
+// Sparkline component matching the dashboard design
+function MiniSparkline({ data, strokeColor, fillColor }) {
+  return (
+    <div className="hidden sm:block w-[72px] h-[36px] shrink-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 2, right: 2, left: 0, bottom: 2 }}>
+          <Area
+            type="monotone"
+            dataKey="v"
+            stroke={strokeColor}
+            fill={fillColor}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
 
-
-
-
-
+// Standard StatCard component
+function StatCard({ title, value, icon: Icon, iconBg, iconColor, sparkStroke, sparkFill }) {
+  const sparkData = generateSparklineData(value, title.length);
+  return (
+    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 h-[104px]">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-505">{title}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">{value}</p>
+        </div>
+      </div>
+      <MiniSparkline data={sparkData} strokeColor={sparkStroke} fillColor={sparkFill} />
+    </div>
+  );
+}
 // Glassmorphism Tooltip for Recharts
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -355,41 +399,30 @@ export default function UserDetailPage({ params }) {
       animate="show"
       className="space-y-6 w-full pb-10 px-1"
     >
-      {/* Top Breadcrumb / Action header */}
-      <motion.div variants={itemVariants} className="flex items-center justify-between">
-        <button
-          onClick={() => router.push("/admin/users")}
-          className="group flex items-center gap-2 text-sm font-bold text-slate-450 hover:text-slate-800 transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4 transform group-hover:-translate-x-1 transition-transform" />
-          Back to Users
-        </button>
-      </motion.div>
-
       {/* User Profile Header Card */}
       <motion.div
         variants={itemVariants}
-        className="bg-white p-6 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-blue-100/50 transition-all duration-300"
+        className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-md transition-all duration-305"
       >
         <div className="flex flex-col sm:flex-row items-center gap-4.5">
           {/* Avatar with initials */}
-          <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-xl shadow-[0_4px_12px_-3px_rgba(59,130,246,0.15)] shrink-0">
+          <div className="w-16 h-16 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 font-extrabold text-xl shadow-[0_2px_8px_-3px_rgba(59,130,246,0.15)] shrink-0 border border-blue-100">
             {userInitials}
           </div>
 
           <div className="text-center sm:text-left">
-            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-xl font-bold text-slate-905 tracking-tight">
               {userFullName}
             </h2>
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1.5">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100 shadow-sm whitespace-nowrap">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-105 shadow-sm whitespace-nowrap">
                 {user.role}
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-150 whitespace-nowrap">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-55 bg-opacity-80 text-slate-500 border border-slate-200 whitespace-nowrap">
                 {userSpecialty}
               </span>
               {user.organization?.name && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-750 border border-violet-100/50 whitespace-nowrap">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">
                   {user.organization.name}
                 </span>
               )}
@@ -414,9 +447,9 @@ export default function UserDetailPage({ params }) {
           <div className="relative">
             <button
               onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
-              className="flex items-center gap-2 px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 border border-slate-200 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition-colors cursor-pointer"
             >
-              <span className={`w-2 h-2 rounded-full ${user.is_active ? "bg-emerald-500" : "bg-orange-500"}`} />
+              <span className={`w-2 h-2 rounded-full ${user.is_active ? "bg-emerald-500" : "bg-orange-505"}`} />
               {user.is_active ? "Active" : "Inactive"}
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             </button>
@@ -427,17 +460,17 @@ export default function UserDetailPage({ params }) {
                   className="fixed inset-0 z-20"
                   onClick={() => setIsStatusDropdownOpen(false)}
                 />
-                <div className="absolute right-0 mt-1.5 w-36 bg-white rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] border border-slate-100 z-30 p-1 origin-top-right">
+                <div className="absolute right-0 mt-1.5 w-36 bg-white rounded-lg shadow-lg border border-slate-200 z-30 p-1 origin-top-right">
                   <button
                     onClick={() => handleStatusChange("Active")}
-                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-750 hover:bg-emerald-50 rounded-lg flex items-center gap-2 transition-colors"
+                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-emerald-50 rounded-md flex items-center gap-2 transition-colors"
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                     Active
                   </button>
                   <button
                     onClick={() => handleStatusChange("Inactive")}
-                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-750 hover:bg-orange-50 rounded-lg flex items-center gap-2 transition-colors mt-0.5"
+                    className="w-full text-left px-2.5 py-2 text-xs font-bold text-slate-750 hover:bg-orange-50 rounded-md flex items-center gap-2 transition-colors mt-0.5"
                   >
                     <span className="w-2 h-2 rounded-full bg-orange-500" />
                     Inactive
@@ -450,7 +483,7 @@ export default function UserDetailPage({ params }) {
           {/* Delete Button */}
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="flex items-center gap-2 px-3.5 py-2 bg-red-50 text-red-650 hover:bg-red-100/70 border border-red-100/30 rounded-xl text-xs font-bold transition-all shadow-sm duration-300 cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 bg-red-50 text-red-600 hover:bg-red-100/70 border border-red-200 rounded-lg text-xs font-bold transition-all shadow-sm duration-300 cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
             Delete User
@@ -461,96 +494,84 @@ export default function UserDetailPage({ params }) {
 
       <motion.div
         variants={containerVariants}
-        className="grid grid-cols-2 xl:grid-cols-3 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {/* Total Clinics */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-violet-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-violet-50 flex items-center justify-center text-violet-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(139,92,246,0.08)]">
-            <Building2 className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Clinics</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalClinics}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Clinics"
+            value={totalClinics}
+            icon={Building2}
+            iconBg="bg-violet-50"
+            iconColor="text-violet-600"
+            sparkStroke="#8B5CF6"
+            sparkFill="#8B5CF620"
+          />
         </motion.div>
 
         {/* Total Patients */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-emerald-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(16,185,129,0.08)]">
-            <Users className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Patients</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalPatients}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Patients"
+            value={totalPatients}
+            icon={Users}
+            iconBg="bg-emerald-50"
+            iconColor="text-emerald-600"
+            sparkStroke="#10B981"
+            sparkFill="#10B98120"
+          />
         </motion.div>
 
         {/* Total Appointments */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-indigo-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(99,102,241,0.08)]">
-            <Calendar className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Appts</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalAppointments}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Appointments"
+            value={totalAppointments}
+            icon={Calendar}
+            iconBg="bg-blue-50"
+            iconColor="text-blue-600"
+            sparkStroke="#3B82F6"
+            sparkFill="#3B82F620"
+          />
         </motion.div>
 
         {/* Total Invoices */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-amber-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(245,158,11,0.08)]">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Invoices</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalInvoices}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Invoices"
+            value={totalInvoices}
+            icon={FileText}
+            iconBg="bg-amber-50"
+            iconColor="text-amber-600"
+            sparkStroke="#F59E0B"
+            sparkFill="#F59E0B20"
+          />
         </motion.div>
 
         {/* Total Treatments */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-fuchsia-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-fuchsia-50 flex items-center justify-center text-fuchsia-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(217,70,239,0.08)]">
-            <Layers className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Treatments</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalTreatments}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Treatments"
+            value={totalTreatments}
+            icon={Layers}
+            iconBg="bg-fuchsia-50"
+            iconColor="text-fuchsia-605"
+            sparkStroke="#D946EF"
+            sparkFill="#D946EF20"
+          />
         </motion.div>
 
         {/* Total Consultations */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -4, shadow: "0 10px 15px -3px rgba(0,0,0,0.05)" }}
-          className="bg-white p-4 rounded-3xl border border-slate-100 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex items-center gap-3.5 hover:border-rose-100/50 transition-all duration-300 cursor-pointer"
-        >
-          <div className="w-11 h-11 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 shrink-0 shadow-[0_2px_8px_-3px_rgba(244,63,94,0.08)]">
-            <ClipboardList className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Total Consultations</p>
-            <p className="text-xl font-black text-slate-800 mt-2">{totalConsultations}</p>
-          </div>
+        <motion.div variants={itemVariants}>
+          <StatCard
+            title="Total Consultations"
+            value={totalConsultations}
+            icon={ClipboardList}
+            iconBg="bg-rose-50"
+            iconColor="text-rose-600"
+            sparkStroke="#F43F5E"
+            sparkFill="#F43F5E20"
+          />
         </motion.div>
       </motion.div>
 
@@ -559,69 +580,90 @@ export default function UserDetailPage({ params }) {
         {/* Appointment Overview Area Chart */}
         <motion.div
           variants={itemVariants}
-          className="bg-white p-5 rounded-3xl border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.02)]"
+          className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col w-full"
         >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-extrabold text-slate-800 text-sm tracking-tight">Appointment Overview</h3>
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-blue-650" />
+            <h3 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Appointment Overview</h3>
           </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={formattedApptOverview} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorOverview" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" stroke="#cbd5e1" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#cbd5e1" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area type="monotone" dataKey="Appointments" stroke="#6366f1" strokeWidth={2.5} fillOpacity={1} fill="url(#colorOverview)" dot={{ r: 4, strokeWidth: 1.5, fill: "#fff" }} />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="p-4 sm:p-5 flex-1 w-full">
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={formattedApptOverview} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorOverview" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" stroke="#cbd5e1" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#cbd5e1" fontSize={11} tickLine={false} axisLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area type="monotone" dataKey="Appointments" stroke="#6366f1" strokeWidth={2.5} fillOpacity={1} fill="url(#colorOverview)" dot={{ r: 4, strokeWidth: 1.5, fill: "#fff" }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </motion.div>
 
         {/* Appointment Status Donut Chart */}
         <motion.div
           variants={itemVariants}
-          className="bg-white p-5 rounded-3xl border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.02)] flex flex-col justify-between"
+          className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col w-full"
         >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-extrabold text-slate-800 text-sm tracking-tight">Appointment Status</h3>
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <Users className="h-5 w-5 text-blue-655" />
+            <h3 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Appointment Status</h3>
           </div>
-          <div className="flex items-center justify-between px-4 gap-2 flex-1">
-            {/* Pie Chart */}
-            <div className="relative w-40 h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={apptStatusWithPercentages}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={58}
-                    outerRadius={78}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {apptStatusWithPercentages.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-black text-slate-800 tracking-tight leading-none">{totalApptStatus}</span>
-                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mt-1.5">Total</span>
+          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div className="flex flex-col sm:flex-row items-center justify-between px-4 gap-6 flex-1 py-4">
+              {/* Pie Chart */}
+              <div className="relative w-40 h-40 shrink-0 mx-auto sm:mx-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={apptStatusWithPercentages}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={58}
+                      outerRadius={82}
+                      paddingAngle={apptStatusWithPercentages.filter(x => x.value > 0).length > 1 ? 2 : 0}
+                      dataKey="value"
+                    >
+                      {apptStatusWithPercentages.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <div className="text-center">
+                    <p className="text-2xl font-extrabold text-slate-900">{totalApptStatus}</p>
+                    <p className="text-xs text-slate-500 font-medium">Total</p>
+                  </div>
+                </div>
+              </div>
+              {/* Legends list */}
+              <div className="flex-1 w-full space-y-2.5">
+                {apptStatusWithPercentages.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between text-sm gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      <span className="font-semibold text-slate-700 capitalize truncate">{item.name}</span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-bold text-slate-900">{item.value}</span>
+                      <span className="text-slate-400 text-xs w-12 text-right">({item.percentage})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            {/* Legends list */}
-            <div className="space-y-2.5">
-              {apptStatusWithPercentages.map((item, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs">
-                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                  <div className="min-w-[65px] font-bold text-slate-500 truncate">{item.name}</div>
-                  <div className="font-black text-slate-800 whitespace-nowrap">{item.value} <span className="text-[10px] font-semibold text-slate-400">({item.percentage})</span></div>
+            <div className="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-slate-100 w-full">
+              {apptStatusWithPercentages.map((item) => (
+                <div key={item.name} className="text-center px-1">
+                  <p className="text-base sm:text-lg font-extrabold text-slate-900">{item.value}</p>
+                  <p className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase leading-tight mt-0.5">{item.name}</p>
                 </div>
               ))}
             </div>
@@ -634,12 +676,13 @@ export default function UserDetailPage({ params }) {
         {/* Income & Expense Bar Chart */}
         <motion.div
           variants={itemVariants}
-          className="bg-white p-5 rounded-3xl border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.02)]"
+          className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col w-full"
         >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-extrabold text-slate-800 text-sm tracking-tight">Profit & Loss Overview</h3>
+          <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-blue-650" />
+            <h3 className="text-sm font-bold text-slate-900 tracking-wide uppercase">Profit & Loss Overview</h3>
           </div>
-          <div className="w-full">
+          <div className="p-4 sm:p-5 flex-1 w-full">
             <ProfitLossChart trend={formattedIncomeExpense.map(d => ({
               date: d.name,
               income: d.Income,

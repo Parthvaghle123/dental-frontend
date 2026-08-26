@@ -25,7 +25,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-import FeatureTooltip from '@/components/FeatureTooltip';
 
 const AnimatedCounter = ({ from = 0, to, duration = 2, suffix = "", prefix = "", decimals = 0 }) => {
   const nodeRef = useRef(null);
@@ -182,7 +181,6 @@ const Hero = () => (
           <Link href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
             Get Started <ArrowRight size={18} />
           </Link>
-          <FeatureTooltip text="Start your clinic setup!" direction="left" position="bottom" className="left-4 top-[100%] mt-2 hidden sm:flex" />
           <button className="flex items-center gap-2 px-8 py-3.5 bg-white text-gray-700 font-bold rounded-xl border border-gray-200 hover:bg-gray-50 transition-all">
             <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
               <Play size={12} className="text-blue-600 ml-0.5 fill-blue-600" />
@@ -306,7 +304,6 @@ const Stats = () => (
 
       </div>
       </div>
-      <FeatureTooltip text="100+ Powerful Features!" direction="left" className="-right-12 -top-6 hidden lg:flex z-50" />
     </motion.div>
   </section>
 );
@@ -378,7 +375,6 @@ const Features = () => (
             <p className="text-gray-500 text-xs leading-relaxed">{feature.desc}</p>
           </motion.div>
         ))}
-        <FeatureTooltip text="Patients can book appointments 24/7  interaction" direction="left" className="-right-16 -top-16 hidden lg:flex" />
       </motion.div>
     </div>
   </section>
@@ -563,7 +559,6 @@ const Productivity = () => {
               </div>
             </div>
           </motion.div>
-          <FeatureTooltip text="Schedule, Organize & Manage Appointments" direction="right" className="-left-20 -top-12 hidden xl:flex" />
         </motion.div>
 
         {/* Content */}
@@ -829,7 +824,6 @@ const InternSection = ({ onOpenModal }) => {
                   <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
                   <div className="absolute inset-0 bg-white/10 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></div>
                 </Link>
-                <FeatureTooltip text="Keepstart your career!" direction="left" className="-right-16 -top-10 hidden md:flex" />
               </div>
             </div>
 
@@ -1314,7 +1308,6 @@ const VideoShowcase = () => {
             </motion.div>
           ))}
         </div>
-        <FeatureTooltip text="See real clinical workflows" direction="left" className="right-[12rem] top-[6rem] hidden lg:flex" />
       </div>
     </section>
   );
