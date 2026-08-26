@@ -232,6 +232,37 @@ export default function PatientHubPage() {
   const [deletingInvoiceId, setDeletingInvoiceId] = useState(null);
   const [isDeletingInvoice, setIsDeletingInvoice] = useState(false);
 
+  // Info Modal states
+  const [infoRecord, setInfoRecord] = useState(null);
+  const [infoType, setInfoType] = useState(null);
+  const [infoLoading, setInfoLoading] = useState(false);
+
+  const handleInfoClick = async (type, item) => {
+    setInfoType(type);
+    setInfoRecord(item);
+    setInfoLoading(true);
+    try {
+      let endpoint = "";
+      if (type === "consultation") endpoint = `/consultations/${item.id}`;
+      else if (type === "treatment-plan") endpoint = `/treatment-plans/${item.id}`;
+      else if (type === "appointment") endpoint = `/appointments/${item.id}`;
+      else if (type === "invoice") endpoint = `/invoices/${item.id}`;
+
+      const res = await apiFetch(endpoint, { skipCache: true });
+      if (res.ok) {
+        const body = await res.json();
+        const responseData = body.data || body;
+        setInfoRecord(responseData);
+      } else {
+        throw new Error("Failed to fetch info details");
+      }
+    } catch (err) {
+      console.error(`Error fetching ${type} info:`, err);
+    } finally {
+      setInfoLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (showNewConsultationModal && branches.length > 0 && !consultationForm.branch_id) {
       const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
@@ -786,7 +817,7 @@ export default function PatientHubPage() {
 
 
       {/* Tabs */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm xl:overflow-visible overflow-hidden">
         {/* Tab Navigation */}
         <div className="border-b border-gray-100 bg-gray-50/50">
           <div className="flex flex-wrap gap-2 p-3">
@@ -830,6 +861,7 @@ export default function PatientHubPage() {
                 onAdd={() => setShowNewConsultationModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingConsultationId(id)}
+                onInfoClick={(item) => handleInfoClick("consultation", item)}
               />
             )}
             {activeTab === "treatment-plans" && (
@@ -839,6 +871,7 @@ export default function PatientHubPage() {
                 onAdd={() => setShowCreateTreatmentPlanModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingTreatmentPlanId(id)}
+                onInfoClick={(item) => handleInfoClick("treatment-plan", item)}
               />
             )}
             {activeTab === "appointments" && (
@@ -849,6 +882,7 @@ export default function PatientHubPage() {
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingAppointmentId(id)}
                 onViewClick={(app) => setViewingAppointment(app)}
+                onInfoClick={(item) => handleInfoClick("appointment", item)}
               />
             )}
             {activeTab === "invoices" && (
@@ -858,6 +892,7 @@ export default function PatientHubPage() {
                 onAdd={() => setShowCreateInvoiceModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingInvoiceId(id)}
+                onInfoClick={(item) => handleInfoClick("invoice", item)}
               />
             )}
             {activeTab === "medical-history" && (
@@ -1034,6 +1069,20 @@ export default function PatientHubPage() {
             onSuccess={async () => {
               await fetchAppointments(true);
               setActiveTab("appointments");
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {infoType && (
+          <RecordInfoModal
+            type={infoType}
+            record={infoRecord}
+            loading={infoLoading}
+            onClose={() => {
+              setInfoType(null);
+              setInfoRecord(null);
             }}
           />
         )}
@@ -1338,7 +1387,7 @@ export default function PatientHubPage() {
 }
 
 // Consultations Tab Component
-function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDeleteClick }) {
+function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDeleteClick, onInfoClick }) {
   const router = useRouter();
   const safeConsultations = Array.isArray(consultations) ? consultations : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1366,7 +1415,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
           <Plus className="h-4 w-4" /> Add Consultation
         </Button>
       </div>
-      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm xl:overflow-visible overflow-hidden">
         {safeConsultations.length === 0 ? (
           <div className="text-center py-12">
             <Stethoscope size={40} className="text-gray-300 mx-auto mb-3" />
@@ -1467,6 +1516,16 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                                   View
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onInfoClick(consultation);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  Info
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -1545,6 +1604,16 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                                       View
                                     </button>
                                     <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onInfoClick(consultation);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      Info
+                                    </button>
+                                    <button
                                       disabled={isReadOnly}
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -1582,7 +1651,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
 }
 
 // Treatment Plans Tab Component
-function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick }) {
+function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick, onInfoClick }) {
   const router = useRouter();
   const safePlans = Array.isArray(treatmentPlans) ? treatmentPlans : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1610,7 +1679,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick })
           <Plus className="h-4 w-4" /> Add Plan
         </Button>
       </div>
-      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm xl:overflow-visible overflow-hidden">
         {safePlans.length === 0 ? (
           <div className="text-center py-12">
             <Activity size={40} className="text-gray-300 mx-auto mb-3" />
@@ -1713,6 +1782,16 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick })
                                   View
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onInfoClick(plan);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  Info
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -1800,6 +1879,16 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick })
                                       View
                                     </button>
                                     <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onInfoClick(plan);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      Info
+                                    </button>
+                                    <button
                                       disabled={isReadOnly}
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -1837,7 +1926,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick })
 }
 
 // Appointments Tab Component
-function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onViewClick }) {
+function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onViewClick, onInfoClick }) {
   const router = useRouter();
   const safeAppointments = Array.isArray(appointments) ? appointments : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1865,7 +1954,7 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
           <Plus className="h-4 w-4" /> Add Appointment
         </Button>
       </div>
-      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm xl:overflow-visible overflow-hidden">
         {safeAppointments.length === 0 ? (
           <div className="text-center py-12">
             <Calendar size={40} className="text-gray-300 mx-auto mb-3" />
@@ -1965,6 +2054,16 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                                   View
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onInfoClick(appointment);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  Info
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -2048,6 +2147,16 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                                     View
                                   </button>
                                   <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMenuId(null);
+                                      onInfoClick(appointment);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                  >
+                                    Info
+                                  </button>
+                                  <button
                                     disabled={isReadOnly}
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -2084,7 +2193,7 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
 }
 
 // Invoices Tab Component
-function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
+function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick, onInfoClick }) {
   const router = useRouter();
   const safeInvoices = Array.isArray(invoices) ? invoices : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -2112,7 +2221,7 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
           <Plus className="h-4 w-4" /> Add Invoice
         </Button>
       </div>
-      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="space-y-4 bg-white rounded-xl border border-slate-200 shadow-sm xl:overflow-visible overflow-hidden">
         {safeInvoices.length === 0 ? (
           <div className="text-center py-12">
             <CreditCard size={40} className="text-gray-300 mx-auto mb-3" />
@@ -2218,6 +2327,16 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
                                   View
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onInfoClick(invoice);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  Info
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -2303,6 +2422,16 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
                                       View
                                     </button>
                                     <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onInfoClick(invoice);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                      Info
+                                    </button>
+                                    <button
                                       disabled={isReadOnly}
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -2338,3 +2467,167 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick }) {
     </div>
   );
 }
+
+const RecordInfoModal = ({ type, record, loading, onClose }) => {
+  const formatRoleName = (role) => {
+    if (!role) return "—";
+    return role
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  const getRoleBadgeColor = (role) => {
+    switch (role) {
+      case "MAIN_ADMIN":
+      case "OWNER":
+        return "bg-purple-50 text-purple-700 border-purple-100";
+      case "BRANCH_ADMIN":
+        return "bg-blue-50 text-blue-700 border-blue-100";
+      case "DOCTOR":
+        return "bg-emerald-50 text-emerald-700 border-emerald-100";
+      case "RECEPTIONIST":
+        return "bg-amber-50 text-amber-700 border-amber-100";
+      default:
+        return "bg-slate-50 text-slate-700 border-slate-100";
+    }
+  };
+
+  const getTitle = () => {
+    switch (type) {
+      case "consultation": return "Consultation Details";
+      case "treatment-plan": return "Treatment Plan Details";
+      case "appointment": return "Appointment Details";
+      case "invoice": return "Invoice Details";
+      default: return "Record Details";
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100"
+      >
+        {/* Header */}
+        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
+          <h3 className="font-bold text-[#1a2538] text-[20px] leading-tight flex items-center gap-2">
+            <FileText className="h-5 w-5 text-blue-500" />
+            {getTitle()}
+          </h3>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-left">
+          {loading && !record ? (
+            <div className="flex flex-col items-center justify-center py-12 gap-3">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+              <p className="text-sm font-semibold text-slate-500">Loading details from server...</p>
+            </div>
+          ) : !record ? (
+            <div className="text-center py-12 text-slate-500">
+              Failed to load record details.
+            </div>
+          ) : (
+            <>
+              {/* Record Metadata Fields */}
+              <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                {type === "consultation" && (
+                  <>
+                    <DetailItem label="Consultation Date" value={formatDate(record.consultation_date)} />
+                    <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
+                    <DetailItem label="Dental Chart Type" value={record.dental_chart_type} />
+                    <DetailItem label="Status" value={record.is_completed ? "Completed" : "Open"} isBadge badgeColor={record.is_completed ? "bg-green-50 text-green-700 border-green-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />
+                  </>
+                )}
+
+                {type === "treatment-plan" && (
+                  <>
+                    <DetailItem label="Plan Title" value={record.title || "Untitled Plan"} />
+                    <DetailItem label="Status" value={record.status || "ACTIVE"} isBadge badgeColor={record.status === "COMPLETED" ? "bg-green-50 text-green-700 border-green-100" : "bg-blue-50 text-blue-700 border-blue-100"} />
+                    <DetailItem label="Total Cost" value={formatCurrency(record.total_cost || 0)} />
+                    <DetailItem label="Total Phases" value={record.total_phases || 0} />
+                  </>
+                )}
+
+                {type === "appointment" && (
+                  <>
+                    <DetailItem label="Scheduled At" value={`${formatDate(record.scheduled_at)} ${formatTime(record.scheduled_at)}`} />
+                    <DetailItem label="Duration" value={`${record.duration_minutes} minutes`} />
+                    <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
+                    <DetailItem label="Branch" value={record.branch?.name || "—"} />
+                    <DetailItem label="Status" value={record.status || "Scheduled"} isBadge badgeColor={record.status === "COMPLETED" ? "bg-green-50 text-green-700 border-green-100" : record.status === "CONFIRMED" ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />
+                    {record.cancellation_reason && (
+                      <div className="col-span-2">
+                        <DetailItem label="Cancellation Reason" value={record.cancellation_reason} className="text-red-600" />
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {type === "invoice" && (
+                  <>
+                    <DetailItem label="Invoice No." value={record.invoice_number} />
+                    <DetailItem label="Invoice Date" value={formatDate(record.invoice_date)} />
+                    <DetailItem label="Status" value={record.status || "UNPAID"} isBadge badgeColor={record.status === "PAID" ? "bg-green-50 text-green-700 border-green-100" : record.status === "PARTIAL" || record.status === "PARTIALLY_PAID" ? "bg-yellow-50 text-yellow-700 border-yellow-100" : "bg-red-50 text-red-700 border-red-100"} />
+                    <DetailItem label="Discount" value={formatCurrency(record.discount || 0)} />
+                    <DetailItem label="GST" value={`${record.gst_percentage || 0}% (${formatCurrency(record.gst_amount || 0)})`} />
+                    <DetailItem label="Total Amount" value={formatCurrency(record.total || 0)} className="font-bold text-[#1a2538]" />
+                    <DetailItem label="Paid Amount" value={formatCurrency(record.paid_amount || 0)} className="text-green-600 font-bold" />
+                    <DetailItem label="Pending Balance" value={formatCurrency(record.pending_amount || 0)} className="text-red-600 font-bold" />
+                  </>
+                )}
+              </div>
+
+              {/* Creator Info Section */}
+              <div className="mt-6 pt-6 border-t border-slate-100 bg-slate-50/50 rounded-xl p-4 border border-slate-100">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Created By Info</p>
+                {record.created_by ? (
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                      {(record.created_by.first_name || "U").charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-[15px] font-bold text-slate-800">
+                        {record.created_by.first_name} {record.created_by.last_name}
+                      </p>
+                      <span className={`inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 mt-1 rounded border ${getRoleBadgeColor(record.created_by.role)}`}>
+                        {formatRoleName(record.created_by.role)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm font-semibold text-slate-500">Creator information not available.</p>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+const DetailItem = ({ label, value, isBadge, badgeColor, className = "" }) => {
+  return (
+    <div className="space-y-1">
+      <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
+      {isBadge ? (
+        <span className={`inline-block px-2.5 py-0.5 text-xs font-bold rounded-full border ${badgeColor}`}>
+          {value}
+        </span>
+      ) : (
+        <span className={`block font-semibold text-slate-700 ${className}`}>{value}</span>
+      )}
+    </div>
+  );
+};
+

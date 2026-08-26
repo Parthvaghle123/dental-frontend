@@ -28,6 +28,7 @@ import { StatusDropdown } from "@/components/appointments/appointment-status";
 
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import RescheduleDialog from "@/components/appointments/reschedule-dialog";
+import AppointmentInfoModal from "@/components/appointments/appointment-info-modal";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 const getPaginationGroup = (currentPage, totalPages) => {
@@ -235,6 +236,7 @@ export default function AppointmentsPage() {
 
   // Action states
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
+  const [infoAppointment, setInfoAppointment] = useState(null);
 
   useEffect(() => {
     fetchFilters();
@@ -571,6 +573,7 @@ export default function AppointmentsPage() {
               router={router}
               onStatusChange={handleStatusChange}
               onReschedule={(appt) => setRescheduleAppointment(appt)}
+              onViewInfo={(appt) => setInfoAppointment(appt)}
             />
           </AnimatePresence>
         </div>
@@ -600,6 +603,15 @@ export default function AppointmentsPage() {
           />
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {infoAppointment && (
+          <AppointmentInfoModal
+            record={infoAppointment}
+            onClose={() => setInfoAppointment(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -607,7 +619,7 @@ export default function AppointmentsPage() {
 // ---------------------------------------------------------------------------
 // Appointments Table Component
 // ---------------------------------------------------------------------------
-function AppointmentsTable({ appointments, loading, router, onStatusChange, onReschedule }) {
+function AppointmentsTable({ appointments, loading, router, onStatusChange, onReschedule, onViewInfo }) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -731,6 +743,7 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                         appointment={appt}
                         onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
                         onReschedule={onReschedule}
+                        onViewInfo={onViewInfo}
                         isLastRows={isLastRows}
                       />
                     </td>
@@ -779,6 +792,7 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                                   appointment={appt}
                                   onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
                                   onReschedule={onReschedule}
+                                  onViewInfo={onViewInfo}
                                   isLastRows={false}
                                 />
                             </div>
@@ -807,7 +821,7 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
   );
 }
 
-function ActionMenu({ appointment, onReschedule, onViewDetails, isLastRows }) {
+function ActionMenu({ appointment, onReschedule, onViewDetails, onViewInfo, isLastRows }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef(null);
   const dropdownRef = useRef(null);
@@ -870,6 +884,12 @@ function ActionMenu({ appointment, onReschedule, onViewDetails, isLastRows }) {
               className="bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
             >
               <div className="p-1.5 flex flex-col ">
+                <button
+                  onClick={() => { setIsOpen(false); onViewInfo(appointment); }}
+                  className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-bold transition-colors"
+                >
+                  Info
+                </button>
                 <button
                   onClick={() => { setIsOpen(false); onViewDetails(appointment.patient?.id); }}
                   className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-bold transition-colors"

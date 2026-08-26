@@ -7,8 +7,9 @@ import {
   Search, Palette, Check, X, Building, Edit, Trash, Ban, UploadCloud, Clock
 } from "lucide-react";
 import { ClockTimePicker } from "@/components/ui/clock-time-picker";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Cookies from "js-cookie";
+import BranchInfoModal from "@/components/branches/branch-info-modal";
 
 const formatTime = (timeStr) => {
   if (!timeStr) return '--:--';
@@ -54,6 +55,7 @@ export default function ClinicBranchesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState(null);
+  const [infoBranch, setInfoBranch] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -626,6 +628,15 @@ export default function ClinicBranchesPage() {
                     {activeMenuId === branch.id && (
                       <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-200 z-10 py-1.5 overflow-hidden animate-fade-in-up">
                         <button
+                          onClick={() => {
+                            setInfoBranch(branch);
+                            setActiveMenuId(null);
+                          }}
+                          className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
+                        >
+                          <Building2 className="h-4 w-4 text-slate-400" /> Info
+                        </button>
+                        <button
                           onClick={() => handleOpenEdit(branch)}
                           className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
                         >
@@ -978,6 +989,14 @@ export default function ClinicBranchesPage() {
         </div>
       )}
 
+      <AnimatePresence>
+        {infoBranch && (
+          <BranchInfoModal
+            branch={infoBranch}
+            onClose={() => setInfoBranch(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

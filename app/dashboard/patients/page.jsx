@@ -45,6 +45,22 @@ const getPaginationGroup = (currentPage, totalPages) => {
     return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
 };
 
+const formatRoleName = (role) => {
+    if (!role) return "—";
+    return role.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
+};
+
+const getRoleBadgeColor = (role) => {
+    switch (role) {
+        case "MAIN_ADMIN":
+        case "OWNER": return "bg-purple-50 text-purple-700 border-purple-100";
+        case "BRANCH_ADMIN": return "bg-blue-50 text-blue-700 border-blue-100";
+        case "DOCTOR": return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        case "RECEPTIONIST": return "bg-amber-50 text-amber-700 border-amber-100";
+        default: return "bg-slate-50 text-slate-700 border-slate-100";
+    }
+};
+
 export default function PatientsPage() {
     const router = useRouter();
     const isReadOnly = false;
@@ -241,24 +257,10 @@ export default function PatientsPage() {
     };
 
     // --- Patient Detail Drawer Functions ---
-    const handleOpenDrawer = async (patient) => {
+    const handleOpenDrawer = (patient) => {
         setSelectedPatient(patient);
         setIsDrawerOpen(true);
-        setDrawerLoading(true);
-        try {
-            const res = await apiFetch(`/patients/${patient.id}`);
-            if (res.ok) {
-                const detailData = await res.json();
-                setSelectedPatient(detailData.data || detailData);
-            } else {
-                toast.error("Failed to load full patient details.");
-            }
-        } catch (err) {
-            console.error("Error loading drawer details:", err);
-            toast.error("An error occurred while loading patient details.");
-        } finally {
-            setDrawerLoading(false);
-        }
+        setDrawerLoading(false);
     };
 
     const handleCloseDrawer = () => {
@@ -552,6 +554,16 @@ export default function PatientsPage() {
                                                                         <button
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
+                                                                                setActiveMenuId(null);
+                                                                                handleOpenDrawer(patient);
+                                                                            }}
+                                                                            className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
+                                                                        >
+                                                                            <Contact className="h-4 w-4 text-slate-400" /> Info
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
                                                                                 handlePatientClick(patient);
                                                                             }}
                                                                             className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-3 transition-colors"
@@ -601,11 +613,11 @@ export default function PatientsPage() {
                                                                 <button
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
-                                                                        handlePatientClick(patient);
+                                                                        handleOpenDrawer(patient);
                                                                     }}
-                                                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors self-start mt-1"
+                                                                    className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg border border-blue-100 transition-colors self-start mt-1 text-sm font-semibold flex items-center gap-2"
                                                                 >
-                                                                    <MoreVertical className="h-6 w-6" />
+                                                                    <Contact className="h-4 w-4" /> Info
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -731,137 +743,112 @@ export default function PatientsPage() {
                 )}
             </AnimatePresence>
 
-            {/* Patient Detail Drawer (Slide-Over) - Kept for backward compatibility if needed */}
+            {/* Patient Detail Modal */}
             <AnimatePresence>
                 {isDrawerOpen && selectedPatient && (
-                    <>
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
                         <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 0.4 }}
-                            exit={{ opacity: 0 }}
-                            onClick={handleCloseDrawer}
-                            className="fixed inset-0 bg-black/50 z-40"
-                        />
-
-                        <motion.div
-                            initial={{ x: "100%" }}
-                            animate={{ x: 0 }}
-                            exit={{ x: "100%" }}
-                            transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                            className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col overflow-hidden"
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            transition={{ type: "spring", duration: 0.3 }}
+                            className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100 relative"
                         >
-                            <div className="px-6 py-5 border-b border-slate-150 bg-slate-50 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="relative">
-                                        <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-[15px] shadow-sm">
-                                            {(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`).split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase() || "PT"}
-                                        </div>
-                                        {selectedPatient.is_active && (
-                                            <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-500/20" />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-slate-950 text-[15px] leading-tight">
-                                            {selectedPatient.first_name} {selectedPatient.last_name}
-                                        </h3>
-                                        <p className="text-[11px] text-slate-500 mt-1 font-mono">#{selectedPatient.file_number || "N/A"}</p>
-                                        <Link
-                                            href={`/dashboard/patients/${selectedPatient.id}`}
-                                            onClick={() => {
-                                                if (typeof window !== "undefined") {
-                                                    try {
-                                                        const cacheData = {
-                                                            body: JSON.stringify({ message: "Patient fetched successfully.", data: selectedPatient }),
-                                                            status: 200,
-                                                            statusText: "OK",
-                                                            headers: { "content-type": "application/json" }
-                                                        };
-                                                        globalApiCache.set(`/patients/${selectedPatient.id}`, cacheData);
-                                                        
-                                                        const patientName = `${selectedPatient.first_name} ${selectedPatient.last_name}`;
-                                                        sessionStorage.setItem(`breadcrumb_${selectedPatient.id}`, patientName);
-                                                        window.dispatchEvent(new CustomEvent('breadcrumb-update', {
-                                                            detail: { segment: selectedPatient.id, label: patientName }
-                                                        }));
-                                                    } catch (e) {
-                                                        console.error(e);
-                                                    }
-                                                }
-                                            }}
-                                        >
-                                            <button className="text-[11px] font-bold text-blue-600 hover:text-blue-700 mt-1">
-                                                View Full Profile →
-                                            </button>
-                                        </Link>
-                                    </div>
-                                </div>
+                            {/* Header */}
+                            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
+                                <h3 className="font-bold text-[#1a2538] text-[20px] leading-tight flex items-center gap-2">
+                                    <User className="h-5 w-5 text-blue-500" />
+                                    Patient Info
+                                </h3>
                                 <button
                                     onClick={handleCloseDrawer}
-                                    className="w-8 h-8 rounded-lg border border-slate-200 bg-white shadow-sm flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                                    className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-colors"
                                 >
-                                    <X size={15} />
+                                    <X size={16} />
                                 </button>
                             </div>
 
-                            <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/30">
+                            {/* Content */}
+                            <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
                                 {drawerLoading ? (
-                                    <div className="space-y-6 animate-pulse">
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {[1, 2].map(i => (
-                                                <div key={i} className="bg-white border border-slate-150 rounded-xl p-4 flex items-center gap-3 shadow-sm">
-                                                    <div className="w-10 h-10 rounded-lg bg-slate-200 shrink-0" />
-                                                    <div className="flex-1 space-y-2">
-                                                        <div className="h-2.5 bg-slate-200 rounded w-16" />
-                                                        <div className="h-3.5 bg-slate-200 rounded w-24" />
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
+                                    <div className="flex justify-center items-center py-10">
+                                        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                                     </div>
                                 ) : (
                                     <div className="space-y-6">
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div className="bg-white border border-slate-150 rounded-xl p-4 flex items-center gap-3 shadow-sm">
-                                                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                                                    <Building2 size={20} className="text-blue-500" />
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-none">Registration</p>
-                                                    <p className="text-[13px] font-bold text-blue-600 mt-1.5 truncate">
-                                                        {selectedPatient.registration_branch?.name || "Main Clinic"}
-                                                    </p>
-                                                </div>
+                                        {/* Patient Basic Info */}
+                                        <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
+                                            <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-2xl shadow-sm border border-blue-200">
+                                                {(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`).split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase() || "PT"}
                                             </div>
-                                            <div className="bg-white border border-slate-150 rounded-xl p-4 flex items-center justify-between shadow-sm">
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${selectedPatient.is_active ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-400"}`}>
-                                                        <span className={`w-2.5 h-2.5 rounded-full ${selectedPatient.is_active ? "bg-emerald-500" : "bg-slate-400"}`} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-none">Status</p>
-                                                        <p className={`text-[13px] font-bold mt-1.5 ${selectedPatient.is_active ? "text-emerald-600" : "text-slate-500"}`}>
-                                                            {selectedPatient.is_active ? "Active" : "Inactive"}
+                                            <div>
+                                                <h3 className="font-bold text-[#1a2538] text-xl">
+                                                    {selectedPatient.first_name} {selectedPatient.last_name}
+                                                </h3>
+                                                <p className="text-sm font-semibold text-slate-500 mt-1">File No: #{selectedPatient.file_number || "N/A"}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-x-6 gap-y-6 text-sm">
+                                            <div className="space-y-1">
+                                                <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mobile</span>
+                                                <span className="block font-semibold text-slate-700">{selectedPatient.mobile || "—"}</span>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Age & Gender</span>
+                                                <span className="block font-semibold text-slate-700">
+                                                    {selectedPatient.age !== null && selectedPatient.age !== undefined ? `${selectedPatient.age} Yrs` : "N/A"} • {selectedPatient.gender || "—"}
+                                                </span>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Registration Branch</span>
+                                                <span className="block font-semibold text-slate-700">{selectedPatient.registration_branch?.name || "Main Clinic"}</span>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status</span>
+                                                <span className={`inline-block px-2.5 py-0.5 text-xs font-bold rounded-full border ${selectedPatient.is_active ? "bg-green-50 text-green-700 border-green-100" : "bg-red-50 text-red-700 border-red-100"}`}>
+                                                    {selectedPatient.is_active ? "Active" : "Inactive"}
+                                                </span>
+                                            </div>
+                                            {selectedPatient.notes && (
+                                                <div className="col-span-2 space-y-1">
+                                                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Clinical Notes</span>
+                                                    <div className="bg-orange-50 p-4 rounded-xl border border-orange-100 text-sm font-medium text-orange-800 whitespace-pre-wrap flex gap-3 shadow-sm">
+                                                        <AlertTriangle className="text-orange-500 shrink-0 mt-0.5" size={18} />
+                                                        <p className="leading-relaxed">
+                                                            {selectedPatient.notes}
                                                         </p>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </div>
-                                        {selectedPatient.notes && (
-                                            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 flex gap-3 shadow-sm">
-                                                <AlertTriangle className="text-orange-500 shrink-0 mt-0.5" size={18} />
-                                                <div>
-                                                    <h4 className="text-xs font-bold text-orange-800 uppercase tracking-widest mb-1">Clinical Notes</h4>
-                                                    <p className="text-sm text-orange-700 font-medium leading-relaxed whitespace-pre-wrap">
-                                                        {selectedPatient.notes}
-                                                    </p>
+
+                                        {/* Creator Info Section */}
+                                        <div className="mt-6 pt-6 border-t border-slate-100 bg-slate-50/50 rounded-xl p-4 border border-slate-100">
+                                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Created By Info</p>
+                                            {selectedPatient.created_by ? (
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                                                        {(selectedPatient.created_by.first_name || "U").charAt(0)}
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[15px] font-bold text-slate-800">
+                                                            {selectedPatient.created_by.first_name} {selectedPatient.created_by.last_name}
+                                                        </p>
+                                                        <span className={`inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 mt-1 rounded border ${getRoleBadgeColor(selectedPatient.created_by.role)}`}>
+                                                            {formatRoleName(selectedPatient.created_by.role)}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )}
+                                            ) : (
+                                                <p className="text-sm font-semibold text-slate-500">Creator information not available.</p>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </div>
                         </motion.div>
-                    </>
+                    </div>
                 )}
             </AnimatePresence>
         </div>
