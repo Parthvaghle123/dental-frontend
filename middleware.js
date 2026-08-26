@@ -64,7 +64,9 @@ export default function middleware(req) {
   if (isSubdomain && subdomain) {
     // We rewrite the URL to /_sites/[subdomain] or just /[subdomain]
     // Since our app directory will have app/[domain]/page.jsx, we rewrite to /[domain]
-    return NextResponse.rewrite(new URL(`/${subdomain}${url.pathname}`, req.url));
+    const rewriteUrl = new URL(`/${subdomain}${url.pathname}`, req.url);
+    rewriteUrl.search = url.search;
+    return NextResponse.rewrite(rewriteUrl);
   }
 
   // Otherwise, let the request proceed normally
