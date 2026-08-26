@@ -140,9 +140,9 @@ const Navbar = ({ onPricingClick }) => (
       </div>
 
       <div className="hidden md:flex items-center gap-4">
-        <a href="/login" className="px-7 py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all duration-300 shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 hover:-translate-y-0.5">
+        <Link href="/login" className="px-7 py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all duration-300 shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 hover:-translate-y-0.5">
           Login
-        </a>
+        </Link>
       </div>
 
       <button className="md:hidden text-gray-600">
@@ -178,9 +178,9 @@ const Hero = () => (
         </motion.p>
 
         <motion.div variants={fadeUpVariant} className="flex flex-wrap items-center gap-4 pt-4 relative">
-          <a href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
+          <Link href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20">
             Get Started <ArrowRight size={18} />
-          </a>
+          </Link>
           <button className="flex items-center gap-2 px-8 py-3.5 bg-white text-gray-700 font-bold rounded-xl border border-gray-200 hover:bg-gray-50 transition-all">
             <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
               <Play size={12} className="text-blue-600 ml-0.5 fill-blue-600" />
@@ -594,9 +594,9 @@ const Productivity = () => {
             ))}
           </ul>
 
-          <a href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 inline-flex w-fit">
+          <Link href="/register" className="flex items-center gap-2 px-8 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 inline-flex w-fit">
             Get Started <ArrowRight size={18} />
-          </a>
+          </Link>
         </motion.div>
       </div>
     </section>
@@ -816,14 +816,14 @@ const InternSection = ({ onOpenModal }) => {
               </p>
 
               <div className="pt-4 relative w-fit">
-                <a
+                <Link
                   href="/internships/apply"
                   className="group relative z-0 inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
                 >
                   <span className="relative z-10">Join Now</span>
                   <ArrowRight size={18} className="relative z-10 group-hover:translate-x-1 transition-transform" />
                   <div className="absolute inset-0 bg-white/10 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></div>
-                </a>
+                </Link>
               </div>
             </div>
 
