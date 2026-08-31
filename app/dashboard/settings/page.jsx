@@ -142,10 +142,15 @@ export default function GeneralSettingsPage() {
         type: "Software + Marketing + Website",
         branches: "1 Main Branch",
         features: [
-          "DentCare360 Pro Software",
-          "Website & Booking",
+          "Everything in Plan 2 + complete growth system",
+          "DentCare360 Software",
+          "Website & Appointment Booking",
+          "Patient Review Automation",
           "12 Professional Reels",
-          "20 Graphics & Google SEO",
+          "20 Graphics",
+          "Google SEO",
+          "Instagram & Facebook Mgmt",
+          "Monthly Analytics",
         ],
         status: statusVal,
       };
@@ -156,10 +161,14 @@ export default function GeneralSettingsPage() {
         type: "Marketing & Website",
         branches: "Single Branch",
         features: [
-          "8 Reels & 12 Posters",
-          "One-page Website",
+          "Everything in Plan 1 + more to grow faster",
+          "8 Reels",
+          "12 Posters",
+          "Weekly Stories",
           "Review Collection Campaign",
+          "One-page Website",
           "WhatsApp CTA",
+          "Monthly Strategy Call",
         ],
         status: statusVal,
       };
@@ -170,10 +179,15 @@ export default function GeneralSettingsPage() {
         type: "Software Only",
         branches: maxBranches ? `${maxBranches} Branches` : "3 Branches",
         features: [
-          "3 Branch Management",
-          "Unlimited Patients & Appointments",
-          "Invoice & Finance Mgmt",
+          "For multi-branch dental practices & enterprise",
+          "3 Branch Mgmt",
+          "Unlimited Appointments",
+          "Staff Mgmt",
+          "Procedure Catalog Mgmt",
           "WhatsApp SMS Integration",
+          "Unlimited Patients Mgmt",
+          "Invoice Mgmt",
+          "Finance Mgmt",
         ],
         status: statusVal,
       };
@@ -184,10 +198,15 @@ export default function GeneralSettingsPage() {
         type: "Software Only",
         branches: "1 Branch",
         features: [
-          "1 Branch Management",
-          "100 Patients & 300 Appointments",
-          "Invoice & Finance Mgmt",
+          "For growing clinics & single location practices",
+          "1 Branch Mgmt",
+          "300 Appointments",
+          "Finance Mgmt",
+          "Procedure Catalog Mgmt",
           "WhatsApp SMS Integration",
+          "100 Patients Mgmt",
+          "Invoice Mgmt",
+          "Staff Mgmt",
         ],
         status: statusVal,
       };
@@ -198,9 +217,13 @@ export default function GeneralSettingsPage() {
         type: "Marketing Base",
         branches: "Single Branch",
         features: [
+          "Perfect for doctors using another clinic software",
           "Google Business Optimization",
-          "Social Media Setup",
-          "8 Posters & 2 Reels",
+          "Instagram Setup",
+          "Facebook Setup",
+          "Monthly 8 Posters",
+          "2 Educational Reels",
+          "Caption + Hashtags",
           "Monthly Report",
         ],
         status: statusVal,
@@ -282,7 +305,7 @@ export default function GeneralSettingsPage() {
       <div className="space-y-6">
         {/* 1. ACTIVE SUBSCRIPTION CARD (Matching design screenshot) */}
         {mounted && subDetails ? (
-          <div 
+          <div
             className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs animate-fade-in-up"
             style={{ animationFillMode: 'both', animationDelay: '0ms' }}
           >
@@ -295,8 +318,8 @@ export default function GeneralSettingsPage() {
                     ? "EXPIRED TRIAL"
                     : "ACTIVE TRIAL"
                   : subDetails.status === "Active"
-                  ? "ACTIVE SUBSCRIPTION"
-                  : "EXPIRED PLAN"}
+                    ? "ACTIVE SUBSCRIPTION"
+                    : "EXPIRED PLAN"}
               </span>
             </div>
 
@@ -378,7 +401,7 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
         ) : (
-          <div 
+          <div
             className="bg-white rounded-2xl p-6 mb-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden animate-fade-in-up"
             style={{ animationFillMode: 'both', animationDelay: '0ms' }}
           >
@@ -402,7 +425,7 @@ export default function GeneralSettingsPage() {
         )}
 
         {/* 2. PERSONAL DETAILS CARD */}
-        <div 
+        <div
           className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs animate-fade-in-up"
           style={{ animationFillMode: 'both', animationDelay: '100ms' }}
         >

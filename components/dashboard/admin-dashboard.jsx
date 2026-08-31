@@ -20,6 +20,8 @@ import {
   ChevronRight,
   Activity,
   CalendarClock,
+  CreditCard,
+  RefreshCw,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -236,6 +238,7 @@ export default function AdminDashboardContent() {
 
   const {
     stats = {},
+    planStats = [],
     growth = {},
     appointmentOverview = [],
     appointmentStatus = {},
@@ -316,6 +319,54 @@ export default function AdminDashboardContent() {
           sparkFill="#A855F720"
           delay="150ms"
         />
+      </div>
+
+      {/* Subscription / Plan Management */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 animate-fade-in-up" style={{ animationDelay: '180ms', animationFillMode: 'both' }}>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <CreditCard className="h-6 w-6 text-indigo-600" />
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Subscription / Plan Management</h2>
+          </div>
+          <button className="px-4 py-1.5 bg-indigo-50 text-indigo-600 font-semibold text-sm rounded-full hover:bg-indigo-100 transition-colors">
+            Overview
+          </button>
+        </div>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {planStats.map((plan, idx) => {
+            const colors = [
+              { bg: "bg-indigo-50", text: "text-indigo-600" },
+              { bg: "bg-cyan-50", text: "text-cyan-600" },
+              { bg: "bg-rose-50", text: "text-rose-600" },
+              { bg: "bg-emerald-50", text: "text-emerald-600" },
+              { bg: "bg-purple-50", text: "text-purple-600" },
+              { bg: "bg-orange-50", text: "text-orange-600" }
+            ];
+            const color = colors[idx % colors.length];
+            return (
+              <div key={plan.id} className="bg-[#f8fafc] rounded-xl p-5 flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <div className={`w-10 h-10 rounded-full ${color.bg} flex items-center justify-center`}>
+                    <CreditCard className={`h-5 w-5 ${color.text}`} />
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${color.bg} ${color.text}`}>
+                    Plan
+                  </span>
+                </div>
+                <div>
+                  <p className={`text-3xl font-extrabold ${color.text} mb-1`}>{plan.activeCount}</p>
+                  <p className="text-sm font-medium text-slate-500">{plan.name}</p>
+                </div>
+              </div>
+            );
+          })}
+          {planStats.length === 0 && (
+            <div className="col-span-full py-8 text-center text-slate-500 text-sm">
+              No plans available
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Row 2: Appointment Overview & Appointment Status (50/50 split) */}

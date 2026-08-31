@@ -28,7 +28,8 @@ import {
   GraduationCap,
   Globe,
   User,
-  MessageSquare
+  MessageSquare,
+  Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -802,18 +803,27 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
           {/* Page Content */}
           <main className="flex-1 pt-20 pb-6 px-4 sm:px-6 lg:p-8 overflow-y-auto">
             {userProfile.isReadOnly && (
-              <div className="mb-6 bg-rose-50 border border-rose-200/90 text-rose-800 p-4 rounded-xl text-sm flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <ShieldAlert className="text-rose-600 shrink-0" size={20} />
-                  <span className="font-semibold text-rose-950">
-                    Your Ultra Pro trial plan has expired. You are now in read-only mode. Please upgrade your plan to modify data.
-                  </span>
+              <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-transparent border border-rose-200/60 p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm relative">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-rose-100/80 text-rose-600 flex items-center justify-center shrink-0 shadow-xs border border-rose-200/30 animate-pulse">
+                    <ShieldAlert size={20} />
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700/80">
+                      System Suspension Notice
+                    </span>
+                    <span className="text-[13px] font-semibold text-slate-800 leading-snug">
+                      Your plan has expired. You are now in read-only mode. Please upgrade your plan to modify data.
+                    </span>
+                  </div>
                 </div>
+
                 <Link
                   href="/pricing"
-                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors shadow-sm shrink-0 text-center w-full sm:w-auto"
+                  className="bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-700 hover:to-rose-600 text-white font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-200 shadow-md shadow-rose-600/15 shrink-0 text-center w-full md:w-auto hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-1.5"
                 >
-                  Upgrade Plan
+                  <Zap size={14} />
+                  <span>Upgrade Plan</span>
                 </Link>
               </div>
             )}

@@ -63,7 +63,7 @@ const getRoleBadgeColor = (role) => {
 
 export default function PatientsPage() {
     const router = useRouter();
-    const isReadOnly = false;
+    const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
     const handlePatientClick = (patient) => {
         if (typeof window !== "undefined") {

@@ -57,10 +57,8 @@ function findBackendPlan(planKey, plans) {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 1999 && p.type !== "SOFTWARE");
   } else if (planKey === "growth_plan" || planKey === "plan_2") {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 4999);
-  } else if (planKey === "practice_growth" || planKey === "plan_3" || planKey === "bundle") {
+  } else if (planKey === "premium_growth" || planKey === "plan_3" || planKey === "bundle") {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 9999 || p.type === "BUNDLE");
-  } else if (planKey === "premium_growth" || planKey === "plan_4") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) >= 14999);
   } else if (planKey === "pro") {
     found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 1999 && p.type === "SOFTWARE");
   } else if (planKey === "ultra_pro") {
@@ -186,11 +184,8 @@ export default function PricingPage() {
       if (targetKey === "growth_plan") {
         return activeClean === "growth_plan" || activeClean === "plan_2";
       }
-      if (targetKey === "practice_growth") {
-        return activeClean === "practice_growth" || activeClean === "plan_3";
-      }
       if (targetKey === "premium_growth") {
-        return activeClean === "premium_growth" || activeClean === "plan_4";
+        return activeClean === "premium_growth" || activeClean === "practice_growth" || activeClean === "plan_3" || activeClean === "plan_4";
       }
       if (targetKey === "bundle") {
         return activeClean === "bundle" || activeClean === "all-in-one bundle";
@@ -608,19 +603,19 @@ export default function PricingPage() {
           {/* PLAN 3: PREMIUM GROWTH */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("practice_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
+            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("premium_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
             style={{ animationFillMode: 'both', animationDelay: '200ms' }}
           >
-            {isPlanActive("practice_growth") && (
+            {isPlanActive("premium_growth") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
                 <span>YOUR ACTIVE PLAN</span>
               </div>
             )}
-            <div className={isPlanActive("practice_growth") ? "pt-4" : ""}>
+            <div className={isPlanActive("premium_growth") ? "pt-4" : ""}>
               {/* Header Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("practice_growth") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-purple-500 to-purple-700 text-white shadow-md shadow-purple-600/25"}`}>
-                {isPlanActive("practice_growth") ? (
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("premium_growth") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-purple-500 to-purple-700 text-white shadow-md shadow-purple-600/25"}`}>
+                {isPlanActive("premium_growth") ? (
                   <Crown size={28} className="fill-slate-950 text-slate-950" />
                 ) : (
                   <BarChart3 size={26} />
@@ -634,7 +629,7 @@ export default function PricingPage() {
                 </span>
                 <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
                   <span>Premium Growth</span>
-                  {isPlanActive("practice_growth") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+                  {isPlanActive("premium_growth") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
                 </h3>
                 <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
                   Everything in Plan 2 + complete growth system.
@@ -689,12 +684,12 @@ export default function PricingPage() {
               <button
                 type="button"
                 disabled={!!loadingPlanId}
-                onClick={() => handleSubscribe("practice_growth", "Premium Growth Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("practice_growth") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"}`}
+                onClick={() => handleSubscribe("premium_growth", "Premium Growth Plan")}
+                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("premium_growth") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"}`}
               >
-                {loadingPlanId === "practice_growth" ? (
+                {loadingPlanId === "premium_growth" ? (
                   <span>Processing...</span>
-                ) : isPlanActive("practice_growth") ? (
+                ) : isPlanActive("premium_growth") ? (
                   <>
                     <Crown size={15} className="fill-slate-950 text-slate-950" />
                     <span>Current Active Plan</span>
@@ -844,7 +839,7 @@ export default function PricingPage() {
                   </p>
                 </div>
 
-                {/* Practice Growth Details Modal Overlay */}
+                {/* Premium Growth Details Modal Overlay */}
                 {showBundleInfo && (
                   <div
                     className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
@@ -871,13 +866,13 @@ export default function PricingPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <h3 className="text-xl font-black text-slate-900 tracking-tight">Practice Growth Plan</h3>
+                              <h3 className="text-xl font-black text-slate-900 tracking-tight">Premium Growth Plan</h3>
                               <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase border border-emerald-200">
                                 BUNDLED
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Included in All-In-One Bundle at <strong className="text-emerald-600 font-black">₹8,999/mo</strong>
+                              Included in All-In-One Bundle at <strong className="text-emerald-600 font-black">₹9,999/mo</strong>
                             </p>
                           </div>
                         </div>
@@ -890,7 +885,7 @@ export default function PricingPage() {
                           </div>
                           <div className="text-right">
                             <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Bundle Special Price</p>
-                            <p className="text-lg font-black text-emerald-400">₹8,999 /month</p>
+                            <p className="text-lg font-black text-emerald-400">₹9,999 /month</p>
                           </div>
                         </div>
 
@@ -947,7 +942,7 @@ export default function PricingPage() {
                         {/* Savings Pill */}
                         <div className="py-3 px-4 rounded-xl bg-emerald-600 text-white text-xs font-black text-center shadow-md shadow-emerald-600/20 mb-4 flex items-center justify-center gap-2">
                           <CheckCircle2 size={16} />
-                          <span>🎉 You Save ₹18,001 with this bundle!</span>
+                          <span>🎉 You Save ₹17,001 with this bundle!</span>
                         </div>
 
                         <button
