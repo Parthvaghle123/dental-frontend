@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -50,6 +50,7 @@ import { StatusDropdown } from "@/components/appointments/appointment-status";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import RescheduleDialog from "@/components/appointments/reschedule-dialog";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
+import AppointmentInfoModal from "@/components/appointments/appointment-info-modal";
 import { getDayOfWeekFromDate } from "@/lib/slot-utils";
 function formatTimeDisplay(isoString) {
   return formatTime(isoString).replace(/\s(am|pm)$/i, (_, meridiem) => ` ${meridiem.toUpperCase()}`);
@@ -747,7 +748,7 @@ const getMonthGridDays = (selectedDate) => {
 
 
 
-function DayViewCard({ appt, onStatusChange, onReschedule }) {
+function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   const status = appt.status || "SCHEDULED";
 
   const borderColors = {
@@ -775,8 +776,12 @@ function DayViewCard({ appt, onStatusChange, onReschedule }) {
 
   return (
     <div 
-      onClick={(e) => e.stopPropagation()}
-      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border border-slate-150/70 shadow-sm ${borderClass} ${bgClass} transition-all duration-200 w-full gap-3 group relative`}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("application/react-appt-id", appt.id);
+      }}
+      onClick={(e) => { e.stopPropagation(); onViewInfo(appt); }}
+      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border border-slate-150/70 shadow-sm ${borderClass} ${bgClass} transition-all duration-200 w-full gap-3 group relative cursor-grab active:cursor-grabbing hover:shadow-md`}
     >
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1 min-w-0">
         <div className="shrink-0">
@@ -796,6 +801,7 @@ function DayViewCard({ appt, onStatusChange, onReschedule }) {
           <Link
             href={`/dashboard/patients/${appt.patient?.id}`}
             className="font-extrabold text-slate-900 hover:text-blue-600 text-sm transition-colors block truncate hover:underline"
+            onClick={(e) => e.stopPropagation()}
           >
             {getPatientName(appt.patient)}
           </Link>
@@ -812,6 +818,7 @@ function DayViewCard({ appt, onStatusChange, onReschedule }) {
           <Link
             href={`/dashboard/patients/${appt.patient?.id}`}
             className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm"
+            onClick={(e) => e.stopPropagation()}
           >
             <Eye size={12} />
             View
@@ -819,7 +826,7 @@ function DayViewCard({ appt, onStatusChange, onReschedule }) {
           {(status === "SCHEDULED" || status === "CONFIRMED") && (
             <button
               type="button"
-              onClick={() => onReschedule(appt)}
+              onClick={(e) => { e.stopPropagation(); onReschedule(appt); }}
               className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm cursor-pointer"
             >
               <CalendarDays size={12} />
@@ -827,18 +834,22 @@ function DayViewCard({ appt, onStatusChange, onReschedule }) {
             </button>
           )}
 
-          <StatusDropdown
-            status={status}
-            onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
-            align="right"
-          />
+          <div onClick={(e) => e.stopPropagation()}>
+            <StatusDropdown
+              status={status}
+              onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
+              align="right"
+            />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick }) {
+function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop, selectedDate }) {
+  const [dragOverHour, setDragOverHour] = useState(null);
+
   const allDayAppts = appointments.filter(appt => {
     const hr = getAppointmentHour(appt);
     return hr === null || !timelineHours.some(th => th.value === hr);
@@ -859,6 +870,7 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
                   appt={appt}
                   onStatusChange={onStatusChange}
                   onReschedule={onReschedule}
+                  onViewInfo={onViewInfo}
                 />
               ))}
             </div>
@@ -875,7 +887,22 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
             </div>
             <div 
               onClick={() => onSlotClick({ startTime: `${String(hourVal).padStart(2, "0")}:00` })}
-              className="flex-1 p-3 bg-slate-50/5 overflow-x-auto min-w-0 cursor-pointer hover:bg-slate-100/5 transition-colors"
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragOverHour !== hourVal) setDragOverHour(hourVal);
+              }}
+              onDragLeave={() => setDragOverHour(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverHour(null);
+                const apptId = e.dataTransfer.getData("application/react-appt-id");
+                if (apptId) onApptDrop(apptId, selectedDate, `${String(hourVal).padStart(2, "0")}:00`);
+              }}
+              className={`flex-1 p-3 overflow-x-auto min-w-0 cursor-pointer transition-all duration-200 ${
+                dragOverHour === hourVal 
+                  ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl" 
+                  : "bg-slate-50/5 hover:bg-slate-100/5"
+              }`}
             >
               <div className="flex flex-col gap-2.5">
                 {hourAppts.length > 0 ? (
@@ -885,6 +912,7 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
                       appt={appt}
                       onStatusChange={onStatusChange}
                       onReschedule={onReschedule}
+                      onViewInfo={onViewInfo}
                     />
                   ))
                 ) : (
@@ -901,7 +929,7 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
   );
 }
 
-function WeekViewCard({ appt, onStatusChange, onReschedule }) {
+function WeekViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   const status = appt.status || "SCHEDULED";
 
   const styles = {
@@ -929,8 +957,12 @@ function WeekViewCard({ appt, onStatusChange, onReschedule }) {
 
   return (
     <div 
-      onClick={(e) => e.stopPropagation()}
-      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/card relative`}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("application/react-appt-id", appt.id);
+      }}
+      onClick={(e) => { e.stopPropagation(); onViewInfo(appt); }}
+      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/card relative cursor-grab active:cursor-grabbing`}
     >
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
       <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
@@ -939,9 +971,10 @@ function WeekViewCard({ appt, onStatusChange, onReschedule }) {
   );
 }
 
-function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onStatusChange, onReschedule, onSlotClick }) {
+function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop }) {
   const weekDays = getWeekDays(selectedDate);
   const todayStr = toLocalYYYYMMDD(new Date());
+  const [dragOverCell, setDragOverCell] = useState(null); // format: `${dateString}-${hourVal}`
 
   return (
     <div className="flex flex-col h-full bg-white select-none rounded-b-2xl">
@@ -971,7 +1004,7 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                         : "text-slate-800"
                     }`}
                 >
-                  {dayNum}
+                  {dateString === todayStr ? dayNum : dayNum}
                 </span>
               </div>
             );
@@ -996,11 +1029,28 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                     return datePart === dateString && hr === hourVal;
                   });
 
+                  const cellKey = `${dateString}-${hourVal}`;
+
                   return (
                     <div
                       key={dateString}
                       onClick={() => onSlotClick({ date: dateString, startTime: `${String(hourVal).padStart(2, "0")}:00` })}
-                      className="p-1.5 flex flex-col gap-1.5 min-h-[90px] overflow-y-auto styled-scrollbar hover:bg-slate-50/30 transition-colors cursor-pointer"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverCell !== cellKey) setDragOverCell(cellKey);
+                      }}
+                      onDragLeave={() => setDragOverCell(null)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOverCell(null);
+                        const apptId = e.dataTransfer.getData("application/react-appt-id");
+                        if (apptId) onApptDrop(apptId, dateString, `${String(hourVal).padStart(2, "0")}:00`);
+                      }}
+                      className={`p-1.5 flex flex-col gap-1.5 min-h-[90px] overflow-y-auto styled-scrollbar cursor-pointer transition-all duration-200 ${
+                        dragOverCell === cellKey
+                          ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl"
+                          : "hover:bg-slate-50/30"
+                      }`}
                     >
                       {cellAppts.map(appt => (
                         <WeekViewCard
@@ -1008,6 +1058,7 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                           appt={appt}
                           onStatusChange={onStatusChange}
                           onReschedule={onReschedule}
+                          onViewInfo={onViewInfo}
                         />
                       ))}
                     </div>
@@ -1305,6 +1356,7 @@ export default function DashboardContent() {
   const [prefilledBooking, setPrefilledBooking] = useState(null);
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
+  const [infoAppointment, setInfoAppointment] = useState(null);
 
   const handleOpenBookDialog = (date, time = null) => {
     setPrefilledBooking({
@@ -1398,13 +1450,13 @@ export default function DashboardContent() {
       const isTodaySelected = selectedDate === toLocalYYYYMMDD(new Date());
       let todayUrl = (timeFilter === "today" && isTodaySelected)
         ? "/appointments/today?"
-        : `/appointments?date_from=${startDate}&date_to=${endDate}&`;
+        : `/appointments?date_from=${startDate}&date_to=${endDate}&limit=1000&`;
       if (branchFilter !== "all") todayUrl += `branch_id=${branchFilter}&`;
 
-      let yesterdayUrl = `/appointments?date_from=${yesterday}&date_to=${yesterday}&`;
+      let yesterdayUrl = `/appointments?date_from=${yesterday}&date_to=${yesterday}&limit=1000&`;
       if (branchFilter !== "all") yesterdayUrl += `branch_id=${branchFilter}&`;
 
-      let upcomingUrl = `/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&`;
+      let upcomingUrl = `/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&limit=1000&`;
       if (branchFilter !== "all") upcomingUrl += `branch_id=${branchFilter}&`;
 
       const skipStaticCache = skipCache && (branches.length === 0 || doctors.length === 0 || !clinicInfo.orgName);
@@ -1559,7 +1611,7 @@ export default function DashboardContent() {
           items = items.filter((a) => (a.doctor?.id || a.doctor_id) === doctorFilter);
         }
         items = items
-          .filter((a) => !["CANCELLED", "COMPLETED", "NO_SHOW"].includes(a.status))
+          .filter((a) => !["CANCELLED", "COMPLETED", "NO_SHOW", "RESCHEDULED"].includes(a.status))
           .sort((a, b) => new Date(getAppointmentTime(a)) - new Date(getAppointmentTime(b)))
           .slice(0, 5);
         setUpcomingAppointments(items);
@@ -1687,6 +1739,83 @@ export default function DashboardContent() {
     }
   };
 
+  const handleApptDrop = async (apptId, newDate, newTime) => {
+    let appt = null;
+    for (const group of scheduleByDoctor) {
+      const found = (group.appointments || []).find(a => a.id === apptId);
+      if (found) {
+        appt = found;
+        break;
+      }
+    }
+    if (!appt) return;
+
+    const originalTime = getAppointmentTime(appt);
+    if (originalTime) {
+      const origDatePart = originalTime.split("T")[0];
+      const origHour = getAppointmentHour(appt);
+      const targetHour = parseInt(newTime.split(":")[0], 10);
+      if (origDatePart === newDate && origHour === targetHour) {
+        return;
+      }
+    }
+
+    const newScheduledAt = `${newDate}T${newTime}:00.000Z`;
+
+    // Save original state to revert in case of failure
+    const originalScheduleByDoctor = [...scheduleByDoctor];
+
+    // Optimistically update the state instantly
+    setScheduleByDoctor(prevGroups => {
+      return prevGroups.map(group => {
+        const updatedAppointments = (group.appointments || []).map(a => {
+          if (a.id === apptId) {
+            return {
+              ...a,
+              scheduled_at: newScheduledAt,
+              rescheduled_at: newScheduledAt,
+              rescheduled_time: newScheduledAt
+            };
+          }
+          return a;
+        });
+        return {
+          ...group,
+          appointments: updatedAppointments
+        };
+      });
+    });
+
+    try {
+      const payload = {
+        scheduled_at: newScheduledAt,
+        duration_minutes: appt.duration_minutes || 30,
+        reason: "Dragged and dropped on calendar",
+      };
+
+      const res = await apiFetch(`/appointments/${apptId}/reschedule`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        toast.success("Appointment rescheduled successfully!");
+        fetchDashboard(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to reschedule appointment");
+        // Revert to original layout on failure
+        setScheduleByDoctor(originalScheduleByDoctor);
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to reschedule appointment");
+      // Revert to original layout on failure
+      setScheduleByDoctor(originalScheduleByDoctor);
+    }
+  };
+
   const confirmedPct = stats.todayTotal > 0 ? ((stats.confirmed / stats.todayTotal) * 100).toFixed(1) : "0";
   const pendingPct = stats.todayTotal > 0 ? ((stats.pending / stats.todayTotal) * 100).toFixed(1) : "0";
 
@@ -1717,7 +1846,7 @@ export default function DashboardContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Welcome back! Here's what's happening at your clinic {timeFilter === 'today' ? 'today' : timeFilter === 'week' ? 'this week' : timeFilter === 'month' ? 'this month' : 'this year'}.</p>
+          <p className="text-sm text-slate-500 mt-1">Welcome back! Here&apos;s what&apos;s happening at your clinic {timeFilter === 'today' ? 'today' : timeFilter === 'week' ? 'this week' : timeFilter === 'month' ? 'this month' : 'this year'}.</p>
         </div>
       </div>
 
@@ -1921,6 +2050,9 @@ export default function DashboardContent() {
                     onStatusChange={handleStatusChange}
                     onReschedule={setRescheduleAppointment}
                     onSlotClick={({ startTime }) => handleOpenBookDialog(selectedDate, startTime)}
+                    onViewInfo={setInfoAppointment}
+                    onApptDrop={handleApptDrop}
+                    selectedDate={selectedDate}
                   />
                 );
               } else if (timeFilter === "week") {
@@ -1937,6 +2069,8 @@ export default function DashboardContent() {
                     onStatusChange={handleStatusChange}
                     onReschedule={setRescheduleAppointment}
                     onSlotClick={({ date, startTime }) => handleOpenBookDialog(date, startTime)}
+                    onViewInfo={setInfoAppointment}
+                    onApptDrop={handleApptDrop}
                   />
                 );
               } else if (timeFilter === "month") {
@@ -1945,7 +2079,7 @@ export default function DashboardContent() {
                     appointments={flatAppts}
                     selectedDate={selectedDate}
                     onCellClick={(date) => handleOpenBookDialog(date, null)}
-                    onAppointmentClick={(appt) => setRescheduleAppointment(appt)}
+                    onAppointmentClick={(appt) => setInfoAppointment(appt)}
                     onMoreClick={(date) => {
                       setSelectedDate(date);
                       const [y, m] = date.split("-").map(Number);
@@ -2220,6 +2354,16 @@ export default function DashboardContent() {
           onSuccess={fetchDashboard}
         />
       )}
+      <AnimatePresence>
+        {infoAppointment && (
+          <AppointmentInfoModal
+            record={infoAppointment}
+            onClose={() => setInfoAppointment(null)}
+            onSuccess={fetchDashboard}
+            allowEditDelete={true}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

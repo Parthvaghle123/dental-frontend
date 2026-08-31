@@ -238,38 +238,6 @@ export default function AppointmentsPage() {
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
   const [infoAppointment, setInfoAppointment] = useState(null);
 
-  useEffect(() => {
-    fetchFilters();
-  }, []);
-
-  useEffect(() => {
-    let isMounted = true;
-    if (activeTab === "today") {
-      fetchTodaySchedule(false).then(c => {
-         if (c && isMounted) fetchTodaySchedule(true);
-      });
-    } else {
-      fetchAllAppointments(false).then(c => {
-         if (c && isMounted) fetchAllAppointments(true);
-      });
-    }
-
-    const interval = setInterval(() => {
-      if (isMounted) {
-        if (activeTab === "today") {
-          fetchTodaySchedule(true);
-        } else {
-          fetchAllAppointments(true);
-        }
-      }
-    }, 10000); // 10 seconds polling
-
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
-
   const fetchFilters = async () => {
     try {
       const [branchesRes, doctorsRes] = await Promise.all([
@@ -329,7 +297,7 @@ export default function AppointmentsPage() {
   };
 
   const fetchAllAppointments = async (skipCache = false) => {
-    let url = "/appointments?";
+    let url = "/appointments?limit=1000&";
     if (branchFilter !== "all") url += `branch_id=${branchFilter}&`;
     if (doctorFilter !== "all") url += `doctor_id=${doctorFilter}&`;
     if (statusFilter !== "all") url += `status=${statusFilter}&`;
@@ -354,6 +322,38 @@ export default function AppointmentsPage() {
       if (!skipCache) setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchFilters();
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (activeTab === "today") {
+      fetchTodaySchedule(false).then(c => {
+         if (c && isMounted) fetchTodaySchedule(true);
+      });
+    } else {
+      fetchAllAppointments(false).then(c => {
+         if (c && isMounted) fetchAllAppointments(true);
+      });
+    }
+
+    const interval = setInterval(() => {
+      if (isMounted) {
+        if (activeTab === "today") {
+          fetchTodaySchedule(true);
+        } else {
+          fetchAllAppointments(true);
+        }
+      }
+    }, 10000); // 10 seconds polling
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
 
   const handleStatusChange = async (appointmentId, newStatus, reason = "") => {
     try {
@@ -609,6 +609,10 @@ export default function AppointmentsPage() {
           <AppointmentInfoModal
             record={infoAppointment}
             onClose={() => setInfoAppointment(null)}
+            onSuccess={() => {
+              fetchTodaySchedule(true);
+              fetchAllAppointments(true);
+            }}
           />
         )}
       </AnimatePresence>
@@ -637,7 +641,7 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
           <Search size={40} />
         </div>
         <h3 className="text-xl font-bold text-slate-800 mb-1">No Results Found</h3>
-        <p className="text-slate-500">Try adjusting your filters to find what you're looking for.</p>
+        <p className="text-slate-500">Try adjusting your filters to find what you&apos;re looking for.</p>
       </div>
     );
   }
@@ -707,8 +711,9 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                   <React.Fragment key={appt.id}>
                   {/* Desktop Table Row */}
                   <tr 
-                    className="hidden xl:table-row hover:bg-slate-50 transition-colors animate-fade-in-up"
+                    className="hidden xl:table-row hover:bg-slate-50 transition-colors animate-fade-in-up cursor-pointer"
                     style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                    onClick={() => onViewInfo(appt)}
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-bold text-slate-900 text-sm">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</div>
@@ -718,7 +723,7 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <div className="font-bold text-slate-900 text-sm cursor-pointer hover:text-blue-600 transition-colors" onClick={() => router.push(`/dashboard/patients/${appt.patient?.id}`)}>
+                      <div className="font-bold text-slate-900 text-sm cursor-pointer hover:text-blue-600 transition-colors" onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}>
                         {appt.patient?.first_name} {appt.patient?.last_name}
                       </div>
                       <div className="text-xs text-slate-500 mt-1">{appt.patient?.mobile}</div>
@@ -731,14 +736,14 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                     <td className="px-6 py-4 text-center">
                       <span className="text-sm font-semibold text-slate-700">{appt.branch?.name}</span>
                     </td>
-                    <td className="px-6 py-4 text-center flex justify-center">
+                    <td className="px-6 py-4 text-center flex justify-center" onClick={(e) => e.stopPropagation()}>
                       <StatusDropdown
                         status={appt.status}
                         onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
                         isLastRows={isLastRows}
                       />
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-6 py-4 text-center" onClick={(e) => e.stopPropagation()}>
                       <ActionMenu
                         appointment={appt}
                         onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
@@ -751,8 +756,9 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
 
                   {/* Mobile / Tablet Card Row */}
                   <tr 
-                    className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left animate-fade-in-up"
+                    className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left animate-fade-in-up cursor-pointer"
                     style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                    onClick={() => onViewInfo(appt)}
                   >
                     <td className="block w-full p-5 border-b border-slate-100">
                         <div className="flex items-start justify-between gap-3">
@@ -770,11 +776,16 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                             </div>
                         </div>
                     </td>
-                    <td className="block w-full p-5 border-b border-slate-100 cursor-pointer" onClick={() => router.push(`/dashboard/patients/${appt.patient?.id}`)}>
+                    <td className="block w-full p-5 border-b border-slate-100">
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Patient</p>
-                                <p className="text-[16px] font-bold text-[#1a2538] hover:text-blue-600 transition-colors truncate">{appt.patient?.first_name} {appt.patient?.last_name}</p>
+                                <p 
+                                  className="text-[16px] font-bold text-[#1a2538] hover:text-blue-600 transition-colors truncate cursor-pointer"
+                                  onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}
+                                >
+                                  {appt.patient?.first_name} {appt.patient?.last_name}
+                                </p>
                                 <p className="text-[13px] text-slate-500 mt-1">{appt.patient?.mobile}</p>
                             </div>
                             <div>
@@ -784,10 +795,10 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                             </div>
                         </div>
                     </td>
-                    <td className="block w-full p-4 px-5">
+                    <td className="block w-full p-4 px-5" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between">
                             <span className="text-[15px] text-slate-500">Actions</span>
-                            <div onClick={(e) => e.stopPropagation()}>
+                            <div>
                                 <ActionMenu
                                   appointment={appt}
                                   onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
