@@ -42,7 +42,7 @@ const emptyFormData = (defaultBranchId = "") => ({
   notes: "",
 });
 
-export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [] }) {
+export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [], redirectOnSuccess = true }) {
   const router = useRouter();
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
@@ -435,7 +435,9 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
               console.error("Error setting patient cache/breadcrumb:", e);
             }
           }
-          router.push(`/dashboard/patients/${result.data.id}`);
+          if (redirectOnSuccess) {
+            router.push(`/dashboard/patients/${result.data.id}`);
+          }
         }
       } else {
         if (res.status === 409) {

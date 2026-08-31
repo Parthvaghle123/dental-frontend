@@ -111,7 +111,7 @@ const TABS = [
   { id: "medical-history", label: "Medical History", icon: ShieldAlert },
 ];
 
-const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) => {
+const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", footerAction = null }) => {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef(null);
 
@@ -149,22 +149,29 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
             transition={{ duration: 0.15 }}
             className="absolute z-50 mt-1.5 w-full right-0 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
           >
-            <div className="max-h-60 overflow-y-auto p-1.5 scrollbar-thin scrollbar-thumb-slate-200">
-              {options.map((opt) => (
-                <div
-                  key={opt.value}
-                  className={`flex items-center px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt.value
-                    ? 'bg-blue-50 text-blue-700 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                    }`}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
-                  }}
-                >
-                  {opt.label}
+            <div className="max-h-60 flex flex-col overflow-hidden">
+              <div className="overflow-y-auto p-1.5 scrollbar-thin scrollbar-thumb-slate-200 flex-1">
+                {options.map((opt) => (
+                  <div
+                    key={opt.value}
+                    className={`flex items-center px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt.value
+                      ? 'bg-blue-50 text-blue-700 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                      }`}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                    }}
+                  >
+                    {opt.label}
+                  </div>
+                ))}
+              </div>
+              {footerAction && (
+                <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50">
+                  {typeof footerAction === 'function' ? footerAction(() => setIsOpen(false)) : footerAction}
                 </div>
-              ))}
+              )}
             </div>
           </motion.div>
         )}
@@ -963,19 +970,24 @@ export default function PatientHubPage() {
                   <label className="text-sm font-semibold text-slate-700">Doctor <span className="text-red-500">*</span></label>
                   <CustomSelect
                     value={consultationForm.doctor_id}
-                    onChange={(val) => {
-                      if (val === "ADD_DOCTOR") {
-                        router.push("/dashboard/settings/staff");
-                      } else {
-                        setConsultationForm({ ...consultationForm, doctor_id: val });
-                      }
-                    }}
-                    options={[
-                      ...doctors.map(d => ({ value: d.id, label: formatDoctorName(d) })),
-                      { value: "ADD_DOCTOR", label: "+ Add Doctor" }
-                    ]}
+                    onChange={(val) => setConsultationForm({ ...consultationForm, doctor_id: val })}
+                    options={doctors.map(d => ({ value: d.id, label: formatDoctorName(d) }))}
                     icon={User}
                     className="w-full"
+                    footerAction={(close) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setShowNewConsultationModal(false);
+                          router.push('/dashboard/settings/staff');
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add New Doctor
+                      </button>
+                    )}
                   />
                 </div>
 

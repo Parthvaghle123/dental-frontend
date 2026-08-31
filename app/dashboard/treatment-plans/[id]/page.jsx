@@ -924,6 +924,7 @@ export default function TreatmentPlanDetailPage() {
 
 // Quick inline dialog components to avoid multiple file hopping, using same framer-motion style
 function AddPhaseDialog({ planId, consultationTeeth = [], consultationTeethDetails = [], existingPhases = [], procedures = [], onClose, onSuccess }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
@@ -1062,16 +1063,19 @@ function AddPhaseDialog({ planId, consultationTeeth = [], consultationTeethDetai
                   ) : (
                     <div className="px-3 py-2 text-sm text-slate-500 italic">No treatments found.</div>
                   )}
-                  <div className="border-t border-slate-100 my-1"></div>
-                  <div
-                    className="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer text-sm font-semibold flex items-center gap-2 transition-colors"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      window.location.href = '/dashboard/settings/catalog';
-                    }}
-                  >
-                    <Plus size={14} />
-                    Add New Treatment
+                  <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50 mt-1">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onClose();
+                        router.push('/dashboard/settings/catalog');
+                      }}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                    >
+                      <Plus size={14} />
+                      Add New Treatment
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1213,6 +1217,7 @@ function MarkDoneDialog({ planId, phase, onClose, onSuccess }) {
 }
 
 function EditPhaseDialog({ planId, phase, consultationTeeth = [], consultationTeethDetails = [], existingPhases = [], procedures = [], onClose, onSuccess }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const initialTeethCount = phase.tooth_numbers ? phase.tooth_numbers.split(',').map(t => t.trim()).filter(Boolean).length : 0;
   const [formData, setFormData] = useState({
@@ -1350,16 +1355,19 @@ function EditPhaseDialog({ planId, phase, consultationTeeth = [], consultationTe
                   ) : (
                     <div className="px-3 py-2 text-sm text-slate-500 italic">No treatments found.</div>
                   )}
-                  <div className="border-t border-slate-100 my-1"></div>
-                  <div
-                    className="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer text-sm font-semibold flex items-center gap-2 transition-colors"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      window.location.href = '/dashboard/settings/catalog';
-                    }}
-                  >
-                    <Plus size={14} />
-                    Add New Treatment
+                  <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50 mt-1">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onClose();
+                        router.push('/dashboard/settings/catalog');
+                      }}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                    >
+                      <Plus size={14} />
+                      Add New Treatment
+                    </button>
                   </div>
                 </div>
               </div>

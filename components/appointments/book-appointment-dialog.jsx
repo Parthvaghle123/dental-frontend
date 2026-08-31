@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -15,14 +16,16 @@ import {
   ChevronsUpDown,
   CheckCircle2,
   Search,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import { fetchAvailableSlots, resolveProcedureDuration } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
-const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false }) => {
+const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false, footerAction = null }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const ref = useRef(null);
@@ -104,6 +107,11 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", di
                   ))
                 )}
               </div>
+              {footerAction && (
+                <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50">
+                  {typeof footerAction === 'function' ? footerAction(() => setIsOpen(false)) : footerAction}
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -124,9 +132,11 @@ export default function BookAppointmentDialog({
   prefilledDate = null,
   prefilledTime = null
 }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [slotsUnavailableReason, setSlotsUnavailableReason] = useState("");
+  const [showRegisterPatient, setShowRegisterPatient] = useState(false);
 
   // Data states
   const [branches, setBranches] = useState([]);
@@ -275,7 +285,7 @@ export default function BookAppointmentDialog({
       const duration = resolveProcedureDuration(selectedPhase?.procedure_id, catalog);
       setProcedureDuration(duration);
     } else {
-      setProcedureDuration(15);
+      setProcedureDuration(30);
     }
   }, [formData.treatment_plan_phase_id, phases, catalog, prefilledPhaseId]);
 
@@ -458,6 +468,19 @@ export default function BookAppointmentDialog({
                     icon={User}
                     placeholder="Select Patient..."
                     searchable={true}
+                    footerAction={(close) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setShowRegisterPatient(true);
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add New Patient
+                      </button>
+                    )}
                   />
                 </div>
               )}
@@ -480,6 +503,20 @@ export default function BookAppointmentDialog({
                     options={doctors.map(d => ({ value: d.id, label: `Dr. ${d.first_name} ${d.last_name}` }))}
                     icon={Stethoscope}
                     searchable={true}
+                    footerAction={(close) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          onClose();
+                          router.push('/dashboard/settings/staff');
+                        }}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add New Doctor
+                      </button>
+                    )}
                   />
                 </div>
               </div>
@@ -659,6 +696,23 @@ export default function BookAppointmentDialog({
           </Button>
         </div>
       </motion.div>
+      {showRegisterPatient && (
+        <RegisterPatientDialog
+          isOpen={showRegisterPatient}
+          onClose={() => setShowRegisterPatient(false)}
+          redirectOnSuccess={false}
+          branches={branches}
+          onSuccess={(newPatient) => {
+            if (newPatient) {
+              setPatients(prev => {
+                if (prev.some(p => p.id === newPatient.id)) return prev;
+                return [newPatient, ...prev];
+              });
+              setFormData(prev => ({ ...prev, patient_id: newPatient.id }));
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

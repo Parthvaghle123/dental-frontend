@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, Plus, Activity, ChevronsUpDown, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
 };
 
 export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, consultationId, branchId, onSuccess }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
@@ -464,16 +466,19 @@ export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, 
                         ) : (
                           <div className="px-3 py-2 text-sm text-slate-500 italic">No treatments found.</div>
                         )}
-                        <div className="border-t border-slate-100 my-1"></div>
-                        <div 
-                          className="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer text-sm font-semibold flex items-center gap-2 transition-colors"
-                          onMouseDown={(e) => {
-                             e.preventDefault();
-                             window.location.href = '/dashboard/settings/catalog';
-                          }}
-                        >
-                          <Plus size={14} />
-                          Add New Treatment
+                        <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50 mt-1">
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                               e.preventDefault();
+                               onClose();
+                               router.push('/dashboard/settings/catalog');
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
+                          >
+                            <Plus size={14} />
+                            Add New Treatment
+                          </button>
                         </div>
                       </div>
                     </div>
