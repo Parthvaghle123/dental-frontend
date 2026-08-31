@@ -184,6 +184,49 @@ export default function InvoiceDetailsPage() {
     }
   };
 
+  const handleWhatsAppShare = () => {
+    const mobile = invoice?.patient?.mobile;
+    if (!mobile) {
+      toast.error("Patient does not have a phone number registered.");
+      return;
+    }
+
+    const cleanPhone = mobile.replace(/[^\d]/g, '');
+    if (cleanPhone.length < 10) {
+      toast.error("Patient does not have a valid phone number.");
+      return;
+    }
+
+    // If 10 digits, default to Indian country code '91'
+    const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+
+    const toBold = (str) => {
+      if (!str) return "";
+      return str.toString().split('').map(char => {
+        const code = char.charCodeAt(0);
+        if (code >= 65 && code <= 90) return String.fromCodePoint(code - 65 + 0x1D5D4);
+        if (code >= 97 && code <= 122) return String.fromCodePoint(code - 97 + 0x1D5EE);
+        if (code >= 48 && code <= 57) return String.fromCodePoint(code - 48 + 0x1D7EC);
+        return char;
+      }).join('');
+    };
+
+    const patientName = toBold(`${invoice.patient?.first_name || ""} ${invoice.patient?.last_name || ""}`.trim());
+    const invoiceDate = toBold(formatDate(invoice.invoice_date));
+    const pendingAmount = toBold(formatCurrency(invoice.pending_amount || 0));
+    const totalAmount = toBold(formatCurrency(invoice.total || 0));
+    const paidAmount = toBold(formatCurrency(invoice.paid_amount || 0));
+    const branchName = toBold(invoice.branch?.name || "DentCare360");
+    const rawBranchName = invoice.branch?.name || "DentCare360";
+
+    const message = `Hello ${patientName},\n\nThank you for choosing ${branchName}. Please find your invoice summary below:\n\n Invoice Summary : \n\n Invoice Date: ${invoiceDate}\n Total Amount: ${totalAmount}\n Paid Amount: ${paidAmount}\n Pending Amount: ${pendingAmount}\n\nIf you have any questions regarding your invoice, please feel free to contact us.\n\nRegards,\n${rawBranchName}`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+
+    window.open(whatsappUrl, "_blank");
+  };
+
   if (loading && !invoice) {
     return (
       <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
@@ -390,6 +433,16 @@ export default function InvoiceDetailsPage() {
               >
                 <Printer className="h-4 w-4" />
                 Print Invoice
+              </Button>
+              <Button
+                onClick={handleWhatsAppShare}
+                variant="outline"
+                className="text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 rounded-xl font-bold px-5 py-2.5 h-auto text-sm flex items-center gap-2"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.517 2.266 2.27 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.858.002-2.634-1.013-5.11-2.861-6.958-1.848-1.847-4.32-2.86-6.956-2.861-5.441 0-9.866 4.422-9.87 9.86-.001 1.761.47 3.479 1.365 5.011l-.994 3.634 3.725-.978zm11.567-5.631c-.321-.161-1.902-.938-2.198-1.046-.296-.108-.512-.161-.727.161-.215.321-.832 1.046-1.02 1.262-.188.216-.377.242-.698.082-1.558-.773-2.62-1.329-3.674-3.143-.321-.549.321-.51.917-1.702.099-.2.05-.375-.025-.536-.075-.161-.727-1.75-.996-2.399-.261-.627-.529-.542-.727-.552-.188-.01-.403-.012-.619-.012-.215 0-.567.081-.861.398-.296.317-1.128 1.1-1.128 2.684 0 1.583 1.153 3.11 1.312 3.326.161.216 2.27 3.465 5.5 4.862.768.332 1.368.531 1.835.68.772.245 1.475.21 2.03.128.619-.092 1.902-.777 2.172-1.528.27-.75.27-1.395.188-1.529-.083-.134-.304-.215-.626-.376z" />
+                </svg>
+                WhatsApp
               </Button>
               {(userRole === "OWNER" || userRole === "BRANCH_ADMIN") && invoice.status !== "CANCELLED" && (
                 <>

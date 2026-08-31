@@ -226,7 +226,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
               const isCurrentTimeAvailable = availableTimes.includes(currentTime);
               return {
                 ...prev,
-                time: isCurrentTimeAvailable && currentTime ? currentTime : (availableTimes[0] || ""),
+                time: isCurrentTimeAvailable && currentTime ? currentTime : "",
               };
             });
           } else {
@@ -340,7 +340,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100"
       >
         <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
           <h3 className="font-bold text-[#1a2538] text-[20px] leading-tight flex items-center gap-2">
@@ -399,7 +399,10 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 flex items-center justify-between">
                   <span>Time Slot</span>
-                  {fetchingSlots && <span className="text-blue-500 text-xs inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
+                  <span className="text-xs font-medium text-slate-500 flex items-center gap-2">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Booked</span>
+                    {fetchingSlots && <span className="text-blue-500 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
+                  </span>
                 </label>
 
                 {allSlots.length === 0 && !fetchingSlots ? (
@@ -415,15 +418,20 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                           {morningSlots.map((timeStr, idx) => {
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                             const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                            const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
                             return (
                               <button
                                 key={`m-${idx}`}
                                 type="button"
                                 disabled={!isAvailable}
                                 onClick={() => setFormData({ ...formData, time: timeStr })}
-                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${!isAvailable ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60' : formData.time === timeStr
-                                  ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
+                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                  : !isAvailable
+                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                    : formData.time === timeStr
+                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                      : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                   }`}
                               >
                                 {formatTimeSlot(timeStr)}
@@ -441,15 +449,20 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                           {eveningSlots.map((timeStr, idx) => {
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                             const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                            const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
                             return (
                               <button
                                 key={`e-${idx}`}
                                 type="button"
                                 disabled={!isAvailable}
                                 onClick={() => setFormData({ ...formData, time: timeStr })}
-                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${!isAvailable ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60' : formData.time === timeStr
-                                  ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
+                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                  : !isAvailable
+                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                    : formData.time === timeStr
+                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                      : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                   }`}
                               >
                                 {formatTimeSlot(timeStr)}
@@ -504,7 +517,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
             <>
               <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 <DetailItem label="Scheduled At" value={`${formatDate(record.scheduled_at)} ${formatTime(record.scheduled_at)}`} />
-                <DetailItem label="Duration" value={`${record.duration_minutes} minutes`} />
+                <DetailItem label="Treatment" value={`${record.treatment_phase?.title || record.treatment_plan?.title || "General Consultation"} (${record.duration_minutes || 15} mins)`} />
                 <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
                 <DetailItem label="Branch" value={record.branch?.name || "—"} />
                 <DetailItem label="Status" value={record.status || "Scheduled"} isBadge badgeColor={record.status === "COMPLETED" ? "bg-green-50 text-green-700 border-green-100" : record.status === "CONFIRMED" ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />

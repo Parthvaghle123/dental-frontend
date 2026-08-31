@@ -116,12 +116,20 @@ export default function PatientsPage() {
     // Filters & Search for List
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("true");
-    const [branchFilter, setBranchFilter] = useState("all");
+    const [branchFilter, setBranchFilter] = useState(() => {
+        if (typeof window !== "undefined") {
+            const role = Cookies.get("user_role");
+            if (role === "MAIN_ADMIN") {
+                return "all";
+            }
+            return localStorage.getItem("active_branch_id") || "all";
+        }
+        return "all";
+    });
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
     // Dropdown states for List
-    const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
     const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
     const [activeMenuId, setActiveMenuId] = useState(null);
 
@@ -233,6 +241,37 @@ export default function PatientsPage() {
     }, [statusFilter]);
 
     useEffect(() => {
+        const handleBranchChanged = () => {
+            if (typeof window !== "undefined") {
+                const role = Cookies.get("user_role");
+                if (role === "MAIN_ADMIN") {
+                    setBranchFilter("all");
+                } else {
+                    setBranchFilter(localStorage.getItem("active_branch_id") || "all");
+                }
+            }
+        };
+        window.addEventListener("branchChanged", handleBranchChanged);
+        return () => {
+            window.removeEventListener("branchChanged", handleBranchChanged);
+        };
+    }, []);
+
+    useEffect(() => {
+        const role = typeof window !== "undefined" ? Cookies.get("user_role") : null;
+        if (role !== "MAIN_ADMIN" && branches.length > 0 && (branchFilter === "all" || !branches.find(b => b.id === branchFilter))) {
+            const stored = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+            const validStored = stored && branches.find(b => b.id === stored);
+            const defaultBranchId = validStored ? stored : branches[0].id;
+            setBranchFilter(defaultBranchId);
+            if (typeof window !== 'undefined' && localStorage.getItem('active_branch_id') !== defaultBranchId) {
+                localStorage.setItem('active_branch_id', defaultBranchId);
+                window.dispatchEvent(new Event('branchChanged'));
+            }
+        }
+    }, [branches, branchFilter]);
+
+    useEffect(() => {
         setCurrentPage(1);
     }, [searchQuery, statusFilter, branchFilter]);
 
@@ -272,7 +311,10 @@ export default function PatientsPage() {
         const searchStr = `${patient.first_name || ''} ${patient.last_name || ''} ${patient.file_number || ''} ${patient.mobile || ''}`.toLowerCase();
         const matchesSearch = searchStr.includes(searchQuery.toLowerCase());
         const matchesStatus = statusFilter === "all" || (statusFilter === "true" ? patient.is_active : !patient.is_active);
-        const matchesBranch = branchFilter === "all" || patient.registration_branch_id === branchFilter;
+        const matchesBranch = branchFilter === "all" || 
+            (patient.registration_branch_id === branchFilter || 
+             patient.registration_branch?.id === branchFilter || 
+             patient.branch_id === branchFilter);
         return matchesSearch && matchesStatus && matchesBranch;
     });
 
@@ -320,73 +362,6 @@ export default function PatientsPage() {
 
                             {/* Filters */}
                             <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-                                {/* Branch Filter */}
-                                <div className="relative z-10">
-                                    <button
-                                        onClick={() => !loading && setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                                        disabled={loading}
-                                        className={`w-full min-w-[180px] px-3 py-2 border border-slate-200 rounded-lg text-sm font-medium bg-white text-slate-700 hover:bg-slate-50 transition-all flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed
-                                        ${isBranchDropdownOpen ? "border-blue-500 ring-2 ring-blue-500/20" : "border-slate-200"}
-                                        `}
-                                    >
-                                        <div className="flex items-center gap-2 truncate">
-                                            <MapPin size={16} className="text-slate-400 shrink-0" />
-                                            <span className="truncate">
-                                                {branchFilter === "all" ? "All Branches" : (branches.find(b => b.id === branchFilter)?.name || "All Branches")}
-                                            </span>
-                                        </div>
-                                        <ChevronDown size={16} className={`text-slate-400 transition-transform duration-200 shrink-0 ${isBranchDropdownOpen ? "rotate-180" : ""}`} />
-                                    </button>
-
-                                    <AnimatePresence>
-                                        {isBranchDropdownOpen && (
-                                            <>
-                                                <div className="fixed inset-0 z-0" onClick={() => setIsBranchDropdownOpen(false)} />
-                                                <motion.div
-                                                    initial={{ opacity: 0, y: 5 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: 5 }}
-                                                    transition={{ duration: 0.15 }}
-                                                    className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 overflow-hidden max-h-48 overflow-y-auto p-1 space-y-0.5"
-                                                >
-                                                    <div
-                                                        onClick={() => {
-                                                            setBranchFilter("all");
-                                                            setIsBranchDropdownOpen(false);
-                                                            setCurrentPage(1);
-                                                        }}
-                                                        className={`flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer transition-colors text-sm font-medium
-                                                        ${branchFilter === "all" ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
-                                                        `}
-                                                    >
-                                                        <span>All Branches</span>
-                                                        {branchFilter === "all" && <Check size={14} className="text-blue-500 shrink-0" />}
-                                                    </div>
-
-                                                    {branches.map((branch) => {
-                                                        const isActive = branchFilter === branch.id;
-                                                        return (
-                                                            <div
-                                                                key={branch.id}
-                                                                onClick={() => {
-                                                                    setBranchFilter(branch.id);
-                                                                    setIsBranchDropdownOpen(false);
-                                                                    setCurrentPage(1);
-                                                                }}
-                                                                className={`flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer transition-colors text-sm font-medium
-                                                                ${isActive ? "bg-blue-50 text-blue-700" : "hover:bg-slate-50 text-slate-700"}
-                                                                `}
-                                                            >
-                                                                <span className="truncate mr-2">{branch.name}</span>
-                                                                {isActive && <Check size={14} className="text-blue-500 shrink-0" />}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </motion.div>
-                                            </>
-                                        )}
-                                    </AnimatePresence>
-                                </div>
 
                                 {/* Status Filter Pills */}
                                 <div className="flex items-center gap-1 border border-slate-200 p-1 rounded-full bg-slate-50">

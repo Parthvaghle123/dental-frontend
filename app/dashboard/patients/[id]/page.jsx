@@ -18,6 +18,7 @@ import {
   Activity,
   CreditCard,
   MoreHorizontal,
+  MoreVertical,
   Loader2,
   ShieldAlert,
   ChevronLeft,
@@ -877,7 +878,7 @@ export default function PatientHubPage() {
             {activeTab === "appointments" && (
               <AppointmentsTab
                 key="appointments"
-                appointments={appointments}
+                appointments={appointments.filter(appt => appt.status !== "RESCHEDULED")}
                 onAdd={() => setShowBookAppointmentModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingAppointmentId(id)}
@@ -1290,8 +1291,10 @@ export default function PatientHubPage() {
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Duration</span>
-                    <span className="text-[15px] font-semibold text-[#1a2538]">{viewingAppointment.duration_minutes || 15} mins</span>
+                    <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Treatment</span>
+                    <span className="text-[15px] font-semibold text-[#1a2538] block">
+                      {viewingAppointment.treatment_phase?.title || viewingAppointment.treatment_plan?.title || "General Consultation"} ({viewingAppointment.duration_minutes || 15} mins)
+                    </span>
                   </div>
                 </div>
 
@@ -1313,13 +1316,6 @@ export default function PatientHubPage() {
                       {viewingAppointment.status || "Scheduled"}
                     </span>
                   </div>
-                </div>
-
-                <div>
-                  <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Linked Treatment Plan / Phase</span>
-                  <span className="text-[15px] font-semibold text-[#1a2538] block">
-                    {viewingAppointment.treatment_phase?.title || viewingAppointment.treatment_plan?.title || "—"}
-                  </span>
                 </div>
 
                 {viewingAppointment.notes_for_doctor && (
@@ -1492,7 +1488,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                           }}
                           className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
-                          <MoreHorizontal size={16} />
+                          <MoreVertical size={16} />
                         </button>
 
                         <AnimatePresence>
@@ -1580,7 +1576,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                               }}
                               className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
                             >
-                              <MoreHorizontal className="h-5 w-5" />
+                              <MoreVertical className="h-5 w-5" />
                             </button>
 
                             <AnimatePresence>
@@ -1758,7 +1754,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick, o
                           }}
                           className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
-                          <MoreHorizontal size={16} />
+                          <MoreVertical size={16} />
                         </button>
 
                         <AnimatePresence>
@@ -1855,7 +1851,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick, o
                               }}
                               className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
                             >
-                              <MoreHorizontal className="h-5 w-5" />
+                              <MoreVertical className="h-5 w-5" />
                             </button>
 
                             <AnimatePresence>
@@ -2030,7 +2026,7 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                           }}
                           className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
-                          <MoreHorizontal size={16} />
+                          <MoreVertical size={16} />
                         </button>
 
                         <AnimatePresence>
@@ -2123,7 +2119,7 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                             }}
                             className="p-2 bg-blue-50 text-blue-600 rounded-xl transition-colors border border-blue-100 flex items-center justify-center"
                           >
-                            <MoreHorizontal className="h-5 w-5" />
+                            <MoreVertical className="h-5 w-5" />
                           </button>
 
                           <AnimatePresence>
@@ -2303,7 +2299,7 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick, onInfoClick }
                           }}
                           className="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center mx-auto border border-transparent hover:border-slate-200"
                         >
-                          <MoreHorizontal size={16} />
+                          <MoreVertical size={16} />
                         </button>
 
                         <AnimatePresence>
@@ -2398,7 +2394,7 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick, onInfoClick }
                               }}
                               className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition-colors border border-blue-100"
                             >
-                              <MoreHorizontal className="h-5 w-5" />
+                              <MoreVertical className="h-5 w-5" />
                             </button>
 
                             <AnimatePresence>

@@ -30,6 +30,7 @@ import BookAppointmentDialog from "@/components/appointments/book-appointment-di
 import RescheduleDialog from "@/components/appointments/reschedule-dialog";
 import AppointmentInfoModal from "@/components/appointments/appointment-info-modal";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import Cookies from "js-cookie";
 
 const getPaginationGroup = (currentPage, totalPages) => {
   if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -223,7 +224,16 @@ export default function AppointmentsPage() {
   const [doctors, setDoctors] = useState([]);
 
   // Filters
-  const [branchFilter, setBranchFilter] = useState("all");
+  const [branchFilter, setBranchFilter] = useState(() => {
+    if (typeof window !== "undefined") {
+      const role = Cookies.get("user_role");
+      if (role === "MAIN_ADMIN") {
+        return "all";
+      }
+      return localStorage.getItem("active_branch_id") || "all";
+    }
+    return "all";
+  });
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -328,14 +338,57 @@ export default function AppointmentsPage() {
   }, []);
 
   useEffect(() => {
+    const handleBranchChanged = () => {
+      if (typeof window !== "undefined") {
+        const role = Cookies.get("user_role");
+        if (role === "MAIN_ADMIN") {
+          setBranchFilter("all");
+        } else {
+          setBranchFilter(localStorage.getItem("active_branch_id") || "all");
+        }
+      }
+    };
+    window.addEventListener("branchChanged", handleBranchChanged);
+    return () => {
+      window.removeEventListener("branchChanged", handleBranchChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    const role = typeof window !== "undefined" ? Cookies.get("user_role") : null;
+    if (role !== "MAIN_ADMIN" && branches.length > 0 && (branchFilter === "all" || !branches.find(b => b.id === branchFilter))) {
+      const stored = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+      const validStored = stored && branches.find(b => b.id === stored);
+      const defaultBranchId = validStored ? stored : branches[0].id;
+      setBranchFilter(defaultBranchId);
+      if (typeof window !== 'undefined' && localStorage.getItem('active_branch_id') !== defaultBranchId) {
+        localStorage.setItem('active_branch_id', defaultBranchId);
+        window.dispatchEvent(new Event('branchChanged'));
+      }
+    }
+  }, [branches, branchFilter]);
+
+  useEffect(() => {
+    if (doctorFilter !== "all" && doctors.length > 0 && branchFilter !== "all") {
+      const selectedDoc = doctors.find(d => d.id === doctorFilter);
+      if (selectedDoc) {
+        const isDocAtBranch = selectedDoc.branches?.some(b => b.id === branchFilter);
+        if (!isDocAtBranch) {
+          setDoctorFilter("all");
+        }
+      }
+    }
+  }, [branchFilter, doctorFilter, doctors]);
+
+  useEffect(() => {
     let isMounted = true;
     if (activeTab === "today") {
       fetchTodaySchedule(false).then(c => {
-         if (c && isMounted) fetchTodaySchedule(true);
+        if (c && isMounted) fetchTodaySchedule(true);
       });
     } else {
       fetchAllAppointments(false).then(c => {
-         if (c && isMounted) fetchAllAppointments(true);
+        if (c && isMounted) fetchAllAppointments(true);
       });
     }
 
@@ -354,6 +407,46 @@ export default function AppointmentsPage() {
       clearInterval(interval);
     };
   }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
+  const handleWhatsAppShare = (appt) => {
+    const mobile = appt.patient?.mobile;
+    if (!mobile) {
+      toast.error("Patient does not have a phone number registered.");
+      return;
+    }
+
+    const cleanPhone = mobile.replace(/[^\d]/g, '');
+    if (cleanPhone.length < 10) {
+      toast.error("Patient does not have a valid phone number.");
+      return;
+    }
+
+    const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+    const toBold = (str) => {
+      if (!str) return "";
+      return str.toString().split('').map(char => {
+        const code = char.charCodeAt(0);
+        if (code >= 65 && code <= 90) return String.fromCodePoint(code - 65 + 0x1D5D4);
+        if (code >= 97 && code <= 122) return String.fromCodePoint(code - 97 + 0x1D5EE);
+        if (code >= 48 && code <= 57) return String.fromCodePoint(code - 48 + 0x1D7EC);
+        return char;
+      }).join('');
+    };
+
+    const patientName = toBold(`${appt.patient?.first_name || ""} ${appt.patient?.last_name || ""}`.trim());
+    const dateTime = appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at;
+    const dateStr = toBold(formatDate(dateTime));
+    const timeStr = toBold(formatTime(dateTime));
+    const doctorName = toBold(`Dr. ${appt.doctor?.first_name || ""} ${appt.doctor?.last_name || ""}`.trim());
+    const branchName = toBold(appt.branch?.name || "DentCare360");
+    const rawBranchName = appt.branch?.name || "DentCare360";
+
+    const message = `Hello ${patientName},\n\nYour appointment has been successfully scheduled. Please find your appointment details below:\n\n Date: ${dateStr}\n Time: ${timeStr}\n Doctor: ${doctorName}\n Clinic: ${branchName}\n\nWe look forward to seeing you.\n\nThank you,\n${rawBranchName}`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+
+    window.open(whatsappUrl, "_blank");
+  };
 
   const handleStatusChange = async (appointmentId, newStatus, reason = "") => {
     try {
@@ -474,21 +567,6 @@ export default function AppointmentsPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500 tracking-wider">BRANCH:</span>
-              <div className="relative min-w-[200px]">
-                <CustomSelect
-                  value={branchFilter}
-                  onChange={setBranchFilter}
-                  options={[
-                    { value: "all", label: "All Branches" },
-                    ...branches.map(b => ({ value: b.id, label: b.name }))
-                  ]}
-                  icon={Building2}
-                  searchable={false}
-                />
-              </div>
-            </div>
 
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-500 tracking-wider">DOCTOR:</span>
@@ -498,7 +576,9 @@ export default function AppointmentsPage() {
                   onChange={setDoctorFilter}
                   options={[
                     { value: "all", label: "All Doctors" },
-                    ...doctors.map(d => ({ value: d.id, label: `Dr. ${d.first_name} ${d.last_name}` }))
+                    ...doctors
+                      .filter(d => branchFilter === "all" || d.branches?.some(b => b.id === branchFilter))
+                      .map(d => ({ value: d.id, label: `Dr. ${d.first_name} ${d.last_name}` }))
                   ]}
                   icon={Stethoscope}
                   searchable={true}
@@ -574,6 +654,7 @@ export default function AppointmentsPage() {
               onStatusChange={handleStatusChange}
               onReschedule={(appt) => setRescheduleAppointment(appt)}
               onViewInfo={(appt) => setInfoAppointment(appt)}
+              onWhatsAppShare={handleWhatsAppShare}
             />
           </AnimatePresence>
         </div>
@@ -623,7 +704,7 @@ export default function AppointmentsPage() {
 // ---------------------------------------------------------------------------
 // Appointments Table Component
 // ---------------------------------------------------------------------------
-function AppointmentsTable({ appointments, loading, router, onStatusChange, onReschedule, onViewInfo }) {
+function AppointmentsTable({ appointments, loading, router, onStatusChange, onReschedule, onViewInfo, onWhatsAppShare }) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -664,44 +745,44 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
             {loading && appointments.length === 0 ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <React.Fragment key={idx}>
-                <tr className="hidden xl:table-row">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
-                    <div className="h-3 w-16 bg-slate-200 rounded animate-pulse mt-2" />
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="h-4 w-32 bg-slate-200 rounded animate-pulse mx-auto" />
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="h-4 w-28 bg-slate-200 rounded animate-pulse mx-auto" />
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="h-4 w-24 bg-slate-200 rounded animate-pulse mx-auto" />
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="h-6 w-20 bg-slate-200 rounded-full animate-pulse mx-auto" />
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="h-8 w-8 bg-slate-200 rounded-lg animate-pulse mx-auto" />
-                  </td>
-                </tr>
-                <tr className="xl:hidden block border border-slate-200 rounded-2xl p-4 bg-white shadow-sm">
-                  <td className="block w-full space-y-4">
-                    <div className="flex justify-between items-center border-b border-slate-100 pb-4">
-                      <div className="space-y-2">
-                        <div className="h-3 w-16 bg-slate-200 rounded animate-pulse" />
-                        <div className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
+                  <tr className="hidden xl:table-row">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
+                      <div className="h-3 w-16 bg-slate-200 rounded animate-pulse mt-2" />
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="h-4 w-32 bg-slate-200 rounded animate-pulse mx-auto" />
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="h-4 w-28 bg-slate-200 rounded animate-pulse mx-auto" />
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="h-4 w-24 bg-slate-200 rounded animate-pulse mx-auto" />
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="h-6 w-20 bg-slate-200 rounded-full animate-pulse mx-auto" />
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="h-8 w-8 bg-slate-200 rounded-lg animate-pulse mx-auto" />
+                    </td>
+                  </tr>
+                  <tr className="xl:hidden block border border-slate-200 rounded-2xl p-4 bg-white shadow-sm">
+                    <td className="block w-full space-y-4">
+                      <div className="flex justify-between items-center border-b border-slate-100 pb-4">
+                        <div className="space-y-2">
+                          <div className="h-3 w-16 bg-slate-200 rounded animate-pulse" />
+                          <div className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
+                        </div>
+                        <div className="h-6 w-20 bg-slate-200 rounded-full animate-pulse" />
                       </div>
-                      <div className="h-6 w-20 bg-slate-200 rounded-full animate-pulse" />
-                    </div>
-                    <div className="flex justify-between items-center pt-2">
-                      <div className="space-y-2">
-                        <div className="h-3 w-16 bg-slate-200 rounded animate-pulse" />
-                        <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+                      <div className="flex justify-between items-center pt-2">
+                        <div className="space-y-2">
+                          <div className="h-3 w-16 bg-slate-200 rounded animate-pulse" />
+                          <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
                 </React.Fragment>
               ))
             ) : (
@@ -709,107 +790,129 @@ function AppointmentsTable({ appointments, loading, router, onStatusChange, onRe
                 const isLastRows = idx >= paginatedItems.length - 2 && paginatedItems.length > 2;
                 return (
                   <React.Fragment key={appt.id}>
-                  {/* Desktop Table Row */}
-                  <tr 
-                    className="hidden xl:table-row hover:bg-slate-50 transition-colors animate-fade-in-up cursor-pointer"
-                    style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
-                    onClick={() => onViewInfo(appt)}
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-bold text-slate-900 text-sm">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</div>
-                      <div className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 font-medium">
-                        <Clock size={12} className="text-blue-500" />
-                        {formatTime(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="font-bold text-slate-900 text-sm cursor-pointer hover:text-blue-600 transition-colors" onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}>
-                        {appt.patient?.first_name} {appt.patient?.last_name}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1">{appt.patient?.mobile}</div>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
-                        Dr. {appt.doctor?.first_name}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="text-sm font-semibold text-slate-700">{appt.branch?.name}</span>
-                    </td>
-                    <td className="px-6 py-4 text-center flex justify-center" onClick={(e) => e.stopPropagation()}>
-                      <StatusDropdown
-                        status={appt.status}
-                        onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
-                        isLastRows={isLastRows}
-                      />
-                    </td>
-                    <td className="px-6 py-4 text-center" onClick={(e) => e.stopPropagation()}>
-                      <ActionMenu
-                        appointment={appt}
-                        onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
-                        onReschedule={onReschedule}
-                        onViewInfo={onViewInfo}
-                        isLastRows={isLastRows}
-                      />
-                    </td>
-                  </tr>
+                    {/* Desktop Table Row */}
+                    <tr
+                      className="hidden xl:table-row hover:bg-slate-50 transition-colors animate-fade-in-up cursor-pointer"
+                      style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                      onClick={() => onViewInfo(appt)}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="font-bold text-slate-900 text-sm">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</div>
+                        <div className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 font-medium">
+                          <Clock size={12} className="text-blue-500" />
+                          {formatTime(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="font-bold text-slate-900 text-sm cursor-pointer hover:text-blue-600 transition-colors" onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}>
+                          {appt.patient?.first_name} {appt.patient?.last_name}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-1">{appt.patient?.mobile}</div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                          Dr. {appt.doctor?.first_name}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="text-sm font-semibold text-slate-700">{appt.branch?.name}</span>
+                      </td>
+                      <td className="px-6 py-4 text-center flex justify-center" onClick={(e) => e.stopPropagation()}>
+                        <StatusDropdown
+                          status={appt.status}
+                          onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
+                          isLastRows={isLastRows}
+                        />
+                      </td>
+                      <td className="px-6 py-4 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => onWhatsAppShare(appt)}
+                            className="text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 p-2 rounded-full transition-colors"
+                            title="Share on WhatsApp"
+                          >
+                            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.517 2.266 2.27 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.858.002-2.634-1.013-5.11-2.861-6.958-1.848-1.847-4.32-2.86-6.956-2.861-5.441 0-9.866 4.422-9.87 9.86-.001 1.761.47 3.479 1.365 5.011l-.994 3.634 3.725-.978zm11.567-5.631c-.321-.161-1.902-.938-2.198-1.046-.296-.108-.512-.161-.727.161-.215.321-.832 1.046-1.02 1.262-.188.216-.377.242-.698.082-1.558-.773-2.62-1.329-3.674-3.143-.321-.549.321-.51.917-1.702.099-.2.05-.375-.025-.536-.075-.161-.727-1.75-.996-2.399-.261-.627-.529-.542-.727-.552-.188-.01-.403-.012-.619-.012-.215 0-.567.081-.861.398-.296.317-1.128 1.1-1.128 2.684 0 1.583 1.153 3.11 1.312 3.326.161.216 2.27 3.465 5.5 4.862.768.332 1.368.531 1.835.68.772.245 1.475.21 2.03.128.619-.092 1.902-.777 2.172-1.528.27-.75.27-1.395.188-1.529-.083-.134-.304-.215-.626-.376z" />
+                            </svg>
+                          </button>
+                          <ActionMenu
+                            appointment={appt}
+                            onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
+                            onReschedule={onReschedule}
+                            onViewInfo={onViewInfo}
+                            isLastRows={isLastRows}
+                          />
+                        </div>
+                      </td>
+                    </tr>
 
-                  {/* Mobile / Tablet Card Row */}
-                  <tr 
-                    className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left animate-fade-in-up cursor-pointer"
-                    style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
-                    onClick={() => onViewInfo(appt)}
-                  >
-                    <td className="block w-full p-5 border-b border-slate-100">
+                    {/* Mobile / Tablet Card Row */}
+                    <tr
+                      className="xl:hidden bg-white border border-slate-200 rounded-[20px] shadow-sm hover:shadow-md transition-shadow block p-0 text-left animate-fade-in-up cursor-pointer"
+                      style={{ animationFillMode: 'both', animationDelay: `${idx * 50}ms` }}
+                      onClick={() => onViewInfo(appt)}
+                    >
+                      <td className="block w-full p-5 border-b border-slate-100">
                         <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Date & Time</p>
-                                <p className="text-lg font-bold text-[#1a2538]">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</p>
-                                <p className="text-[13px] font-medium text-slate-500 mt-1 flex items-center gap-1.5"><Clock size={14} className="text-blue-500" /> {formatTime(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</p>
-                            </div>
-                            <div className="self-start mt-1" onClick={(e) => e.stopPropagation()}>
-                                <StatusDropdown
-                                  status={appt.status}
-                                  onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
-                                  isLastRows={false}
-                                />
-                            </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Date & Time</p>
+                            <p className="text-lg font-bold text-[#1a2538]">{formatDate(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</p>
+                            <p className="text-[13px] font-medium text-slate-500 mt-1 flex items-center gap-1.5"><Clock size={14} className="text-blue-500" /> {formatTime(appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at)}</p>
+                          </div>
+                          <div className="self-start mt-1" onClick={(e) => e.stopPropagation()}>
+                            <StatusDropdown
+                              status={appt.status}
+                              onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
+                              isLastRows={false}
+                            />
+                          </div>
                         </div>
-                    </td>
-                    <td className="block w-full p-5 border-b border-slate-100">
+                      </td>
+                      <td className="block w-full p-5 border-b border-slate-100">
                         <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Patient</p>
-                                <p 
-                                  className="text-[16px] font-bold text-[#1a2538] hover:text-blue-600 transition-colors truncate cursor-pointer"
-                                  onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}
-                                >
-                                  {appt.patient?.first_name} {appt.patient?.last_name}
-                                </p>
-                                <p className="text-[13px] text-slate-500 mt-1">{appt.patient?.mobile}</p>
-                            </div>
-                            <div>
-                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Doctor & Branch</p>
-                                <p className="text-[16px] font-bold text-[#1a2538] truncate">Dr. {appt.doctor?.first_name}</p>
-                                <p className="text-[13px] text-slate-500 mt-1 truncate">{appt.branch?.name}</p>
-                            </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Patient</p>
+                            <p
+                              className="text-[16px] font-bold text-[#1a2538] hover:text-blue-600 transition-colors truncate cursor-pointer"
+                              onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/patients/${appt.patient?.id}`); }}
+                            >
+                              {appt.patient?.first_name} {appt.patient?.last_name}
+                            </p>
+                            <p className="text-[13px] text-slate-500 mt-1">{appt.patient?.mobile}</p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Doctor & Branch</p>
+                            <p className="text-[16px] font-bold text-[#1a2538] truncate">Dr. {appt.doctor?.first_name}</p>
+                            <p className="text-[13px] text-slate-500 mt-1 truncate">{appt.branch?.name}</p>
+                          </div>
                         </div>
-                    </td>
-                    <td className="block w-full p-4 px-5" onClick={(e) => e.stopPropagation()}>
+                      </td>
+                      <td className="block w-full p-4 px-5" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between">
-                            <span className="text-[15px] text-slate-500">Actions</span>
-                            <div>
-                                <ActionMenu
-                                  appointment={appt}
-                                  onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
-                                  onReschedule={onReschedule}
-                                  onViewInfo={onViewInfo}
-                                  isLastRows={false}
-                                />
+                          <span className="text-[15px] text-slate-500">Actions</span>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => onWhatsAppShare(appt)}
+                                className="text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 p-2 rounded-full transition-colors"
+                                title="Share on WhatsApp"
+                              >
+                                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.517 2.266 2.27 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.858.002-2.634-1.013-5.11-2.861-6.958-1.848-1.847-4.32-2.86-6.956-2.861-5.441 0-9.866 4.422-9.87 9.86-.001 1.761.47 3.479 1.365 5.011l-.994 3.634 3.725-.978zm11.567-5.631c-.321-.161-1.902-.938-2.198-1.046-.296-.108-.512-.161-.727.161-.215.321-.832 1.046-1.02 1.262-.188.216-.377.242-.698.082-1.558-.773-2.62-1.329-3.674-3.143-.321-.549.321-.51.917-1.702.099-.2.05-.375-.025-.536-.075-.161-.727-1.75-.996-2.399-.261-.627-.529-.542-.727-.552-.188-.01-.403-.012-.619-.012-.215 0-.567.081-.861.398-.296.317-1.128 1.1-1.128 2.684 0 1.583 1.153 3.11 1.312 3.326.161.216 2.27 3.465 5.5 4.862.768.332 1.368.531 1.835.68.772.245 1.475.21 2.03.128.619-.092 1.902-.777 2.172-1.528.27-.75.27-1.395.188-1.529-.083-.134-.304-.215-.626-.376z" />
+                                </svg>
+                              </button>
+                              <ActionMenu
+                                appointment={appt}
+                                onViewDetails={(id) => router.push(`/dashboard/patients/${id}`)}
+                                onReschedule={onReschedule}
+                                onViewInfo={onViewInfo}
+                                isLastRows={false}
+                              />
                             </div>
+                          </div>
                         </div>
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
                   </React.Fragment>
                 )
               }
@@ -879,7 +982,7 @@ function ActionMenu({ appointment, onReschedule, onViewDetails, onViewInfo, isLa
         className="h-8 w-8 p-0 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
         onClick={toggleMenu}
       >
-        <MoreHorizontal size={18} />
+        <MoreVertical size={18} />
       </Button>
 
       {typeof document !== "undefined" && createPortal(

@@ -805,11 +805,16 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
           >
             {getPatientName(appt.patient)}
           </Link>
-          {appt.doctor && (
-            <p className="text-xs text-slate-500 mt-0.5 font-medium truncate flex items-center gap-1.5">
-              <span className="text-slate-400 font-bold">Doctor:</span> Dr. {appt.doctor.first_name}
+          <div className="flex flex-col gap-0.5 mt-0.5">
+            {appt.doctor && (
+              <p className="text-xs text-slate-500 font-medium truncate flex items-center gap-1.5">
+                <span className="text-slate-400 font-bold">Doctor:</span> Dr. {appt.doctor.first_name}
+              </p>
+            )}
+            <p className="text-xs text-slate-500 font-medium truncate flex items-center gap-1.5">
+              <span className="text-slate-400 font-bold">Treatment:</span> {appt.treatment_phase?.title || appt.treatment_plan?.title || "General Consultation"} ({appt.duration_minutes || 15} mins)
             </p>
-          )}
+          </div>
         </div>
       </div>
 
@@ -955,6 +960,8 @@ function WeekViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   const styleClass = styles[status] || "bg-slate-100 text-slate-700";
   const dotClass = dots[status] || "bg-slate-400";
 
+  const treatmentTitle = appt.treatment_phase?.title || appt.treatment_plan?.title || "General Consultation";
+
   return (
     <div 
       draggable
@@ -962,11 +969,20 @@ function WeekViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
         e.dataTransfer.setData("application/react-appt-id", appt.id);
       }}
       onClick={(e) => { e.stopPropagation(); onViewInfo(appt); }}
-      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/card relative cursor-grab active:cursor-grabbing`}
+      title={`${getPatientName(appt.patient)}
+Time: ${formatTimeDisplay(getAppointmentTime(appt))} (${appt.duration_minutes || 15} mins)
+Doctor: Dr. ${appt.doctor?.first_name || "—"}
+Treatment: ${treatmentTitle}`}
+      className={`flex flex-col gap-0.5 p-1.5 rounded text-[10px] font-extrabold border leading-snug ${styleClass} transition-colors group/card relative cursor-grab active:cursor-grabbing hover:shadow-sm`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
-      <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
-      <span className="truncate">{getPatientName(appt.patient)}</span>
+      <div className="flex items-center gap-1">
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+        <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
+        <span className="truncate">{getPatientName(appt.patient)}</span>
+      </div>
+      <div className="text-[9px] font-bold text-slate-500 truncate pl-2.5">
+        {treatmentTitle} ({appt.duration_minutes || 15}m)
+      </div>
     </div>
   );
 }
@@ -1099,17 +1115,28 @@ function MonthViewBadge({ appt, onClick }) {
   const styleClass = styles[status] || "bg-slate-100 text-slate-700";
   const dotClass = dots[status] || "bg-slate-400";
 
+  const treatmentTitle = appt.treatment_phase?.title || appt.treatment_plan?.title || "General Consultation";
+
   return (
     <div 
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
-      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold border leading-normal truncate ${styleClass} transition-colors group/badge relative cursor-pointer`}
+      title={`${getPatientName(appt.patient)}
+Time: ${formatTimeDisplay(getAppointmentTime(appt))} (${appt.duration_minutes || 15} mins)
+Doctor: Dr. ${appt.doctor?.first_name || "—"}
+Treatment: ${treatmentTitle}`}
+      className={`flex flex-col gap-0.5 p-1 rounded text-[9px] font-extrabold border leading-snug ${styleClass} transition-colors group/badge relative cursor-pointer hover:shadow-sm`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
-      <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
-      <span className="truncate">{getPatientName(appt.patient)}</span>
+      <div className="flex items-center gap-1">
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+        <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
+        <span className="truncate">{getPatientName(appt.patient)}</span>
+      </div>
+      <div className="text-[8px] font-bold text-slate-500 truncate pl-2.5">
+        {treatmentTitle} ({appt.duration_minutes || 15}m)
+      </div>
     </div>
   );
 }
@@ -1143,7 +1170,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
             <div
               key={`${cell.dateString}-${index}`}
               onClick={() => onCellClick(cell.dateString)}
-              className={`min-h-[100px] p-2 flex flex-col gap-1 border-r border-slate-150 last:border-r-0 cursor-pointer transition-colors ${cell.isCurrentMonth
+              className={`min-h-[140px] p-2 flex flex-col gap-1 border-r border-slate-150 last:border-r-0 cursor-pointer transition-colors ${cell.isCurrentMonth
                   ? isSelected
                     ? "bg-blue-50/10 hover:bg-blue-50/20"
                     : "hover:bg-slate-50/50"
@@ -1171,7 +1198,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
                 </span>
               </div>
 
-              <div className="flex-1 flex flex-col gap-1 overflow-y-auto max-h-[70px] styled-scrollbar">
+              <div className="flex-1 flex flex-col gap-1 overflow-y-auto max-h-[105px] styled-scrollbar">
                 {dayAppts.length > 3 ? (
                   <>
                     {dayAppts.slice(0, 2).map(appt => (
@@ -1322,7 +1349,13 @@ export default function DashboardContent() {
     }
     return [];
   });
-  const [branchFilter, setBranchFilter] = useState("all");
+  const [branchFilter, setBranchFilter] = useState(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("active_branch_id");
+      if (stored) return stored;
+    }
+    return "all";
+  });
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState("today");
   const [doctorSchedules, setDoctorSchedules] = useState({});
@@ -1685,6 +1718,14 @@ export default function DashboardContent() {
     }
   }, [branchFilter, doctorFilter, timeFilter, selectedDate]);
 
+  const handleBranchChange = useCallback((newBranchId) => {
+    setBranchFilter(newBranchId);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("active_branch_id", newBranchId);
+      window.dispatchEvent(new Event("branchChanged"));
+    }
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     fetchDashboard(false).then((allFromCache) => {
@@ -1705,6 +1746,42 @@ export default function DashboardContent() {
       clearInterval(interval);
     };
   }, [fetchDashboard]);
+
+  useEffect(() => {
+    if (branches.length > 0 && (branchFilter === "all" || !branches.find(b => b.id === branchFilter))) {
+      const stored = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+      const validStored = stored && branches.find(b => b.id === stored);
+      const defaultBranchId = validStored ? stored : branches[0].id;
+      setBranchFilter(defaultBranchId);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('active_branch_id', defaultBranchId);
+        window.dispatchEvent(new Event('branchChanged'));
+      }
+    }
+  }, [branches, branchFilter]);
+
+  useEffect(() => {
+    if (doctorFilter !== "all" && doctors.length > 0 && branchFilter !== "all") {
+      const selectedDoc = doctors.find(d => d.id === doctorFilter);
+      if (selectedDoc) {
+        const isDocAtBranch = selectedDoc.branches?.some(b => b.id === branchFilter);
+        if (!isDocAtBranch) {
+          setDoctorFilter("all");
+        }
+      }
+    }
+  }, [branchFilter, doctorFilter, doctors]);
+
+  useEffect(() => {
+    const handleBranchChanged = () => {
+      const stored = localStorage.getItem("active_branch_id");
+      if (stored && stored !== branchFilter && branches.find(b => b.id === stored)) {
+        setBranchFilter(stored);
+      }
+    };
+    window.addEventListener("branchChanged", handleBranchChanged);
+    return () => window.removeEventListener("branchChanged", handleBranchChanged);
+  }, [branchFilter, branches]);
 
   const handleStatusChange = async (appointmentId, newStatus) => {
     try {
@@ -1934,11 +2011,8 @@ export default function DashboardContent() {
             <div className="flex items-center gap-2">
               <FilterSelect
                 value={branchFilter}
-                onChange={setBranchFilter}
-                options={[
-                  { value: "all", label: "All Branches" },
-                  ...branches.map((b) => ({ value: b.id, label: b.name })),
-                ]}
+                onChange={handleBranchChange}
+                options={branches.map((b) => ({ value: b.id, label: b.name }))}
                 icon={Building2}
                 placeholder="Branch"
               />
@@ -1947,10 +2021,15 @@ export default function DashboardContent() {
                 onChange={setDoctorFilter}
                 options={[
                   { value: "all", label: "All Doctors" },
-                  ...doctors.map((d) => ({
-                    value: d.id,
-                    label: `Dr. ${d.first_name} ${d.last_name || ""}`.trim(),
-                  })),
+                  ...doctors
+                    .filter((d) => {
+                      if (branchFilter === "all") return true;
+                      return d.branches?.some((b) => b.id === branchFilter);
+                    })
+                    .map((d) => ({
+                      value: d.id,
+                      label: `Dr. ${d.first_name} ${d.last_name || ""}`.trim(),
+                    })),
                 ]}
                 icon={Stethoscope}
                 placeholder="Doctor"

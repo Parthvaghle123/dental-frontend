@@ -317,7 +317,7 @@ export default function BookAppointmentDialog({
               const isCurrentTimeAvailable = availableTimes.includes(currentTime);
               return {
                 ...prev,
-                time: isCurrentTimeAvailable && currentTime ? currentTime : (availableTimes[0] || ""),
+                time: isCurrentTimeAvailable && currentTime ? currentTime : "",
               };
             });
           } else {
@@ -529,8 +529,10 @@ export default function BookAppointmentDialog({
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700 flex items-center justify-between">
                     <span>Time Slot <span className="text-red-500">*</span></span>
-                    <span className="text-xs font-medium text-slate-500">
-                      {procedureDuration} min slots
+                    <span className="text-xs font-medium text-slate-500 flex items-center gap-2">
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Booked</span>
+                      <span>•</span>
+                      <span>{procedureDuration} min slots</span>
                       {fetchingSlots && <span className="text-blue-500 ml-2 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
                     </span>
                   </label>
@@ -552,15 +554,20 @@ export default function BookAppointmentDialog({
                             {morningSlots.map((timeStr, idx) => {
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                               const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                              const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
                               return (
                                 <button
                                   key={`m-${idx}`}
                                   type="button"
                                   disabled={!isAvailable}
                                   onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${!isAvailable ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60' : formData.time === timeStr
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
+                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                    : !isAvailable
+                                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                      : formData.time === timeStr
+                                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                     }`}
                                 >
                                   {formatTimeSlot(timeStr)}
@@ -578,15 +585,20 @@ export default function BookAppointmentDialog({
                             {eveningSlots.map((timeStr, idx) => {
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                               const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                              const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
                               return (
                                 <button
                                   key={`e-${idx}`}
                                   type="button"
                                   disabled={!isAvailable}
                                   onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${!isAvailable ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60' : formData.time === timeStr
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
+                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                    : !isAvailable
+                                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                      : formData.time === timeStr
+                                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                     }`}
                                 >
                                   {formatTimeSlot(timeStr)}
