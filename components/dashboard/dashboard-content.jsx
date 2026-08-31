@@ -2313,7 +2313,9 @@ export default function DashboardContent() {
                           <span className="text-slate-500 font-medium"> #{appt.patient.file_number}</span>
                         )}
                       </button>
-                      <p className="text-xs text-slate-500 mt-0.5 truncate">{getAppointmentReason(appt)}</p>
+                      {getAppointmentReason(appt) !== "—" && (
+                        <p className="text-xs text-slate-500 mt-0.5 truncate">{getAppointmentReason(appt)}</p>
+                      )}
                     </div>
                     <StatusDropdown
                       status={appt.status}
