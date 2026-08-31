@@ -13,7 +13,6 @@ import {
   DollarSign,
   Settings,
   Smile,
-  Bell,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -23,6 +22,7 @@ import {
   UserPlus,
   ClipboardList,
   Building,
+  Building2,
   Home,
   ShieldAlert,
   GraduationCap,
@@ -282,7 +282,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     const activePlanName = typeof window !== 'undefined' ? localStorage.getItem("active_plan_name") : null;
     const cookiePlanKey = Cookies.get("active_plan_key");
     const cookiePlanName = Cookies.get("active_plan_name");
-    
+
     const checkString = (str) => {
       if (!str) return false;
       const clean = str.toLowerCase().trim();
@@ -340,41 +340,8 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
             <img src="/main-page/logo.png" alt="DentCare Logo" className="w-full h-full object-contain scale-110" />
           </div>
           {!isCollapsed && (
-            <div className="transition-opacity duration-300 relative" ref={dropdownRef}>
+            <div className="transition-opacity duration-300 relative">
               <h2 className="text-lg font-bold text-gray-900">DentCare360</h2>
-              {mounted && userProfile.role !== "MAIN_ADMIN" && (
-                <button
-                  onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                  className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mt-1 focus:outline-none"
-                >
-                  <span>{activeBranch ? activeBranch.name : 'Select Branch'}</span>
-                  <ChevronDown size={14} className={cn("transition-transform", isBranchDropdownOpen && "rotate-180")} />
-                </button>
-              )}
-
-              {isBranchDropdownOpen && branches.length > 0 && (
-                <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1.5 z-50 overflow-hidden">
-                  {branches.map(branch => (
-                    <button
-                      key={branch.id}
-                      onClick={() => {
-                        setActiveBranch(branch);
-                        setIsBranchDropdownOpen(false);
-                        if (typeof window !== 'undefined') {
-                          localStorage.setItem('active_branch_id', branch.id);
-                          window.dispatchEvent(new Event('branchChanged'));
-                        }
-                      }}
-                      className={cn(
-                        "block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors",
-                        activeBranch?.id === branch.id && "bg-blue-50 text-blue-700 font-medium hover:bg-blue-50"
-                      )}
-                    >
-                      {branch.name}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -514,7 +481,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
             {/* Settings Section */}
             {mounted && isAdminRole(userProfile.role) && hasAccess('settings_access') && (
               <div>
-                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">System</div>}
+                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Organization</div>}
                 {isCollapsed ? (
                   <div className="flex justify-center">
                     <Tooltip delayDuration={0}>
@@ -533,8 +500,8 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                       className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
                     >
                       <div className="flex items-center gap-3">
-                        <Settings size={18} className="text-gray-400 shrink-0" />
-                        <span className="transition-opacity duration-300 whitespace-nowrap">Settings</span>
+                        <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
+                        <span className="transition-opacity duration-300 whitespace-nowrap">Organization</span>
                       </div>
                       {settingsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </button>
@@ -680,7 +647,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                     'patients': 'Patients',
                     'appointments': 'Appointments',
                     'finance': 'Finance',
-                    'settings': 'Profile',
+                    'settings': 'Organization',
                     'branches': 'Branches',
                     'staff': 'Staff',
                     'doctors': 'Doctors',
@@ -732,10 +699,44 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" className="text-gray-600 relative rounded-full">
-                  <Bell size={20} />
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                </Button>
+                {mounted && userProfile.role !== "MAIN_ADMIN" && (
+                  <div className="relative mr-2" ref={dropdownRef}>
+                    <button
+                      onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
+                      className="flex items-center justify-between min-w-[160px] min-h-[38px] px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white hover:bg-slate-50 transition-all focus:outline-none"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
+                        <span className="font-medium text-slate-700 truncate">{activeBranch ? activeBranch.name : 'Select Branch'}</span>
+                      </div>
+                      <ChevronDown size={14} className={cn("transition-transform text-slate-400 ml-2", isBranchDropdownOpen && "rotate-180")} />
+                    </button>
+
+                    {isBranchDropdownOpen && branches.length > 0 && (
+                      <div className="absolute top-full right-0 mt-1 w-full min-w-[160px] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto z-50">
+                        {branches.map(branch => (
+                          <button
+                            key={branch.id}
+                            onClick={() => {
+                              setActiveBranch(branch);
+                              setIsBranchDropdownOpen(false);
+                              if (typeof window !== 'undefined') {
+                                localStorage.setItem('active_branch_id', branch.id);
+                                window.dispatchEvent(new Event('branchChanged'));
+                              }
+                            }}
+                            className={cn(
+                              "w-full text-left px-3 py-2 text-sm hover:bg-slate-50 transition-colors",
+                              activeBranch?.id === branch.id ? "text-blue-600 font-bold bg-blue-50" : "text-slate-700"
+                            )}
+                          >
+                            {branch.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="h-8 w-px bg-gray-200"></div>
 
@@ -755,11 +756,10 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                           setIsUserDropdownOpen(!isUserDropdownOpen);
                         }
                       }}
-                      className={`flex items-center gap-3 px-2 py-1.5 rounded-xl transition-colors text-left w-full focus:outline-none ${
-                        userProfile.role !== "MAIN_ADMIN"
-                          ? "hover:bg-gray-50 cursor-pointer"
-                          : "cursor-default"
-                      }`}
+                      className={`flex items-center gap-3 px-2 py-1.5 rounded-xl transition-colors text-left w-full focus:outline-none ${userProfile.role !== "MAIN_ADMIN"
+                        ? "hover:bg-gray-50 cursor-pointer"
+                        : "cursor-default"
+                        }`}
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
                         {userProfile.initials}
