@@ -43,6 +43,7 @@ export default function InvoiceDetailsPage() {
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [branches, setBranches] = useState([]);
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentForm, setPaymentForm] = useState({
@@ -78,6 +79,23 @@ export default function InvoiceDetailsPage() {
     }
     return () => { isMounted = false; };
   }, [invoiceId]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchBranches = async () => {
+      try {
+        const res = await apiFetch("/branches");
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          setBranches(data.data || data || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch branches", err);
+      }
+    };
+    fetchBranches();
+    return () => { isMounted = false; };
+  }, []);
 
   const fetchInvoiceDetails = async (skipCache = false) => {
     if (!skipCache) setLoading(true);
@@ -421,7 +439,14 @@ export default function InvoiceDetailsPage() {
                   <span className="hidden sm:inline text-gray-300">•</span>
                   <span className="flex items-center gap-1.5 font-medium">
                     <Building2 size={16} />
-                    {invoice.branch?.name || "Main Branch"}
+                    {(() => {
+                      const activeBranchId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+                      if (activeBranchId && activeBranchId !== "all" && branches.length > 0) {
+                        const activeBranchObj = branches.find(b => b.id === activeBranchId);
+                        if (activeBranchObj) return activeBranchObj.name;
+                      }
+                      return invoice.branch?.name || "Main Branch";
+                    })()}
                   </span>
                 </div>
               </div>

@@ -173,8 +173,27 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
   );
 };
 
-export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh }) {
+export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh, branches = [] }) {
   const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
+
+  const getBranchDetails = (prescription) => {
+    const activeBranchId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+    if (activeBranchId && activeBranchId !== "all" && branches.length > 0) {
+      const activeBranchObj = branches.find(b => b.id === activeBranchId);
+      if (activeBranchObj) {
+        return {
+          name: activeBranchObj.name,
+          city: activeBranchObj.city,
+          phone: activeBranchObj.phone,
+        };
+      }
+    }
+    return {
+      name: prescription.branch?.name,
+      city: prescription.branch?.city,
+      phone: prescription.branch?.phone,
+    };
+  };
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -419,11 +438,18 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
                   </div>
                   
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs text-slate-600 font-medium">
-                    <div className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-slate-400" /> {prescription.branch?.name}</div>
-                    <div className="hidden sm:block h-1 w-1 rounded-full bg-slate-300"></div>
-                    <div className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-400" /> {prescription.branch?.city}</div>
-                    <div className="hidden sm:block h-1 w-1 rounded-full bg-slate-300"></div>
-                    <div className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-slate-400" /> {prescription.branch?.phone}</div>
+                    {(() => {
+                      const br = getBranchDetails(prescription);
+                      return (
+                        <>
+                          <div className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-slate-400" /> {br.name}</div>
+                          <div className="hidden sm:block h-1 w-1 rounded-full bg-slate-300"></div>
+                          <div className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-400" /> {br.city}</div>
+                          <div className="hidden sm:block h-1 w-1 rounded-full bg-slate-300"></div>
+                          <div className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-slate-400" /> {br.phone}</div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

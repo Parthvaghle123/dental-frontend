@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar as FileText, Pencil, Trash2, Loader2, Building2, Stethoscope, Clock, ChevronsUpDown, Search } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/appointment-utils";
 import { apiFetch } from "@/lib/api";
-import { fetchAvailableSlots, getAppointmentTimeString } from "@/lib/slot-utils";
+import { fetchAvailableSlots, getAppointmentTimeString, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
@@ -111,6 +111,10 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
   const [eveningSlots, setEveningSlots] = useState([]);
   const [slotsUnavailableReason, setSlotsUnavailableReason] = useState("");
 
+  // The original booked time of this appointment — used to keep it visible as 'booked' in the slot grid during editing
+  const originalTime = record.scheduled_at ? getAppointmentTimeString(record.scheduled_at) : "";
+  const originalDate = record.scheduled_at ? record.scheduled_at.split("T")[0] : "";
+
   const [formData, setFormData] = useState({
     branch_id: record.branch?.id || record.branch_id || "",
     doctor_id: record.doctor?.id || record.doctor_id || "",
@@ -159,6 +163,16 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
     hour = hour % 12;
     if (hour === 0) hour = 12;
     return `${hour.toString().padStart(2, '0')}:${minute}`;
+  };
+
+  const formatTimeWithAmPm = (timeStr) => {
+    if (!timeStr) return "";
+    let [hour, minute] = timeStr.split(":");
+    hour = parseInt(hour, 10);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    hour = hour % 12;
+    if (hour === 0) hour = 12;
+    return `${hour}:${minute} ${ampm}`;
   };
 
   // Load branch and doctor list on edit trigger
@@ -211,23 +225,50 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
           if (!isMounted) return;
 
           if (result.available || (result.all_slots && result.all_slots.length > 0)) {
-            const slotsList = result.slots || [];
+            let slotsList = result.slots || [];
+
+            // Re-inject all slots occupied by the original appointment as 'booked' ONLY
+            // when the user hasn't yet selected a different time. This covers
+            // originalTime + every 15-min increment up to originalTime + duration.
+            // Once they pick a new slot, the reactive useEffect (below) will free them up.
+            const fetchedDate = formData.date;
+            const userStillOnOriginal = !formData.time || formData.time === originalTime;
+            if (originalTime && fetchedDate === originalDate && userStillOnOriginal) {
+              const origDuration = formData.duration_minutes || 30;
+              const origStartMins = timeToMinutes(originalTime);
+              // All 15-min slots this appointment originally occupied
+              const origOccupied = new Set();
+              for (let m = origStartMins; m < origStartMins + origDuration; m += 15) {
+                origOccupied.add(minutesToTime(m));
+              }
+              // Inject/override those slots as booked in the available slots list
+              const alreadyTimes = new Set(slotsList.map(s => typeof s === "string" ? s : s?.time));
+              origOccupied.forEach(t => {
+                if (!alreadyTimes.has(t)) {
+                  slotsList = [{ time: t, available: false }, ...slotsList];
+                }
+              });
+              slotsList = slotsList.map(s => {
+                const t = typeof s === "string" ? s : s?.time;
+                if (origOccupied.has(t)) return { time: t, available: false };
+                return s;
+              });
+            }
+
             setAvailableSlots(slotsList);
             setAllSlots(result.all_slots || result.slots || []);
             setMorningSlots(result.morning_slots || []);
             setEveningSlots(result.evening_slots || []);
 
-            const availableTimes = slotsList
-              .filter(s => (typeof s === "string" ? true : s?.available !== false))
-              .map(s => (typeof s === "string" ? s : s?.time));
-
+            // Preserve current selection: keep whatever time the user has chosen.
+            // Only clear if there's truly no selection yet and we're on a different date.
             setFormData((prev) => {
               const currentTime = prev.time;
-              const isCurrentTimeAvailable = availableTimes.includes(currentTime);
-              return {
-                ...prev,
-                time: isCurrentTimeAvailable && currentTime ? currentTime : "",
-              };
+              // If user hasn't picked anything yet, keep originalTime as the selection
+              if (!currentTime) {
+                return { ...prev, time: fetchedDate === originalDate ? originalTime : "" };
+              }
+              return prev; // Preserve user's selection (original or newly chosen time)
             });
           } else {
             setAvailableSlots([]);
@@ -256,6 +297,42 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
       isMounted = false;
     };
   }, [formData.branch_id, formData.doctor_id, formData.date, formData.duration_minutes, isEditing, record.id]);
+
+  // Reactively update ALL original appointment slots' visual state when the user changes time.
+  // Original appointment occupied: [originalTime, originalTime + duration) in 15-min steps.
+  // If user picks a NEW time → all those slots go back to white/available (free them up).
+  // If user still on original / no selection → keep originalTime slot as green (booked).
+  useEffect(() => {
+    if (!isEditing || !originalTime || formData.date !== originalDate) return;
+
+    const userPickedNewTime = formData.time && formData.time !== originalTime;
+    const originalDuration = formData.duration_minutes || 30;
+    const originalStartMins = timeToMinutes(originalTime);
+
+    // Build the set of all 15-min slot times originally occupied by this appointment
+    const occupiedByOriginal = new Set();
+    for (let m = originalStartMins; m < originalStartMins + originalDuration; m += 15) {
+      occupiedByOriginal.add(minutesToTime(m));
+    }
+
+    setAvailableSlots(prev => {
+      if (!prev || prev.length === 0) return prev;
+      return prev.map(s => {
+        const t = typeof s === "string" ? s : s?.time;
+        if (!occupiedByOriginal.has(t)) return s;
+
+        if (userPickedNewTime) {
+          // User picked a new time → free up all originally occupied slots (remove green)
+          return { time: t, available: true };
+        } else {
+          // User still on original or no selection → only keep the START time green (booked)
+          // Duration-covered slots (10:15, 10:30…) remain as backend returned them
+          if (t === originalTime) return { time: t, available: false };
+          return s; // leave as-is from backend
+        }
+      });
+    });
+  }, [formData.time, formData.date, formData.duration_minutes, isEditing, originalTime, originalDate]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -419,19 +496,29 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                             const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                             const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                            const isSelected = formData.time === timeStr;
+                            const t_mins = timeToMinutes(timeStr);
+                            const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                            const duration = formData.duration_minutes || 30;
+                            // Don't highlight original booked slot as occupied even if duration overlaps it
+                            const isOccupied = formData.time && !isSelected && !isBooked && (t_mins > start_mins) && (t_mins < start_mins + duration);
                             return (
                               <button
                                 key={`m-${idx}`}
                                 type="button"
                                 disabled={!isAvailable}
                                 onClick={() => setFormData({ ...formData, time: timeStr })}
-                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
-                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                  : !isAvailable
-                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                    : formData.time === timeStr
-                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                      : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isSelected
+                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                    : isBooked
+                                      ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                      : isOccupied
+                                        ? isAvailable
+                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                        : !isAvailable
+                                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                          : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                   }`}
                               >
                                 {formatTimeSlot(timeStr)}
@@ -450,19 +537,29 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                             const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                             const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                             const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                            const isSelected = formData.time === timeStr;
+                            const t_mins = timeToMinutes(timeStr);
+                            const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                            const duration = formData.duration_minutes || 30;
+                            // Don't highlight original booked slot as occupied even if duration overlaps it
+                            const isOccupied = formData.time && !isSelected && !isBooked && (t_mins > start_mins) && (t_mins < start_mins + duration);
                             return (
                               <button
                                 key={`e-${idx}`}
                                 type="button"
                                 disabled={!isAvailable}
                                 onClick={() => setFormData({ ...formData, time: timeStr })}
-                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
-                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                  : !isAvailable
-                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                    : formData.time === timeStr
-                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                      : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isSelected
+                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                    : isBooked
+                                      ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                      : isOccupied
+                                        ? isAvailable
+                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                        : !isAvailable
+                                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                          : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
                                   }`}
                               >
                                 {formatTimeSlot(timeStr)}
@@ -472,6 +569,17 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                         </div>
                       </div>
                     )}
+                  </div>
+                )}
+                {formData.time && (
+                  <div className="mt-3.5 p-3 bg-blue-50/50 border border-blue-100 rounded-xl flex items-center justify-between text-sm text-blue-700 font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-blue-500" />
+                      <span>Selected Time Preview:</span>
+                    </div>
+                    <span>
+                      {formatTimeWithAmPm(formData.time)} - {formatTimeWithAmPm(minutesToTime(timeToMinutes(formData.time) + (formData.duration_minutes || 30)))} ({formData.duration_minutes || 30} mins)
+                    </span>
                   </div>
                 )}
               </div>
@@ -580,12 +688,12 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
           )}
         </div>
       </motion.div>
-      
+
       {/* Delete Confirmation Dialog */}
       <AnimatePresence>
         {showDeleteConfirm && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 p-4 animate-in fade-in duration-200">
-             <motion.div
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -597,7 +705,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
               <p className="text-slate-500/90 text-[14px] font-medium leading-relaxed">
                 Are you sure you want to permanently delete this appointment? This action cannot be undone and will free up the scheduled slot.
               </p>
-              
+
               <div className="flex items-center justify-center gap-3.5 w-full mt-4">
                 <button
                   type="button"

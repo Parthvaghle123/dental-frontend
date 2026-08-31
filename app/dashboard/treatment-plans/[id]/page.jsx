@@ -90,6 +90,7 @@ export default function TreatmentPlanDetailPage() {
   const [consultationTeeth, setConsultationTeeth] = useState([]);
   const [consultationTeethDetails, setConsultationTeethDetails] = useState([]);
   const [procedures, setProcedures] = useState([]);
+  const [branches, setBranches] = useState([]);
 
   const [showAddPhase, setShowAddPhase] = useState(false);
   const [showMarkDone, setShowMarkDone] = useState(false);
@@ -244,6 +245,23 @@ export default function TreatmentPlanDetailPage() {
       }
     });
 
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchBranches = async () => {
+      try {
+        const res = await apiFetch("/branches");
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          setBranches(data.data || data || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch branches", err);
+      }
+    };
+    fetchBranches();
     return () => { isMounted = false; };
   }, []);
 
@@ -421,14 +439,25 @@ export default function TreatmentPlanDetailPage() {
 
                 <div className="flex items-center gap-1.5 text-slate-500">
                   <Building2 size={14} className="text-slate-400" />
-                  <span>{plan.branch?.name || "Parth Dental Clinic"}</span>
+                  <span>{(() => {
+                    const activeBranchId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+                    if (activeBranchId && activeBranchId !== "all" && branches.length > 0) {
+                      const activeBranchObj = branches.find(b => b.id === activeBranchId);
+                      if (activeBranchObj) return activeBranchObj.name;
+                    }
+                    return plan.branch?.name || "Parth Dental Clinic";
+                  })()}</span>
                 </div>
 
                 <span className="text-slate-300 font-bold">•</span>
 
                 <div className="flex items-center gap-1.5 text-slate-500">
                   <Stethoscope size={14} className="text-slate-400" />
-                  <span>Dr. {plan.created_by?.first_name} {plan.created_by?.last_name}</span>
+                  <span>
+                    Dr. {plan.consultation_doctor 
+                      ? `${plan.consultation_doctor.first_name} ${plan.consultation_doctor.last_name}` 
+                      : `${plan.created_by?.first_name || ""} ${plan.created_by?.last_name || ""}`}
+                  </span>
                 </div>
               </div>
             </div>

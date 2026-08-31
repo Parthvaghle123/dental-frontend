@@ -281,6 +281,18 @@ export default function PatientHubPage() {
     }
   }, [showNewConsultationModal, branches, patient]);
 
+  // Automatically adjust selected doctor when the branch changes to ensure only doctors of the selected branch are selected
+  useEffect(() => {
+    if (consultationForm.branch_id && consultationForm.branch_id !== "all" && doctors.length > 0) {
+      const filtered = doctors.filter(d => 
+        d.branches && d.branches.some(b => b.id === consultationForm.branch_id)
+      );
+      if (!consultationForm.doctor_id || !filtered.some(d => d.id === consultationForm.doctor_id)) {
+        setConsultationForm(prev => ({ ...prev, doctor_id: filtered[0]?.id || "" }));
+      }
+    }
+  }, [consultationForm.branch_id, doctors]);
+
   // Load initial data
   const fetchPatient = async (skipCache = false) => {
     try {
@@ -919,6 +931,7 @@ export default function PatientHubPage() {
                 patientId={patientId}
                 prescriptions={prescriptions}
                 onRefresh={() => fetchPrescriptions(true)}
+                branches={branches}
               />
             )}
           </AnimatePresence>
@@ -973,7 +986,15 @@ export default function PatientHubPage() {
                   <CustomSelect
                     value={consultationForm.doctor_id}
                     onChange={(val) => setConsultationForm({ ...consultationForm, doctor_id: val })}
-                    options={doctors.map(d => ({ value: d.id, label: formatDoctorName(d) }))}
+                    options={(() => {
+                      let list = doctors;
+                      if (consultationForm.branch_id && consultationForm.branch_id !== "all") {
+                        list = list.filter(d => 
+                          d.branches && d.branches.some(b => b.id === consultationForm.branch_id)
+                        );
+                      }
+                      return list.map(d => ({ value: d.id, label: formatDoctorName(d) }));
+                    })()}
                     icon={User}
                     className="w-full"
                     footerAction={(close) => (

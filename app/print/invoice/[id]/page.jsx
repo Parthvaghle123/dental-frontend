@@ -43,7 +43,8 @@ export default function InvoicePrintPage() {
           const invoiceData = data.data || data;
           setInvoice(invoiceData);
 
-          const branchId = invoiceData.branch_id || invoiceData.branch?.id;
+          const activeBranchId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+          const branchId = (activeBranchId && activeBranchId !== "all") ? activeBranchId : (invoiceData.branch_id || invoiceData.branch?.id);
           if (branchId) {
             apiFetch(`/branches/${branchId}`, { skipCache: true }).then(async (branchRes) => {
               if (branchRes.ok) {

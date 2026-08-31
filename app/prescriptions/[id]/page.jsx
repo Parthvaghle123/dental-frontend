@@ -29,7 +29,8 @@ export default function PrescriptionPrintPage() {
           setPrescription(presData);
 
           // Fetch full branch details asynchronously to not block rendering
-          const branchId = presData.branch_id || presData.branch?.id;
+          const activeBranchId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+          const branchId = (activeBranchId && activeBranchId !== "all") ? activeBranchId : (presData.branch_id || presData.branch?.id);
           if (branchId) {
             apiFetch(`/branches/${branchId}`, { skipCache: true }).then(async (branchRes) => {
               if (branchRes.ok) {

@@ -21,7 +21,7 @@ import {
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
-import { fetchAvailableSlots, resolveProcedureDuration } from "@/lib/slot-utils";
+import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
@@ -153,6 +153,16 @@ export default function BookAppointmentDialog({
     hour = hour % 12;
     if (hour === 0) hour = 12;
     return `${hour.toString().padStart(2, '0')}:${minute}`;
+  };
+
+  const formatTimeWithAmPm = (timeStr) => {
+    if (!timeStr) return "";
+    let [hour, minute] = timeStr.split(":");
+    hour = parseInt(hour, 10);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    hour = hour % 12;
+    if (hour === 0) hour = 12;
+    return `${hour}:${minute} ${ampm}`;
   };
   const [morningSlots, setMorningSlots] = useState([]);
   const [eveningSlots, setEveningSlots] = useState([]);
@@ -288,6 +298,35 @@ export default function BookAppointmentDialog({
       setProcedureDuration(30);
     }
   }, [formData.treatment_plan_phase_id, phases, catalog, prefilledPhaseId]);
+
+  // Automatically adjust selected doctor when the branch changes to ensure only doctors of the selected branch are selected
+  useEffect(() => {
+    if (formData.branch_id && formData.branch_id !== "all" && doctors.length > 0) {
+      const filteredDocs = doctors.filter(d => 
+        d.branches && d.branches.some(b => b.id === formData.branch_id)
+      );
+      if (formData.doctor_id && !filteredDocs.some(d => d.id === formData.doctor_id)) {
+        setFormData(prev => ({ ...prev, doctor_id: filteredDocs[0]?.id || "" }));
+      } else if (!formData.doctor_id) {
+        setFormData(prev => ({ ...prev, doctor_id: filteredDocs[0]?.id || "" }));
+      }
+    }
+  }, [formData.branch_id, doctors]);
+
+  // Automatically reset selected patient if it doesn't belong to the selected branch (only if patients list is loaded)
+  useEffect(() => {
+    if (formData.branch_id && formData.branch_id !== "all" && patients.length > 0 && formData.patient_id) {
+      const filteredPats = patients.filter(p => 
+        p.branch_id === formData.branch_id ||
+        p.registration_branch_id === formData.branch_id ||
+        p.registration_branch?.id === formData.branch_id ||
+        (p.branches && p.branches.some(b => b.id === formData.branch_id || b.branch_id === formData.branch_id))
+      );
+      if (!filteredPats.some(p => p.id === formData.patient_id)) {
+        setFormData(prev => ({ ...prev, patient_id: "" }));
+      }
+    }
+  }, [formData.branch_id, patients]);
 
   // Fetch Slots
   useEffect(() => {
@@ -461,10 +500,21 @@ export default function BookAppointmentDialog({
                   <CustomSelect
                     value={formData.patient_id}
                     onChange={(val) => setFormData({ ...formData, patient_id: val })}
-                    options={patients.map(p => ({
-                      value: p.id,
-                      label: `${p.first_name} ${p.last_name} (#${p.file_number})`
-                    }))}
+                    options={(() => {
+                      let list = patients;
+                      if (formData.branch_id && formData.branch_id !== "all") {
+                        list = list.filter(p => 
+                          p.branch_id === formData.branch_id ||
+                          p.registration_branch_id === formData.branch_id ||
+                          p.registration_branch?.id === formData.branch_id ||
+                          (p.branches && p.branches.some(b => b.id === formData.branch_id || b.branch_id === formData.branch_id))
+                        );
+                      }
+                      return list.map(p => ({
+                        value: p.id,
+                        label: `${p.first_name} ${p.last_name} (#${p.file_number})`
+                      }));
+                    })()}
                     icon={User}
                     placeholder="Select Patient..."
                     searchable={true}
@@ -500,7 +550,15 @@ export default function BookAppointmentDialog({
                   <CustomSelect
                     value={formData.doctor_id}
                     onChange={(val) => setFormData({ ...formData, doctor_id: val })}
-                    options={doctors.map(d => ({ value: d.id, label: `Dr. ${d.first_name} ${d.last_name}` }))}
+                    options={(() => {
+                      let list = doctors;
+                      if (formData.branch_id && formData.branch_id !== "all") {
+                        list = list.filter(d => 
+                          d.branches && d.branches.some(b => b.id === formData.branch_id)
+                        );
+                      }
+                      return list.map(d => ({ value: d.id, label: `Dr. ${d.first_name} ${d.last_name}` }));
+                    })()}
                     icon={Stethoscope}
                     searchable={true}
                     footerAction={(close) => (
@@ -592,20 +650,30 @@ export default function BookAppointmentDialog({
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                               const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                               const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                              const isSelected = formData.time === timeStr;
+                              const t_mins = timeToMinutes(timeStr);
+                              const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                              const duration = procedureDuration || 30;
+                              const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
                               return (
                                 <button
                                   key={`m-${idx}`}
                                   type="button"
                                   disabled={!isAvailable}
                                   onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
-                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                    : !isAvailable
-                                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                      : formData.time === timeStr
-                                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                        : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
-                                    }`}
+                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
+                                    isSelected
+                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                      : isOccupied
+                                        ? isAvailable
+                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                        : isBooked
+                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                          : !isAvailable
+                                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                            : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                  }`}
                                 >
                                   {formatTimeSlot(timeStr)}
                                 </button>
@@ -623,20 +691,30 @@ export default function BookAppointmentDialog({
                               const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
                               const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
                               const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                              const isSelected = formData.time === timeStr;
+                              const t_mins = timeToMinutes(timeStr);
+                              const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                              const duration = procedureDuration || 30;
+                              const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
                               return (
                                 <button
                                   key={`e-${idx}`}
                                   type="button"
                                   disabled={!isAvailable}
                                   onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${isBooked
-                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                    : !isAvailable
-                                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                      : formData.time === timeStr
-                                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                        : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
-                                    }`}
+                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
+                                    isSelected
+                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                      : isOccupied
+                                        ? isAvailable
+                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                        : isBooked
+                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                          : !isAvailable
+                                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                            : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                  }`}
                                 >
                                   {formatTimeSlot(timeStr)}
                                 </button>
@@ -645,6 +723,17 @@ export default function BookAppointmentDialog({
                           </div>
                         </div>
                       )}
+                    </div>
+                  )}
+                  {formData.time && (
+                    <div className="mt-3.5 p-3 bg-blue-50/50 border border-blue-100 rounded-xl flex items-center justify-between text-sm text-blue-700 font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-blue-500" />
+                        <span>Selected Time Preview:</span>
+                      </div>
+                      <span>
+                        {formatTimeWithAmPm(formData.time)} - {formatTimeWithAmPm(minutesToTime(timeToMinutes(formData.time) + (procedureDuration || 30)))} ({procedureDuration || 30} mins)
+                      </span>
                     </div>
                   )}
                 </div>
