@@ -65,27 +65,79 @@ export default function PatientsPage() {
     const router = useRouter();
     const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
-    const handlePatientClick = (patient) => {
+    const handlePatientClick = async (patient) => {
+        let updatedPatient = { ...patient };
+        
+        if (typeof window !== "undefined") {
+            try {
+                const activeBranchId = localStorage.getItem("active_branch_id");
+                const role = Cookies.get("user_role");
+                
+                if (activeBranchId && activeBranchId !== "all" && role !== "MAIN_ADMIN") {
+                    const isAssociated = 
+                        patient.branch_id === activeBranchId ||
+                        patient.registration_branch_id === activeBranchId ||
+                        patient.registration_branch?.id === activeBranchId ||
+                        (patient.branches && patient.branches.some(b => b.id === activeBranchId || b.branch_id === activeBranchId));
+                    
+                    if (!isAssociated) {
+                        const res = await apiFetch(`/patients/${patient.id}/branches`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ branch_id: activeBranchId })
+                        });
+                        
+                        if (res.ok) {
+                            const result = await res.json();
+                            const newBranchAssoc = result.data;
+                            
+                            const updatedBranches = [...(patient.branches || [])];
+                            if (newBranchAssoc) {
+                                updatedBranches.push(newBranchAssoc);
+                            }
+                            
+                            updatedPatient = {
+                                ...patient,
+                                branches: updatedBranches
+                            };
+                            
+                            // Update local states
+                            setPatients(prev => prev.map(p => p.id === patient.id ? updatedPatient : p));
+                            
+                            // Update global caches
+                            updateCachedList("patients", (list) => list.map(p => p.id === patient.id ? updatedPatient : p));
+                            
+                            toast.success(`Patient successfully associated with ${newBranchAssoc?.name || "current branch"}`);
+                        } else {
+                            console.error("Failed to associate patient with current branch");
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Error associating patient with branch:", err);
+            }
+        }
+
         if (typeof window !== "undefined") {
             try {
                 const cacheData = {
-                    body: JSON.stringify({ message: "Patient fetched successfully.", data: patient }),
+                    body: JSON.stringify({ message: "Patient fetched successfully.", data: updatedPatient }),
                     status: 200,
                     statusText: "OK",
                     headers: { "content-type": "application/json" }
                 };
-                globalApiCache.set(`/patients/${patient.id}`, cacheData);
+                globalApiCache.set(`/patients/${updatedPatient.id}`, cacheData);
                 
-                const patientName = `${patient.first_name} ${patient.last_name}`;
-                sessionStorage.setItem(`breadcrumb_${patient.id}`, patientName);
+                const patientName = `${updatedPatient.first_name} ${updatedPatient.last_name}`;
+                sessionStorage.setItem(`breadcrumb_${updatedPatient.id}`, patientName);
                 window.dispatchEvent(new CustomEvent('breadcrumb-update', {
-                    detail: { segment: patient.id, label: patientName }
+                    detail: { segment: updatedPatient.id, label: patientName }
                 }));
             } catch (e) {
                 console.error("Error caching patient on click:", e);
             }
         }
-        router.push(`/dashboard/patients/${patient.id}`);
+        router.push(`/dashboard/patients/${updatedPatient.id}`);
     };
 
     // Patients List States
@@ -159,9 +211,9 @@ export default function PatientsPage() {
 
     const fetchPatients = async (skipCache = false) => {
         try {
-            let url = "/patients";
+            let url = "/patients?limit=10000";
             if (statusFilter === "true" || statusFilter === "false") {
-                url += `?is_active=${statusFilter}`;
+                url += `&is_active=${statusFilter}`;
             }
 
             const hasCache = globalApiCache.get(url);
@@ -311,10 +363,11 @@ export default function PatientsPage() {
         const searchStr = `${patient.first_name || ''} ${patient.last_name || ''} ${patient.file_number || ''} ${patient.mobile || ''}`.toLowerCase();
         const matchesSearch = searchStr.includes(searchQuery.toLowerCase());
         const matchesStatus = statusFilter === "all" || (statusFilter === "true" ? patient.is_active : !patient.is_active);
-        const matchesBranch = branchFilter === "all" || 
+        const matchesBranch = searchQuery.trim() !== "" || branchFilter === "all" || 
             (patient.registration_branch_id === branchFilter || 
              patient.registration_branch?.id === branchFilter || 
-             patient.branch_id === branchFilter);
+             patient.branch_id === branchFilter ||
+             (patient.branches && patient.branches.some(b => b.id === branchFilter || b.branch_id === branchFilter)));
         return matchesSearch && matchesStatus && matchesBranch;
     });
 

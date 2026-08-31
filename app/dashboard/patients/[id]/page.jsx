@@ -274,10 +274,12 @@ export default function PatientHubPage() {
   useEffect(() => {
     if (showNewConsultationModal && branches.length > 0 && !consultationForm.branch_id) {
       const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-      const defaultBranch = storedId && branches.find(b => b.id === storedId) ? storedId : branches[0].id;
+      const patientBranchId = patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
+      const defaultBranch = (storedId && storedId !== "all" && branches.find(b => b.id === storedId)) ? storedId : 
+                           (patientBranchId && branches.find(b => b.id === patientBranchId) ? patientBranchId : branches[0].id);
       setConsultationForm(prev => ({ ...prev, branch_id: defaultBranch }));
     }
-  }, [showNewConsultationModal, branches]);
+  }, [showNewConsultationModal, branches, patient]);
 
   // Load initial data
   const fetchPatient = async (skipCache = false) => {
@@ -1065,6 +1067,11 @@ export default function PatientHubPage() {
             isOpen={showCreateTreatmentPlanModal}
             onClose={() => setShowCreateTreatmentPlanModal(false)}
             patientId={patientId}
+            branchId={(() => {
+              const activeBranch = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+              if (activeBranch && activeBranch !== "all") return activeBranch;
+              return patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
+            })()}
             onSuccess={(plan) => {
               setShowCreateTreatmentPlanModal(false);
               router.push(`/dashboard/treatment-plans/${plan.id}`);
@@ -1107,6 +1114,7 @@ export default function PatientHubPage() {
             isOpen={showCreateInvoiceModal}
             onClose={() => setShowCreateInvoiceModal(false)}
             patientId={patientId}
+            patientBranchId={patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id}
             onSuccess={async (newInvoice) => {
               setShowCreateInvoiceModal(false);
               await fetchInvoices(true);

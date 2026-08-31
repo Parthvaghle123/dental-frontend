@@ -71,7 +71,7 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", pl
   );
 };
 
-export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSuccess, editInvoice }) {
+export default function CreateInvoiceDialog({ isOpen, onClose, patientId, patientBranchId, onSuccess, editInvoice }) {
   const [loading, setLoading] = useState(false);
   const [branches, setBranches] = useState([]);
 
@@ -171,7 +171,15 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, onSucc
             setBranches(branchList);
             if (branchList.length > 0 && !editInvoice) {
               const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-              const defaultBranch = storedId && branchList.find(b => b.id === storedId) ? storedId : branchList[0].id;
+              let defaultBranch = (storedId && storedId !== "all" && branchList.find(b => b.id === storedId)) ? storedId : null;
+              
+              if (!defaultBranch && patientBranchId) {
+                defaultBranch = branchList.find(b => b.id === patientBranchId) ? patientBranchId : null;
+              }
+              
+              if (!defaultBranch) {
+                defaultBranch = branchList[0].id;
+              }
               setFormData(prev => ({ ...prev, branch_id: defaultBranch }));
             }
           }

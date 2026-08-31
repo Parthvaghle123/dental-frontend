@@ -130,6 +130,7 @@ export default function InvoiceDetailsPage() {
 
     setRecordingPayment(true);
     try {
+      const activeBranch = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
       const res = await apiFetch(`/invoices/${invoiceId}/payments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -137,7 +138,8 @@ export default function InvoiceDetailsPage() {
           amount: Number(paymentForm.amount),
           payment_date: paymentForm.payment_date,
           payment_mode: paymentForm.payment_mode,
-          payment_reference: paymentForm.payment_reference || undefined
+          payment_reference: paymentForm.payment_reference || undefined,
+          branch_id: activeBranch && activeBranch !== "all" ? activeBranch : undefined
         }),
       });
 
@@ -926,6 +928,7 @@ export default function InvoiceDetailsPage() {
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         patientId={invoice.patient_id || invoice.patient?.id}
+        patientBranchId={invoice.branch_id || invoice.branch?.id}
         editInvoice={invoice}
         onSuccess={() => {
           setShowEditModal(false);
