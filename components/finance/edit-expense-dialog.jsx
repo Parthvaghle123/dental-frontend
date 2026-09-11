@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 import { PAYMENT_MODES, PAYMENT_MODE_COLORS } from "@/lib/finance-utils";
 import { PAYMENT_ICONS } from "./finance-ui";
 import {
@@ -285,7 +285,7 @@ export default function EditExpenseDialog({ open, onClose, expense, branches = [
             </FormField>
 
             <FormField label="Expense Date" required icon={Calendar}>
-              <CustomDatePicker
+              <WheelDatePicker
                 date={form.expense_date}
                 setDate={(d) => setForm({ ...form, expense_date: d })}
                 placeholder="Select date"

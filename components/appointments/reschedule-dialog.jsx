@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 
 export default function RescheduleDialog({
   isOpen,
@@ -213,7 +213,7 @@ export default function RescheduleDialog({
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-700">New Date <span className="text-red-500">*</span></label>
-                <CustomDatePicker
+                <WheelDatePicker
                   date={formData.date}
                   setDate={(val) => setFormData({ ...formData, date: val })}
                   minDate={new Date().toISOString().split("T")[0]}

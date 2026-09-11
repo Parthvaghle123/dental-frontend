@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getIndianHoliday } from "@/lib/holiday-utils";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -33,6 +34,12 @@ export function CustomDatePicker({ date, setDate, minDate, maxDate, placeholder 
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const onHolidaysUpdated = () => setCurrentMonth(prev => new Date(prev));
+    window.addEventListener("indian_holidays_updated", onHolidaysUpdated);
+    return () => window.removeEventListener("indian_holidays_updated", onHolidaysUpdated);
   }, []);
 
   const currentYear = currentMonth.getFullYear();
@@ -92,7 +99,12 @@ export function CustomDatePicker({ date, setDate, minDate, maxDate, placeholder 
       
       const isSelected = parsedSelectedDate && cellDate.getTime() === parsedSelectedDate.getTime();
       const isToday = cellDate.getTime() === today.getTime();
-      const isDisabled = (parsedMaxDate && cellDate > parsedMaxDate) || (parsedMinDate && cellDate < parsedMinDate);
+      const isDisabled = Boolean(
+        (parsedMinDate && cellDate < parsedMinDate) ||
+        (parsedMaxDate && cellDate > parsedMaxDate)
+      );
+      const cellDateStr = `${currentYear}-${String(currentMonthIndex + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+      const holiday = getIndianHoliday(cellDateStr);
 
       days.push(
         <button
@@ -100,13 +112,17 @@ export function CustomDatePicker({ date, setDate, minDate, maxDate, placeholder 
           key={`day-${i}`}
           onClick={() => handleDateClick(i)}
           disabled={isDisabled}
-          className={`h-8 w-8 rounded-md flex items-center justify-center text-sm transition-colors
+          title={holiday ? `${holiday.name} (${holiday.type})` : undefined}
+          className={`h-8 w-8 rounded-md flex flex-col items-center justify-center text-sm transition-colors relative
             ${isDisabled ? "text-slate-300 cursor-not-allowed" : "cursor-pointer hover:bg-slate-100"}
-            ${isSelected ? "bg-blue-600 text-white hover:bg-blue-700 font-semibold" : "text-slate-700"}
+            ${isSelected ? "bg-blue-600 text-white hover:bg-blue-700 font-semibold" : holiday ? "text-amber-900 font-bold bg-amber-50/70" : "text-slate-700"}
             ${!isSelected && isToday ? "bg-slate-100 text-blue-600 font-semibold" : ""}
           `}
         >
-          {i}
+          <span>{i}</span>
+          {holiday && !isSelected && (
+            <span className="w-1 h-1 rounded-full bg-amber-500 absolute bottom-0.5" />
+          )}
         </button>
       );
     }
@@ -243,7 +259,7 @@ export function CustomDatePicker({ date, setDate, minDate, maxDate, placeholder 
                     setDate("");
                     setIsOpen(false);
                   }}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-700"
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-700 cursor-pointer"
                 >
                   Clear
                 </button>
@@ -252,11 +268,19 @@ export function CustomDatePicker({ date, setDate, minDate, maxDate, placeholder 
                   onClick={() => {
                     handleDateClick(new Date().getDate());
                   }}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
                 >
                   Today
                 </button>
             </div>
+
+            {date && getIndianHoliday(date) && (
+              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200/60 text-amber-900 text-[11px] font-bold">
+                <span>{getIndianHoliday(date).icon}</span>
+                <span className="truncate">{getIndianHoliday(date).name}</span>
+                <span className="text-[9px] uppercase px-1 py-0.2 bg-amber-200/80 rounded ml-auto text-amber-950 font-extrabold">Holiday</span>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

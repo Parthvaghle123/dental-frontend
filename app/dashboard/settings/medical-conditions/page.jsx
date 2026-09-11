@@ -35,6 +35,20 @@ export default function MedicalConditionsPage() {
 
   const [form, setForm] = useState({ name: "" });
 
+  const deduplicateConditions = (list = []) => {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    const result = [];
+    for (const item of list) {
+      const norm = (item.name || "").trim().toLowerCase();
+      if (norm && !seen.has(norm)) {
+        seen.add(norm);
+        result.push(item);
+      }
+    }
+    return result;
+  };
+
   useEffect(() => {
     // Read from cache immediately on mount (client-only, no SSR mismatch)
     const cached = globalApiCache.get("/medical-conditions");
@@ -43,18 +57,24 @@ export default function MedicalConditionsPage() {
         const parsed = JSON.parse(cached.body);
         const data = parsed.data || parsed || [];
         if (data.length > 0) {
-          setConditions(data);
+          const unique = deduplicateConditions(data);
+          // If cached data had duplicates, bust the cache immediately
+          if (unique.length !== data.length) {
+            globalApiCache.invalidate("/medical-conditions");
+          }
+          setConditions(unique);
           setLoading(false);
         }
       } catch (e) {}
     }
 
     let isMounted = true;
-    fetchData(false).then((fromCache) => {
-      if (fromCache && isMounted) fetchData(true);
+    fetchData(true).then(() => {
+      // Data refreshed from network
     });
     return () => { isMounted = false; };
   }, []);
+
   const DEFAULT_CONDITIONS = [
     'Diabetes',
     'Hypertension',
@@ -64,14 +84,15 @@ export default function MedicalConditionsPage() {
     'Allergies'
   ];
 
-  const fetchData = async (skipCache = false) => {
+  const fetchData = async (skipCache = true) => {
     const hasCache = globalApiCache.get("/medical-conditions");
     if (!hasCache && !skipCache) setLoading(true);
     try {
       const res = await apiFetch("/medical-conditions", { skipCache });
       const data = await res.json();
       if (data.data) {
-        setConditions(data.data);
+        const unique = deduplicateConditions(data.data);
+        setConditions(unique);
       }
       if (!skipCache && res.fromCache) {
           setLoading(false);
@@ -152,11 +173,11 @@ export default function MedicalConditionsPage() {
       if (res.ok) {
         toast.success(`Medical condition ${editingId ? "updated" : "added"} successfully.`);
         if (editingId) {
-          setConditions(prev => prev.map(c => c.id === editingId ? { ...c, ...data.data } : c));
-          updateCachedList("medical-conditions", (list) => list.map(c => c.id === editingId ? { ...c, ...data.data } : c));
+          setConditions(prev => deduplicateConditions(prev.map(c => c.id === editingId ? { ...c, ...data.data } : c)));
+          globalApiCache.invalidate("/medical-conditions");
         } else {
-          setConditions(prev => [...prev, data.data]);
-          updateCachedList("medical-conditions", (list) => [...list, data.data]);
+          setConditions(prev => deduplicateConditions([...prev, data.data]));
+          globalApiCache.invalidate("/medical-conditions");
         }
         handleCloseModal();
       } else {
@@ -188,7 +209,7 @@ export default function MedicalConditionsPage() {
       if (res.ok) {
         toast.success("Medical condition deleted successfully.");
         setConditions(prev => prev.filter(c => c.id !== deletingConditionId));
-        updateCachedList("medical-conditions", (list) => list.filter(c => c.id !== deletingConditionId));
+        globalApiCache.invalidate("/medical-conditions");
         setDeletingConditionId(null);
       } else {
         const data = await res.json();

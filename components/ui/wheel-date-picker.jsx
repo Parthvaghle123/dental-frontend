@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -70,8 +71,9 @@ const WheelColumn = ({ items, selectedValue, onSelect, label }) => {
   );
 };
 
-export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder = "Pick a date", align = "left" }) {
+export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder = "Pick a date", align = "left", className = "" }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const containerRef = useRef(null);
 
   const initialDate = date ? new Date(date) : new Date();
@@ -79,6 +81,58 @@ export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder =
   const [year, setYear] = useState(initialDate.getFullYear());
   const [month, setMonth] = useState(initialDate.getMonth());
   const [day, setDay] = useState(initialDate.getDate());
+
+  const [popoverCoords, setPopoverCoords] = useState({ top: 0, left: 0, placement: "bottom" });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const updatePopoverCoords = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const popoverWidth = 320;
+    const popoverHeight = 340;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let placement = "bottom";
+    let top = rect.bottom + 8;
+
+    if (spaceBelow < popoverHeight + 16 && spaceAbove > popoverHeight) {
+      placement = "top";
+      top = rect.top - popoverHeight - 8;
+    } else if (spaceBelow < popoverHeight + 16 && spaceAbove <= popoverHeight) {
+      top = Math.max(16, (window.innerHeight - popoverHeight) / 2);
+      placement = "center";
+    }
+
+    // Ensure it never bleeds beyond screen bounds
+    top = Math.max(16, Math.min(top, window.innerHeight - popoverHeight - 16));
+
+    let left = align === "right" ? rect.right - popoverWidth : rect.left;
+    if (left + popoverWidth > window.innerWidth - 16) {
+      left = window.innerWidth - popoverWidth - 16;
+    }
+    if (left < 16) {
+      left = 16;
+    }
+
+    setPopoverCoords({ top, left, placement });
+  }, [align]);
+
+  useEffect(() => {
+    if (isOpen) {
+      updatePopoverCoords();
+      const onScrollOrResize = () => updatePopoverCoords();
+      window.addEventListener("scroll", onScrollOrResize, true);
+      window.addEventListener("resize", onScrollOrResize);
+      return () => {
+        window.removeEventListener("scroll", onScrollOrResize, true);
+        window.removeEventListener("resize", onScrollOrResize);
+      };
+    }
+  }, [isOpen, updatePopoverCoords]);
 
   useEffect(() => {
     if (date) {
@@ -88,16 +142,6 @@ export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder =
       setDay(d.getDate());
     }
   }, [date, isOpen]);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const getDaysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
   const maxDays = getDaysInMonth(year, month);
@@ -112,21 +156,20 @@ export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder =
   const months = MONTHS.map((m, i) => ({ value: i, label: m }));
   const days = Array.from({ length: maxDays }, (_, i) => ({ value: i + 1, label: `${i + 1}` }));
 
-  const handleApply = () => {
-    const selectedDate = new Date(year, month, day);
-    
-    if (maxDate && selectedDate > new Date(maxDate)) return;
-    if (minDate && selectedDate < new Date(minDate)) return;
+  const currentSelectedDateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const isBeforeMin = minDate ? currentSelectedDateStr < minDate.slice(0, 10) : false;
+  const isAfterMax = maxDate ? currentSelectedDateStr > maxDate.slice(0, 10) : false;
+  const isDateInvalid = isBeforeMin || isAfterMax;
 
-    const offset = selectedDate.getTimezoneOffset();
-    selectedDate.setMinutes(selectedDate.getMinutes() - offset);
-    
-    setDate(selectedDate.toISOString().split("T")[0]);
+  const handleApply = () => {
+    if (isDateInvalid) return;
+
+    setDate(currentSelectedDateStr);
     setIsOpen(false);
   };
 
   const formattedDate = date 
-    ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : "";
 
   return (
@@ -134,71 +177,97 @@ export function WheelDatePicker({ date, setDate, minDate, maxDate, placeholder =
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-3 py-2.5 border rounded-lg text-sm bg-white transition-all
+        className={`w-full flex items-center justify-between px-3 py-2.5 border rounded-lg text-sm bg-white transition-all cursor-pointer
           ${isOpen ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-sm' : 'border-slate-200 hover:border-blue-400'}
+          ${className}
         `}
       >
-        <span className={date ? "text-slate-900 font-medium" : "text-slate-400"}>
-          {date ? formattedDate : placeholder}
-        </span>
-        <CalendarIcon className={`h-4 w-4 ${isOpen ? 'text-blue-500' : 'text-slate-400'}`} />
+        <div className="flex items-center gap-2">
+          <CalendarIcon className={`h-4 w-4 shrink-0 ${date ? 'text-blue-600' : 'text-slate-400'}`} />
+          <span className={date ? "text-slate-900 font-medium" : "text-slate-400"}>
+            {date ? formattedDate : placeholder}
+          </span>
+        </div>
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className={`absolute z-[100] mt-2 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-slate-200 p-5 min-w-[320px]
-              ${align === "right" ? "right-0" : "left-0"}
-            `}
-          >
-            <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-3">
-               <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                 <CalendarIcon className="h-4 w-4 text-blue-600" /> Select Date
-               </h4>
-               <button type="button" onClick={() => setIsOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
-                  <X className="h-4 w-4" />
-               </button>
-            </div>
-            
-            <div className="flex gap-3 w-full justify-between relative mb-6">
-              {/* Highlight Overlay */}
-              <div className="absolute top-[64px] left-0 right-0 h-[40px] pointer-events-none rounded-lg bg-blue-500/5 border border-blue-500/20 shadow-sm z-0"></div>
-              
-              <div className="z-10 w-full flex gap-2">
-                <WheelColumn items={months} selectedValue={month} onSelect={setMonth} label="Month" />
-                <WheelColumn items={days} selectedValue={day} onSelect={setDay} label="Day" />
-                <WheelColumn items={years} selectedValue={year} onSelect={setYear} label="Year" />
-              </div>
-            </div>
-
-            <div className="flex justify-between items-center pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const today = new Date();
-                  setYear(today.getFullYear());
-                  setMonth(today.getMonth());
-                  setDay(today.getDate());
+      {mounted && typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isOpen && (
+            <>
+              {/* Invisible backdrop to dismiss on click outside */}
+              <div
+                className="fixed inset-0 z-[99998] bg-black/15 backdrop-blur-[0.5px]"
+                onClick={() => setIsOpen(false)}
+              />
+              <motion.div
+                initial={{ opacity: 0, y: popoverCoords.placement === "top" ? -10 : 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: popoverCoords.placement === "top" ? -10 : 10, scale: 0.95 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                style={{
+                  position: "fixed",
+                  top: `${popoverCoords.top}px`,
+                  left: `${popoverCoords.left}px`,
+                  width: "320px",
                 }}
-                className="px-3 py-1.5 text-sm font-semibold text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                className="z-[99999] bg-white rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-slate-200 p-5 select-none"
               >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={handleApply}
-                className="px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-all shadow-sm hover:shadow-md active:scale-95"
-              >
-                Apply Date
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <div className="flex justify-between items-center mb-5 border-b border-slate-100 pb-3">
+                  <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <CalendarIcon className="h-4 w-4 text-blue-600" /> Select Date
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="flex gap-3 w-full justify-between relative mb-5">
+                  {/* Highlight Overlay */}
+                  <div className="absolute top-[64px] left-0 right-0 h-[40px] pointer-events-none rounded-lg bg-blue-500/10 border border-blue-500/25 shadow-xs z-0" />
+
+                  <div className="z-10 w-full flex gap-2">
+                    <WheelColumn items={months} selectedValue={month} onSelect={setMonth} label="Month" />
+                    <WheelColumn items={days} selectedValue={day} onSelect={setDay} label="Day" />
+                    <WheelColumn items={years} selectedValue={year} onSelect={setYear} label="Year" />
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const today = new Date();
+                      setYear(today.getFullYear());
+                      setMonth(today.getMonth());
+                      setDay(today.getDate());
+                    }}
+                    className="px-3 py-1.5 text-sm font-semibold text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDateInvalid}
+                    onClick={handleApply}
+                    className={`px-5 py-2 text-sm font-bold rounded-xl transition-all shadow-md active:scale-95 ${
+                      isDateInvalid
+                        ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+                        : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20 cursor-pointer"
+                    }`}
+                  >
+                    Apply Date
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { X, Loader2, Plus, Receipt, ChevronsUpDown, Building2, Trash2, Stethosco
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 import { formatDoctorName } from "@/lib/consultation-constants";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", placeholder = "Select..." }) => {
@@ -404,7 +404,7 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, patien
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-slate-700">Invoice Date <span className="text-red-500">*</span></label>
-              <CustomDatePicker
+              <WheelDatePicker
                 date={formData.invoice_date}
                 setDate={(val) => setFormData({ ...formData, invoice_date: val })}
               />

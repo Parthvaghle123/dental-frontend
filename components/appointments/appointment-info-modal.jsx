@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { fetchAvailableSlots, getAppointmentTimeString, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -465,7 +465,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
               {/* Date Selection */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-700">Date</label>
-                <CustomDatePicker
+                <WheelDatePicker
                   date={formData.date}
                   setDate={(val) => setFormData({ ...formData, date: val })}
                   minDate={new Date().toISOString().split("T")[0]}

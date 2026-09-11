@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,12 +25,23 @@ import {
   User,
   Landmark,
   MoreHorizontal,
+  Search,
+  X,
+  RefreshCw,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area } from "recharts";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
+import {
+  getIndianHoliday,
+  isHoliday,
+  getHolidaysForYear,
+  getHolidaysForMonth,
+  fetchHolidaysFromDB,
+  fetchCalendarificHolidays,
+} from "@/lib/holiday-utils";
 import {
   STATUS_STYLES,
   STATUS_LEGEND,
@@ -110,19 +121,19 @@ function FilterSelect({ value, onChange, options, icon: Icon, placeholder = "Sel
   const selected = options.find((o) => o.value === value);
 
   return (
-    <div className="relative min-w-[160px]" ref={ref}>
+    <div className="relative w-full sm:w-[150px] shrink-0" ref={ref}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full min-h-[38px] px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white hover:bg-slate-50 transition-all"
+        className="flex items-center justify-between w-full min-h-[36px] px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs sm:text-sm bg-white hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
       >
-        <div className="flex items-center gap-2 truncate">
-          {Icon && <Icon className="h-4 w-4 text-slate-400 shrink-0" />}
-          <span className="font-medium text-slate-700 truncate">{selected?.label || placeholder}</span>
+        <div className="flex items-center gap-1.5 sm:gap-2 truncate">
+          {Icon && <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-400 shrink-0" />}
+          <span className="font-medium text-slate-700 truncate" suppressHydrationWarning>{selected?.label || placeholder}</span>
         </div>
       </button>
       {isOpen && (
-        <div className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto">
+        <div className="absolute z-50 mt-1 w-full min-w-[170px] bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -139,24 +150,22 @@ function FilterSelect({ value, onChange, options, icon: Icon, placeholder = "Sel
   );
 }
 
-function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, subtextColor = "text-emerald-600", sparkStroke, sparkFill, delay = "0ms" }) {
-  const sparkData = generateSparklineData(value, title.length);
+function StatCard({ title, value, subtext, icon: Icon, iconBg, iconColor, subtextColor = "text-emerald-600", delay = "0ms" }) {
   return (
     <div
-      className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex items-center justify-between gap-3 animate-fade-in-up"
+      className="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-3 sm:p-3.5 xl:p-4 flex items-center gap-3 transition-all hover:shadow-xs hover:border-slate-300/80 animate-fade-in-up"
       style={{ animationFillMode: 'both', animationDelay: delay }}
     >
-      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-        <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${iconBg} flex items-center justify-center shrink-0`}>
-          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-slate-500">{title}</p>
-          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">{value}</p>
-          {subtext && <p className={`text-[11px] sm:text-xs font-semibold mt-0.5 ${subtextColor}`}>{subtext}</p>}
+      <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl ${iconBg} flex items-center justify-center shrink-0 border border-slate-100/80`}>
+        <Icon className={`h-5 w-5 ${iconColor}`} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-slate-500 truncate" title={title}>{title}</p>
+        <div className="flex items-baseline gap-1.5 mt-0.5">
+          <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-none">{value}</p>
+          {subtext && <span className={`text-[10px] sm:text-xs font-bold ${subtextColor}`}>{subtext}</span>}
         </div>
       </div>
-      <MiniSparkline data={sparkData} strokeColor={sparkStroke} fillColor={sparkFill} />
     </div>
   );
 }
@@ -654,14 +663,16 @@ function getWeekRangeDetails(dateString) {
   const endDay = endOfWeek.getDate();
   const startMonth = startOfWeek.toLocaleDateString("en-US", { month: "long" });
   const endMonth = endOfWeek.toLocaleDateString("en-US", { month: "long" });
+  const startMonthShort = startOfWeek.toLocaleDateString("en-US", { month: "short" });
+  const endMonthShort = endOfWeek.toLocaleDateString("en-US", { month: "short" });
   const startYear = startOfWeek.getFullYear();
   const endYear = endOfWeek.getFullYear();
 
   let title = "";
   if (startYear !== endYear) {
-    title = `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+    title = `${startDay} ${startMonthShort} ${startYear} – ${endDay} ${endMonthShort} ${endYear}`;
   } else if (startMonth !== endMonth) {
-    title = `${startDay} ${startMonth} – ${endDay} ${endMonth} ${startYear}`;
+    title = `${startDay} ${startMonthShort} – ${endDay} ${endMonthShort} ${startYear}`;
   } else {
     title = `${startDay} – ${endDay} ${startMonth} ${startYear}`;
   }
@@ -845,8 +856,9 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   );
 }
 
-function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop, selectedDate }) {
+function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop, selectedDate, branchFilter = "all", branches = [] }) {
   const [dragOverHour, setDragOverHour] = useState(null);
+  const holiday = getIndianHoliday(selectedDate, branchFilter);
 
   const allDayAppts = appointments.filter(appt => {
     const hr = getAppointmentHour(appt);
@@ -855,6 +867,35 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
 
   return (
     <div className="divide-y divide-slate-150 max-h-[640px] overflow-y-auto pr-1 bg-white rounded-b-2xl">
+      {/* Direct Holiday Banner inside DayView calendar */}
+      {holiday && (
+        <div className="m-3 sm:m-4 p-3.5 bg-gradient-to-r from-amber-50 via-orange-50/60 to-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-2xl p-1.5 bg-white rounded-xl border border-amber-200 shadow-2xs shrink-0">
+              {holiday.icon}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-black text-amber-950 uppercase tracking-wide">
+                  {holiday.branchId
+                    ? `Branch Holiday • ${branches.find(b => b.id === holiday.branchId)?.name || 'Specific Branch'}`
+                    : "Clinic / Official Holiday"}
+                </span>
+                <span className="px-1.5 py-0.2 rounded text-[9.5px] font-black bg-amber-200 text-amber-900 border border-amber-300">
+                  {holiday.isGazetted ? "Gazetted Government Holiday" : holiday.branchId ? "Branch Holiday" : (holiday.type === "CLINIC" ? "Clinic Holiday" : "Public Festival")}
+                </span>
+              </div>
+              <p className="text-sm font-black text-amber-900 mt-0.5 truncate">
+                {holiday.name}
+              </p>
+            </div>
+          </div>
+          <span className="text-[11px] font-bold text-amber-900 bg-amber-100 border border-amber-300/80 px-2.5 py-1 rounded-lg shrink-0">
+            {holiday.branchId ? `${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'} Closed` : "Clinic Closed • Holiday"}
+          </span>
+        </div>
+      )}
+
       {allDayAppts.length > 0 && (
         <div className="flex items-stretch min-h-[80px] group border-t-0">
           <div className="w-[100px] pr-4 py-4 text-right shrink-0 border-r border-slate-100 flex items-start justify-end select-none bg-slate-50/20">
@@ -988,7 +1029,7 @@ Treatment: ${treatmentTitle}`}
   );
 }
 
-function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop }) {
+function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop, branchFilter = "all", branches = [] }) {
   const weekDays = getWeekDays(selectedDate);
   const todayStr = toLocalYYYYMMDD(new Date());
   const [dragOverCell, setDragOverCell] = useState(null); // format: `${dateString}-${hourVal}`
@@ -1003,14 +1044,20 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
           {weekDays.map(({ date, dateString, dayLabel, dayNum }) => {
             const isSelected = dateString === selectedDate;
             const isToday = dateString === todayStr;
+            const holiday = getIndianHoliday(dateString, branchFilter);
             return (
               <div
                 key={dateString}
                 onClick={() => onDateSelect(dateString)}
-                className={`p-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all hover:bg-slate-50 ${isSelected ? "bg-blue-50/30" : ""
-                  }`}
+                className={`p-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all hover:bg-slate-50 ${
+                  isSelected
+                    ? "bg-blue-50/30"
+                    : holiday
+                      ? "bg-amber-50/50 hover:bg-amber-50/80 border-b-2 border-b-amber-400"
+                      : ""
+                }`}
               >
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                <span className={`text-[11px] font-bold uppercase tracking-wider leading-none ${holiday ? "text-amber-900 font-extrabold" : "text-slate-400"}`}>
                   {dayLabel}
                 </span>
                 <span
@@ -1021,8 +1068,22 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                       : "text-slate-800"
                     }`}
                 >
-                  {dateString === todayStr ? dayNum : dayNum}
+                  {dayNum}
                 </span>
+                {holiday && (
+                  <span
+                    title={`${holiday.name} (${holiday.isGazetted ? "Gazetted Holiday" : holiday.branchId ? `Branch Holiday: ${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'}` : "Public Holiday"})`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs cursor-default max-w-full truncate"
+                  >
+                    <span className="shrink-0">{holiday.icon}</span>
+                    <span className="truncate">{holiday.name}</span>
+                    {holiday.branchId && (
+                      <span className="text-[8.5px] px-1 py-0.2 bg-blue-100 text-blue-900 border border-blue-200 rounded shrink-0 font-bold">
+                        {branches.find(b => b.id === holiday.branchId)?.name || "Branch"}
+                      </span>
+                    )}
+                  </span>
+                )}
               </div>
             );
           })}
@@ -1150,7 +1211,7 @@ Treatment: ${treatmentTitle}`}
   );
 }
 
-function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick, onMoreClick }) {
+function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick, onMoreClick, branchFilter = "all", branches = [] }) {
   const cells = getMonthGridDays(selectedDate);
   const todayStr = toLocalYYYYMMDD(new Date());
 
@@ -1168,6 +1229,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
         {cells.map((cell, index) => {
           const isSelected = cell.dateString === selectedDate;
           const isToday = cell.dateString === todayStr;
+          const holiday = cell.isCurrentMonth ? getIndianHoliday(cell.dateString, branchFilter) : null;
 
           const dayAppts = appointments.filter(appt => {
             const apptTime = getAppointmentTime(appt);
@@ -1208,6 +1270,28 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
               </div>
 
               <div className="flex-1 flex flex-col gap-1 overflow-y-auto max-h-[105px] styled-scrollbar">
+                {holiday && (
+                  <div
+                    title={`${holiday.name} (${holiday.isGazetted ? "Gazetted Indian Government Holiday" : holiday.branchId ? `Branch Holiday: ${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'}` : "Clinic Holiday"})`}
+                    className="p-1.5 rounded-lg bg-gradient-to-r from-amber-100/95 via-amber-50 to-orange-50/85 text-amber-950 border border-amber-300/90 shadow-2xs select-none shrink-0 transition-all hover:border-amber-400"
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                        <span className="text-sm leading-none shrink-0 mt-0.5">{holiday.icon}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-black text-amber-950 leading-snug line-clamp-2">
+                            {holiday.name}
+                          </p>
+                          {holiday.branchId && (
+                            <span className="inline-block text-[8.5px] font-extrabold px-1.5 py-0.2 mt-0.5 rounded bg-blue-100/90 text-blue-800 border border-blue-200 truncate max-w-full">
+                              {branches.find(b => b.id === holiday.branchId)?.name || "Branch"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {dayAppts.length > 3 ? (
                   <>
                     {dayAppts.slice(0, 2).map(appt => (
@@ -1245,7 +1329,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
   );
 }
 
-function YearView({ appointments, selectedDate, onMonthSelect }) {
+function YearView({ appointments, selectedDate, onMonthSelect, branchFilter = "all", branches = [] }) {
   const dateObj = parseLocalYYYYMMDD(selectedDate);
   const year = dateObj.getFullYear();
 
@@ -1268,6 +1352,7 @@ function YearView({ appointments, selectedDate, onMonthSelect }) {
 
         const completed = monthAppts.filter(a => a.status === "COMPLETED").length;
         const pending = monthAppts.filter(a => a.status === "SCHEDULED" || a.status === "CONFIRMED").length;
+        const monthHolidays = getHolidaysForMonth(year, monthNum, branchFilter);
 
         const firstDayStr = `${year}-${String(monthNum + 1).padStart(2, "0")}-01`;
 
@@ -1281,9 +1366,19 @@ function YearView({ appointments, selectedDate, onMonthSelect }) {
               <span className="font-extrabold text-slate-800 text-sm group-hover:text-blue-600 transition-colors">
                 {monthName}
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full">
-                {monthAppts.length} Appt{monthAppts.length !== 1 ? "s" : ""}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {monthHolidays.length > 0 && (
+                  <span
+                    title={`${monthHolidays.length} Indian Government Holiday${monthHolidays.length > 1 ? "s" : ""}: ${monthHolidays.map(h => h.name).join(", ")}`}
+                    className="px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-full flex items-center gap-1"
+                  >
+                    <span>🇮🇳</span> {monthHolidays.length}
+                  </span>
+                )}
+                <span className="px-2 py-0.5 text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full">
+                  {monthAppts.length} Appt{monthAppts.length !== 1 ? "s" : ""}
+                </span>
+              </div>
             </div>
 
             <div className="flex-1 flex flex-col justify-center gap-1.5 border-t border-slate-100 pt-2 text-xs">
@@ -1305,6 +1400,246 @@ function YearView({ appointments, selectedDate, onMonthSelect }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function IndianHolidaysModal({ isOpen, onClose, onSelectDate, branchFilter = "all", branches = [] }) {
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [filterType, setFilterType] = useState("ALL"); // ALL | GAZETTED | NATIONAL | FESTIVAL | CLINIC
+  const [search, setSearch] = useState("");
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const handleSyncHolidays = useCallback(async (year, force = false) => {
+    setSyncLoading(true);
+    try {
+      const res = await fetchHolidaysFromDB(year, force);
+      if (res && res.success) {
+        toast.success(
+          force
+            ? `Synchronized ${res.count} verified Indian & clinic holidays for ${year}`
+            : `Loaded ${res.count} official holidays for ${year}`
+        );
+      }
+    } catch (e) {
+      toast.error("Failed to synchronize holidays from server");
+    } finally {
+      setSyncLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      handleSyncHolidays(selectedYear, false);
+    }
+  }, [isOpen, selectedYear, handleSyncHolidays]);
+
+  useEffect(() => {
+    const onHolidaysUpdated = () => setTick(t => t + 1);
+    window.addEventListener("indian_holidays_updated", onHolidaysUpdated);
+    return () => window.removeEventListener("indian_holidays_updated", onHolidaysUpdated);
+  }, []);
+
+  if (!isOpen) return null;
+
+  const allHolidays = getHolidaysForYear(selectedYear, branchFilter);
+  const filtered = allHolidays.filter(h => {
+    const matchesSearch = h.name.toLowerCase().includes(search.toLowerCase()) || h.date.includes(search);
+    if (!matchesSearch) return false;
+    if (filterType === "ALL") return true;
+    if (filterType === "GAZETTED") return h.isGazetted;
+    if (filterType === "NATIONAL") return h.type === "NATIONAL";
+    if (filterType === "FESTIVAL") return h.type === "FESTIVAL";
+    if (filterType === "CLINIC") return h.type === "CLINIC";
+    return true;
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
+        {/* Header */}
+        <div className="p-4 sm:p-5 border-b border-slate-150 flex items-center justify-between bg-gradient-to-r from-amber-50 via-orange-50/40 to-white">
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl p-1 bg-white rounded-lg border border-amber-200 shadow-2xs">🇮🇳</span>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Official Indian Government Holidays
+                </h3>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-emerald-50 text-emerald-800 border-emerald-200 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Database: Connected (PostgreSQL)
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                5-Year Official Government, Gazetted & Clinic Calendar (2026–2030)
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleSyncHolidays(selectedYear, true)}
+              disabled={syncLoading}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 disabled:opacity-50 transition-all cursor-pointer"
+              title="Refresh holidays from database"
+            >
+              <RefreshCw size={15} className={syncLoading ? "animate-spin text-amber-600" : ""} />
+            </button>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Filter bar */}
+        <div className="p-3 sm:p-4 border-b border-slate-150 bg-slate-50/60 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 5-Year Selector */}
+            <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+              {[2026, 2027, 2028, 2029, 2030].map((yr) => (
+                <button
+                  key={yr}
+                  onClick={() => setSelectedYear(yr)}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                    selectedYear === yr
+                      ? "bg-amber-500 text-white shadow-xs font-extrabold"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  {yr}
+                </button>
+              ))}
+            </div>
+
+            {/* Type Filters */}
+            <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+              {[
+                { id: "ALL", label: "All" },
+                { id: "GAZETTED", label: "Gazetted" },
+                { id: "NATIONAL", label: "National" },
+                { id: "FESTIVAL", label: "Festivals" },
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setFilterType(t.id)}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer whitespace-nowrap ${
+                    filterType === t.id
+                      ? "bg-slate-800 text-white shadow-xs font-extrabold"
+                      : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Search box */}
+          <div className="relative min-w-[170px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search holiday..."
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
+            />
+          </div>
+        </div>
+
+        {/* Holidays list */}
+        <div className="overflow-y-auto flex-1 p-2 sm:p-3 divide-y divide-slate-100">
+          {filtered.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-xs font-medium px-4">
+              <p>No holiday records found for {selectedYear} in the database.</p>
+              <button
+                type="button"
+                onClick={() => handleSyncHolidays(selectedYear, true)}
+                className="mt-2 text-xs text-amber-600 hover:underline font-bold"
+              >
+                Click to reload from database
+              </button>
+            </div>
+          ) : (
+            filtered.map((item) => {
+              const dateObj = parseLocalYYYYMMDD(item.date);
+              const formattedDate = dateObj.toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
+              const dayName = dateObj.toLocaleDateString("en-IN", { weekday: "long" });
+
+              return (
+                <div
+                  key={item.date}
+                  className="py-2.5 px-3 flex items-center justify-between gap-3 hover:bg-amber-50/40 rounded-xl transition-colors group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-2xl p-1.5 rounded-lg bg-amber-50 border border-amber-200/70 shadow-2xs shrink-0">
+                      {item.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-extrabold text-slate-900 truncate">
+                          {item.name}
+                        </span>
+                        <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-extrabold border ${
+                          item.type === "NATIONAL"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : item.isGazetted
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : item.type === "CLINIC"
+                            ? "bg-orange-50 text-orange-800 border-orange-200"
+                            : "bg-slate-100 text-slate-600 border-slate-200"
+                        }`}>
+                          {item.type === "NATIONAL" ? "National" : item.isGazetted ? "Gazetted" : item.type === "CLINIC" ? "Clinic" : "Public"}
+                        </span>
+                        {item.branchId && (
+                          <span className="px-1.5 py-0.2 rounded text-[9.5px] font-extrabold bg-blue-100 text-blue-900 border border-blue-200">
+                            {branches.find(b => b.id === item.branchId)?.name || "Branch Specific"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                        {formattedDate} · <span className="text-slate-400 font-normal">{dayName}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectDate(item.date);
+                      onClose();
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold text-blue-600 hover:text-white hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer"
+                  >
+                    <span>View Date</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-3 border-t border-slate-150 bg-slate-50 flex items-center justify-between text-xs text-slate-400 font-medium">
+          <span>{filtered.length} holidays listed for {selectedYear}</span>
+          <button
+            onClick={onClose}
+            className="px-3.5 py-1 bg-white border border-slate-200 text-slate-700 font-bold rounded-lg hover:bg-slate-100 transition-colors cursor-pointer text-xs"
+          >
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1393,6 +1728,27 @@ export default function DashboardContent() {
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
   const [rescheduleAppointment, setRescheduleAppointment] = useState(null);
   const [infoAppointment, setInfoAppointment] = useState(null);
+  const [showHolidaysModal, setShowHolidaysModal] = useState(false);
+  const [holidayTick, setHolidayTick] = useState(0);
+
+  // Sync official and clinic holidays on mount and whenever selectedDate changes
+  useEffect(() => {
+    const yr = parseLocalYYYYMMDD(selectedDate).getFullYear();
+    fetchHolidaysFromDB(yr).catch(() => {});
+    fetchHolidaysFromDB(yr - 1).catch(() => {});
+    fetchHolidaysFromDB(yr + 1).catch(() => {});
+
+    const onHolidaysUpdated = () => setHolidayTick((t) => t + 1);
+    window.addEventListener("indian_holidays_updated", onHolidaysUpdated);
+    return () => window.removeEventListener("indian_holidays_updated", onHolidaysUpdated);
+  }, [selectedDate]);
+
+  const handleJumpToHolidayDate = (dateString) => {
+    setSelectedDate(dateString);
+    const [y, m] = dateString.split("-").map(Number);
+    setCalendarMonth(new Date(y, m - 1, 1));
+    setTimeFilter("today");
+  };
 
   const handleOpenBookDialog = (date, time = null) => {
     setPrefilledBooking({
@@ -1786,6 +2142,14 @@ export default function DashboardContent() {
     return () => window.removeEventListener("branchChanged", handleBranchChanged);
   }, [branchFilter, branches]);
 
+  // Prefetch Indian holidays for the selected year in the background from Calendarific API
+  useEffect(() => {
+    if (selectedDate) {
+      const yr = parseLocalYYYYMMDD(selectedDate).getFullYear();
+      fetchCalendarificHolidays(yr, false).catch(() => {});
+    }
+  }, [selectedDate]);
+
   const handleStatusChange = async (appointmentId, newStatus) => {
     try {
       const payload = { status: newStatus };
@@ -1918,7 +2282,10 @@ export default function DashboardContent() {
   const inProgress = statusCounts.IN_PROGRESS || 0;
   const othersCount = (statusCounts.CANCELLED || 0) + (statusCounts.NO_SHOW || 0) + (statusCounts.RESCHEDULED || 0);
 
-  // Removed DashboardSkeleton to allow instant UI loading
+  const currentScheduleAppointments = useMemo(() => {
+    return getUniqueAppointments(scheduleByDoctor.flatMap(g => g.appointments || []));
+  }, [scheduleByDoctor]);
+  const currentAppointmentsCount = currentScheduleAppointments.length;
 
   return (
     <div className="space-y-5 sm:space-y-6 pb-8 font-sans w-full">
@@ -1931,15 +2298,13 @@ export default function DashboardContent() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           title="Total Patients"
           value={stats.totalPatients}
           icon={Users}
           iconBg="bg-emerald-50"
           iconColor="text-emerald-600"
-          sparkStroke="#10B981"
-          sparkFill="#10B98120"
           delay="0ms"
         />
         <StatCard
@@ -1948,8 +2313,6 @@ export default function DashboardContent() {
           icon={Calendar}
           iconBg="bg-blue-50"
           iconColor="text-blue-600"
-          sparkStroke="#3B82F6"
-          sparkFill="#3B82F620"
           delay="50ms"
         />
         <StatCard
@@ -1959,8 +2322,6 @@ export default function DashboardContent() {
           iconBg="bg-emerald-50"
           iconColor="text-emerald-600"
           subtextColor="text-emerald-600"
-          sparkStroke="#10B981"
-          sparkFill="#10B98120"
           delay="100ms"
         />
         <StatCard
@@ -1970,8 +2331,6 @@ export default function DashboardContent() {
           iconBg="bg-amber-50"
           iconColor="text-amber-600"
           subtextColor="text-amber-600"
-          sparkStroke="#F59E0B"
-          sparkFill="#F59E0B20"
           delay="150ms"
         />
       </div>
@@ -1981,22 +2340,24 @@ export default function DashboardContent() {
         style={{ animationFillMode: 'both', animationDelay: '200ms' }}
       >
         {/* Scheduler Header */}
-        <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-150 shrink-0">
-              <Calendar className="h-5 w-5 text-slate-700" />
+        <div className="p-4 sm:p-5 lg:p-6 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 sm:gap-4 bg-white shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0 sm:w-[220px] lg:w-[240px] xl:w-[250px]">
+            <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-150 shrink-0">
+              <Calendar className="h-4 w-4 text-slate-700" />
             </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                {timeFilter === "today"
-                  ? formatHeaderTitleDate(selectedDate)
-                  : timeFilter === "week"
-                    ? getWeekRangeDetails(selectedDate).title
-                    : timeFilter === "month"
-                      ? getMonthRangeDetails(selectedDate).title
-                      : getYearRangeDetails(selectedDate).title}
+            <div className="min-w-0">
+              <h2 className="text-xs sm:text-sm xl:text-[15px] font-extrabold text-slate-900 tracking-tight leading-snug whitespace-nowrap flex items-center gap-2">
+                <span>
+                  {timeFilter === "today"
+                    ? formatHeaderTitleDate(selectedDate)
+                    : timeFilter === "week"
+                      ? getWeekRangeDetails(selectedDate).title
+                      : timeFilter === "month"
+                        ? getMonthRangeDetails(selectedDate).title
+                        : getYearRangeDetails(selectedDate).title}
+                </span>
               </h2>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1.5">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
                 {timeFilter === "today"
                   ? formatHeaderSubtitleDate(selectedDate)
                   : timeFilter === "week"
@@ -2009,9 +2370,9 @@ export default function DashboardContent() {
           </div>
 
           {/* Controls (Navigation & Views & Filters) */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 xl:justify-end shrink-0">
             {/* Dropdown Filters inside header */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <FilterSelect
                 value={branchFilter}
                 onChange={handleBranchChange}
@@ -2039,30 +2400,32 @@ export default function DashboardContent() {
               />
             </div>
 
-            {/* Date Navigation */}
-            <div className="flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/40">
-              <button
-                type="button"
-                onClick={handlePrevDate}
-                className="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={handleSetToday}
-                className="px-3 py-1 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-white hover:shadow-sm transition-all cursor-pointer min-w-[48px] text-center"
-              >
-                {timeFilter === "today" ? "Today" : timeFilter === "week" ? "Week" : timeFilter === "month" ? "Month" : "Year"}
-              </button>
-              <button
-                type="button"
-                onClick={handleNextDate}
-                className="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+            {/* Date Navigation & View Tabs grouped together with locked dimensions */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Date Navigation */}
+              <div className="flex items-center bg-slate-100/80 p-0.5 sm:p-1 rounded-xl border border-slate-200/40 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrevDate}
+                  className="p-1 sm:p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSetToday}
+                  className="w-[50px] sm:w-[56px] py-1 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-white hover:shadow-sm transition-all cursor-pointer text-center shrink-0"
+                >
+                  {timeFilter === "today" ? "Today" : timeFilter === "week" ? "Week" : timeFilter === "month" ? "Month" : "Year"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextDate}
+                  className="p-1 sm:p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-500 hover:text-slate-800 transition-all cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+              </div>
 
             {/* View Tabs */}
             <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/40 select-none">
@@ -2095,20 +2458,13 @@ export default function DashboardContent() {
             </div>
           </div>
         </div>
+      </div>
 
         {/* Scheduler Body Container */}
         <div className="flex-1 min-h-[520px] bg-slate-50/10 relative overflow-hidden">
           {loading ? (
             <div className="absolute inset-0 flex items-center justify-center bg-white/50 z-20">
               <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-            </div>
-          ) : scheduleByDoctor.flatMap(g => g.appointments || []).length === 0 ? (
-            <div className="text-center py-20 bg-white">
-              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
-                <Calendar className="h-8 w-8 text-slate-300" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-800">No appointments scheduled</h3>
-              <p className="text-sm text-slate-500 mt-1">Schedule is clear for the selected date and filters.</p>
             </div>
           ) : (
             (() => {
@@ -2135,6 +2491,8 @@ export default function DashboardContent() {
                     onViewInfo={setInfoAppointment}
                     onApptDrop={handleApptDrop}
                     selectedDate={selectedDate}
+                    branchFilter={branchFilter}
+                    branches={branches}
                   />
                 );
               } else if (timeFilter === "week") {
@@ -2153,6 +2511,8 @@ export default function DashboardContent() {
                     onSlotClick={({ date, startTime }) => handleOpenBookDialog(date, startTime)}
                     onViewInfo={setInfoAppointment}
                     onApptDrop={handleApptDrop}
+                    branchFilter={branchFilter}
+                    branches={branches}
                   />
                 );
               } else if (timeFilter === "month") {
@@ -2168,6 +2528,8 @@ export default function DashboardContent() {
                       setCalendarMonth(new Date(y, m - 1, 1));
                       setTimeFilter("today");
                     }}
+                    branchFilter={branchFilter}
+                    branches={branches}
                   />
                 );
               } else {
@@ -2181,6 +2543,8 @@ export default function DashboardContent() {
                       const [y, m] = firstDayStr.split("-").map(Number);
                       setCalendarMonth(new Date(y, m - 1, 1));
                     }}
+                    branchFilter={branchFilter}
+                    branches={branches}
                   />
                 );
               }
@@ -2443,6 +2807,16 @@ export default function DashboardContent() {
           />
         )}
       </AnimatePresence>
+
+      {showHolidaysModal && (
+        <IndianHolidaysModal
+          isOpen={showHolidaysModal}
+          onClose={() => setShowHolidaysModal(false)}
+          onSelectDate={handleJumpToHolidayDate}
+          branchFilter={branchFilter}
+          branches={branches}
+        />
+      )}
     </div>
   );
 }

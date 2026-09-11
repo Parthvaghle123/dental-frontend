@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,13 +17,18 @@ import {
   CheckCircle2,
   Search,
   Plus,
+  ArrowRight,
+  Palmtree,
+  CalendarOff,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
+import { getIndianHoliday, isHoliday, addClinicHoliday } from "@/lib/holiday-utils";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false, footerAction = null }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -183,6 +188,87 @@ export default function BookAppointmentDialog({
     notes_for_doctor: "",
   });
 
+  const [holidayRefreshKey, setHolidayRefreshKey] = useState(0);
+  const [showMarkHolidayModal, setShowMarkHolidayModal] = useState(false);
+  const [isSavingHoliday, setIsSavingHoliday] = useState(false);
+  const [holidayForm, setHolidayForm] = useState({
+    date: prefilledDate || new Date().toISOString().split("T")[0],
+    name: "",
+    branchId: "all",
+    icon: "🏖️",
+  });
+
+  useEffect(() => {
+    const onHolidayUpdated = () => setHolidayRefreshKey((k) => k + 1);
+    window.addEventListener("indian_holidays_updated", onHolidayUpdated);
+    return () => window.removeEventListener("indian_holidays_updated", onHolidayUpdated);
+  }, []);
+
+  const isDateHoliday = useMemo(() => {
+    return Boolean(formData.date && isHoliday(formData.date, formData.branch_id));
+  }, [formData.date, formData.branch_id, holidayRefreshKey]);
+
+  const currentHoliday = useMemo(() => {
+    return isDateHoliday ? getIndianHoliday(formData.date, formData.branch_id) : null;
+  }, [formData.date, formData.branch_id, isDateHoliday, holidayRefreshKey]);
+
+  const handleSaveHoliday = async (e) => {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (!holidayForm.name.trim()) {
+      toast.error("Please enter a reason or holiday name");
+      return;
+    }
+    if (!holidayForm.date) {
+      toast.error("Please select a date");
+      return;
+    }
+
+    setIsSavingHoliday(true);
+    try {
+      const payload = {
+        date: holidayForm.date,
+        name: holidayForm.name.trim(),
+        icon: holidayForm.icon || "🏖️",
+        type: "CLINIC",
+        is_gazetted: false,
+        branch_id: holidayForm.branchId && holidayForm.branchId !== "all"
+          ? holidayForm.branchId
+          : undefined,
+      };
+
+      const res = await addClinicHoliday(payload);
+      if (res && res.ok) {
+        const branchName = holidayForm.branchId !== "all" 
+          ? branches.find(b => b.id === holidayForm.branchId)?.name || "selected branch"
+          : "all branches";
+        toast.success(`Marked ${holidayForm.date} as holiday for ${branchName}: "${holidayForm.name}"`);
+        setShowMarkHolidayModal(false);
+
+        // If marked date is current booking date and affects current branch, clear slots & time
+        if (formData.date === holidayForm.date && (holidayForm.branchId === "all" || holidayForm.branchId === formData.branch_id)) {
+          setAvailableSlots([]);
+          setAllSlots([]);
+          setMorningSlots([]);
+          setEveningSlots([]);
+          setFormData((prev) => ({ ...prev, time: "" }));
+        }
+
+        setHolidayRefreshKey((k) => k + 1);
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+      } else {
+        const errData = res ? await res.json().catch(() => ({})) : {};
+        toast.error(errData.message || "Failed to mark clinic holiday");
+      }
+    } catch (err) {
+      console.error("Failed to mark clinic holiday:", err);
+      toast.error(err.message || "Failed to mark clinic holiday");
+    } finally {
+      setIsSavingHoliday(false);
+    }
+  };
+
   // Initial Data Fetching
   useEffect(() => {
     if (isOpen) {
@@ -333,6 +419,20 @@ export default function BookAppointmentDialog({
     let isMounted = true;
     const fetchSlots = async (skipCache = false) => {
       if (formData.branch_id && formData.doctor_id && formData.date) {
+        if (isHoliday(formData.date, formData.branch_id)) {
+          if (isMounted) {
+            const hol = getIndianHoliday(formData.date, formData.branch_id);
+            setAvailableSlots([]);
+            setAllSlots([]);
+            setMorningSlots([]);
+            setEveningSlots([]);
+            setSlotsUnavailableReason(`Clinic is closed on holiday: ${hol?.name || "Official Holiday"}.`);
+            setFormData((prev) => ({ ...prev, time: "" }));
+            setFetchingSlots(false);
+          }
+          return false;
+        }
+
         if (!skipCache) {
           setFetchingSlots(true);
           setAvailableSlots([]);
@@ -398,10 +498,16 @@ export default function BookAppointmentDialog({
     return () => {
       isMounted = false;
     };
-  }, [formData.branch_id, formData.doctor_id, formData.date, procedureDuration, isOpen]);
+  }, [formData.branch_id, formData.doctor_id, formData.date, procedureDuration, isOpen, holidayRefreshKey]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.date && isHoliday(formData.date, formData.branch_id)) {
+      const hol = getIndianHoliday(formData.date, formData.branch_id);
+      toast.error(`Cannot book appointment: ${formData.date} is a clinic holiday (${hol?.name || "Holiday"}). Please choose another date.`);
+      return;
+    }
 
     if (!formData.patient_id || !formData.branch_id || !formData.doctor_id || !formData.date || !formData.time) {
       toast.error("Please fill all required fields");
@@ -474,19 +580,41 @@ export default function BookAppointmentDialog({
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
       >
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
+        <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
           <h3 className="text-lg font-bold text-slate-900 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50 shadow-2xs">
               <CalendarDays size={20} />
             </div>
-            Book Appointment
+            <span>Book Appointment</span>
           </h3>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer"
-          >
-            <X size={18} />
-          </button>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setHolidayForm({
+                  date: formData.date || new Date().toISOString().split("T")[0],
+                  name: "",
+                  branchId: formData.branch_id && formData.branch_id !== "all" ? formData.branch_id : "all",
+                  icon: "🏖️",
+                });
+                setShowMarkHolidayModal(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-200/90 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
+              title="Mark this or another date as a clinic holiday to close appointments"
+            >
+              <Palmtree className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+              <span>Mark Holiday</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="p-6 overflow-y-auto">
@@ -586,203 +714,271 @@ export default function BookAppointmentDialog({
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Date <span className="text-red-500">*</span></label>
-                  <CustomDatePicker
+                  <WheelDatePicker
                     date={formData.date}
                     setDate={(val) => setFormData({ ...formData, date: val })}
                     minDate={new Date().toISOString().split("T")[0]}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-slate-700">Link to Treatment Plan (Optional)</label>
-                    <CustomSelect
-                      value={formData.treatment_plan_id}
-                      onChange={(val) => setFormData({ ...formData, treatment_plan_id: val, treatment_plan_phase_id: "" })}
-                      options={plans.map(p => ({ value: p.id, label: p.title || "Untitled Plan" }))}
-                      icon={Activity}
-                      disabled={!!prefilledTreatmentPlanId || plans.length === 0}
-                      placeholder={plans.length === 0 ? "No plans available" : "Select Plan..."}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-slate-700">Link to Phase (Optional)</label>
-                    <CustomSelect
-                      value={formData.treatment_plan_phase_id}
-                      onChange={(val) => setFormData({ ...formData, treatment_plan_phase_id: val })}
-                      options={phases.map((p, idx) => ({
-                        value: p.id,
-                        label: `${p.title || `Phase ${idx + 1}`}${p.procedure_id ? ` (${resolveProcedureDuration(p.procedure_id, catalog)} min)` : ""}`,
-                      }))}
-                      icon={CheckCircle2}
-                      disabled={!!prefilledPhaseId || !formData.treatment_plan_id || phases.length === 0}
-                      placeholder={!formData.treatment_plan_id ? "Select Plan First" : "Select Phase..."}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700 flex items-center justify-between">
-                    <span>Time Slot <span className="text-red-500">*</span></span>
-                    <span className="text-xs font-medium text-slate-500 flex items-center gap-2">
-                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Booked</span>
-                      <span>•</span>
-                      <span>{procedureDuration} min slots</span>
-                      {fetchingSlots && <span className="text-blue-500 ml-2 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
-                    </span>
-                  </label>
-
-                  {!formData.doctor_id || !formData.branch_id ? (
-                    <div className="p-4 bg-slate-50 border border-slate-200 border-dashed rounded-xl text-center text-sm text-slate-500">
-                      Select a doctor and branch to view available slots.
-                    </div>
-                  ) : allSlots.length === 0 && !fetchingSlots ? (
-                    <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-center text-sm text-red-600 font-medium">
-                      {slotsUnavailableReason || "No available slots for this date."}
-                    </div>
-                  ) : (
-                    <div className="space-y-4 max-h-56 overflow-y-auto p-1 scrollbar-thin">
-                      {morningSlots.length > 0 && (
-                        <div>
-                          <p className="text-xs font-bold text-slate-400 uppercase mb-2">Morning Phase</p>
-                          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                            {morningSlots.map((timeStr, idx) => {
-                              const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                              const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
-                              const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
-                              const isSelected = formData.time === timeStr;
-                              const t_mins = timeToMinutes(timeStr);
-                              const start_mins = formData.time ? timeToMinutes(formData.time) : null;
-                              const duration = procedureDuration || 30;
-                              const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
-                              return (
-                                <button
-                                  key={`m-${idx}`}
-                                  type="button"
-                                  disabled={!isAvailable}
-                                  onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
-                                    isSelected
-                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                      : isOccupied
-                                        ? isAvailable
-                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
-                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
-                                        : isBooked
-                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                          : !isAvailable
-                                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                            : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
-                                  }`}
-                                >
-                                  {formatTimeSlot(timeStr)}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {eveningSlots.length > 0 && (
-                        <div>
-                          <p className="text-xs font-bold text-slate-400 uppercase mb-2">Evening Phase</p>
-                          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                            {eveningSlots.map((timeStr, idx) => {
-                              const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
-                              const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
-                              const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
-                              const isSelected = formData.time === timeStr;
-                              const t_mins = timeToMinutes(timeStr);
-                              const start_mins = formData.time ? timeToMinutes(formData.time) : null;
-                              const duration = procedureDuration || 30;
-                              const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
-                              return (
-                                <button
-                                  key={`e-${idx}`}
-                                  type="button"
-                                  disabled={!isAvailable}
-                                  onClick={() => setFormData({ ...formData, time: timeStr })}
-                                  className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
-                                    isSelected
-                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
-                                      : isOccupied
-                                        ? isAvailable
-                                          ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
-                                          : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
-                                        : isBooked
-                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
-                                          : !isAvailable
-                                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                                            : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
-                                  }`}
-                                >
-                                  {formatTimeSlot(timeStr)}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {formData.time && (
-                    <div className="mt-3.5 p-3 bg-blue-50/50 border border-blue-100 rounded-xl flex items-center justify-between text-sm text-blue-700 font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-500" />
-                        <span>Selected Time Preview:</span>
+                {isDateHoliday ? (
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-amber-100/60 border border-amber-200/90 shadow-xs space-y-4 animate-in fade-in duration-200">
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-2xl shadow-md shadow-amber-500/20 shrink-0 select-none">
+                        {currentHoliday?.icon || "🏛️"}
                       </div>
-                      <span>
-                        {formatTimeWithAmPm(formData.time)} - {formatTimeWithAmPm(minutesToTime(timeToMinutes(formData.time) + (procedureDuration || 30)))} ({procedureDuration || 30} mins)
-                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wider bg-amber-200/90 text-amber-950 border border-amber-300">
+                            {currentHoliday?.isGazetted ? "Gazetted Holiday" : currentHoliday?.type === "CLINIC" ? "Clinic Holiday" : "Public Holiday"}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                            Clinic Closed
+                          </span>
+                        </div>
+                        <h4 className="text-base font-extrabold text-slate-900 mt-1.5">
+                          {currentHoliday?.name}
+                        </h4>
+                        <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                          Online appointment booking is unavailable for this date. Clinic operations and doctor schedules are closed in observance of this public holiday.
+                        </p>
+                      </div>
                     </div>
-                  )}
-                </div>
+
+                    <div className="p-3.5 bg-white/95 backdrop-blur-xs rounded-xl border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <CalendarDays className="h-4 w-4 text-amber-600 shrink-0" />
+                        <span className="font-semibold">
+                          Choose another date from the calendar to view available doctor schedules.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parts = (formData.date || "").split("-").map(Number);
+                          if (parts.length === 3) {
+                            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                            d.setDate(d.getDate() + 1);
+                            const y = d.getFullYear();
+                            const m = String(d.getMonth() + 1).padStart(2, "0");
+                            const day = String(d.getDate()).padStart(2, "0");
+                            setFormData((prev) => ({ ...prev, date: `${y}-${m}-${day}` }));
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+                      >
+                        <span>Select Next Day</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-semibold text-slate-700">Link to Treatment Plan (Optional)</label>
+                        <CustomSelect
+                          value={formData.treatment_plan_id}
+                          onChange={(val) => setFormData({ ...formData, treatment_plan_id: val, treatment_plan_phase_id: "" })}
+                          options={plans.map(p => ({ value: p.id, label: p.title || "Untitled Plan" }))}
+                          icon={Activity}
+                          disabled={!!prefilledTreatmentPlanId || plans.length === 0}
+                          placeholder={plans.length === 0 ? "No plans available" : "Select Plan..."}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-semibold text-slate-700">Link to Phase (Optional)</label>
+                        <CustomSelect
+                          value={formData.treatment_plan_phase_id}
+                          onChange={(val) => setFormData({ ...formData, treatment_plan_phase_id: val })}
+                          options={phases.map((p, idx) => ({
+                            value: p.id,
+                            label: `${p.title || `Phase ${idx + 1}`}${p.procedure_id ? ` (${resolveProcedureDuration(p.procedure_id, catalog)} min)` : ""}`,
+                          }))}
+                          icon={CheckCircle2}
+                          disabled={!!prefilledPhaseId || !formData.treatment_plan_id || phases.length === 0}
+                          placeholder={!formData.treatment_plan_id ? "Select Plan First" : "Select Phase..."}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-700 flex items-center justify-between">
+                        <span>Time Slot <span className="text-red-500">*</span></span>
+                        <span className="text-xs font-medium text-slate-500 flex items-center gap-2">
+                          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Booked</span>
+                          <span>•</span>
+                          <span>{procedureDuration} min slots</span>
+                          {fetchingSlots && <span className="text-blue-500 ml-2 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
+                        </span>
+                      </label>
+
+                      {!formData.doctor_id || !formData.branch_id ? (
+                        <div className="p-4 bg-slate-50 border border-slate-200 border-dashed rounded-xl text-center text-sm text-slate-500">
+                          Select a doctor and branch to view available slots.
+                        </div>
+                      ) : allSlots.length === 0 && !fetchingSlots ? (
+                        <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-center text-sm text-red-600 font-medium">
+                          {slotsUnavailableReason || "No available slots for this date."}
+                        </div>
+                      ) : (
+                        <div className="space-y-4 max-h-56 overflow-y-auto p-1 scrollbar-thin">
+                          {morningSlots.length > 0 && (
+                            <div>
+                              <p className="text-xs font-bold text-slate-400 uppercase mb-2">Morning Phase</p>
+                              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                                {morningSlots.map((timeStr, idx) => {
+                                  const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
+                                  const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                                  const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                                  const isSelected = formData.time === timeStr;
+                                  const t_mins = timeToMinutes(timeStr);
+                                  const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                                  const duration = procedureDuration || 30;
+                                  const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
+                                  return (
+                                    <button
+                                      key={`m-${idx}`}
+                                      type="button"
+                                      disabled={!isAvailable}
+                                      onClick={() => setFormData({ ...formData, time: timeStr })}
+                                      className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
+                                        isSelected
+                                          ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                          : isOccupied
+                                            ? isAvailable
+                                              ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                              : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                            : isBooked
+                                              ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                              : !isAvailable
+                                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                      }`}
+                                    >
+                                      {formatTimeSlot(timeStr)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {eveningSlots.length > 0 && (
+                            <div>
+                              <p className="text-xs font-bold text-slate-400 uppercase mb-2">Evening Phase</p>
+                              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                                {eveningSlots.map((timeStr, idx) => {
+                                  const slotObj = availableSlots.find(s => (typeof s === "string" ? s : s?.time) === timeStr);
+                                  const isAvailable = slotObj ? (typeof slotObj === "string" ? true : slotObj.available !== false) : false;
+                                  const isBooked = slotObj && typeof slotObj !== "string" && slotObj.available === false;
+                                  const isSelected = formData.time === timeStr;
+                                  const t_mins = timeToMinutes(timeStr);
+                                  const start_mins = formData.time ? timeToMinutes(formData.time) : null;
+                                  const duration = procedureDuration || 30;
+                                  const isOccupied = formData.time && !isSelected && (t_mins > start_mins) && (t_mins < start_mins + duration);
+                                  return (
+                                    <button
+                                      key={`e-${idx}`}
+                                      type="button"
+                                      disabled={!isAvailable}
+                                      onClick={() => setFormData({ ...formData, time: timeStr })}
+                                      className={`py-2 px-1 rounded-lg text-sm font-semibold border transition-all ${
+                                        isSelected
+                                          ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20 scale-105'
+                                          : isOccupied
+                                            ? isAvailable
+                                              ? 'bg-blue-50 text-blue-600 border-blue-200 hover:border-blue-300 hover:bg-blue-100/50 cursor-pointer animate-pulse duration-1000'
+                                              : 'bg-blue-50/60 text-blue-400 border-blue-100 cursor-not-allowed opacity-70'
+                                            : isBooked
+                                              ? 'bg-emerald-50 text-emerald-600 border-emerald-200 cursor-not-allowed opacity-90'
+                                              : !isAvailable
+                                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 cursor-pointer'
+                                      }`}
+                                    >
+                                      {formatTimeSlot(timeStr)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {formData.time && (
+                        <div className="mt-3.5 p-3 bg-blue-50/50 border border-blue-100 rounded-xl flex items-center justify-between text-sm text-blue-700 font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
+                          <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-blue-500" />
+                            <span>Selected Time Preview:</span>
+                          </div>
+                          <span>
+                            {formatTimeWithAmPm(formData.time)} - {formatTimeWithAmPm(minutesToTime(timeToMinutes(formData.time) + (procedureDuration || 30)))} ({procedureDuration || 30} mins)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
             {/* Section 3: Links & Notes */}
-            <div className="space-y-4 pt-4 border-t border-slate-100">
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700">Notes for Doctor</label>
-                <textarea
-                  value={formData.notes_for_doctor}
-                  onChange={(e) => setFormData({ ...formData, notes_for_doctor: e.target.value })}
-                  rows={2}
-                  placeholder="Optional notes or instructions..."
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all resize-none font-medium text-slate-700 placeholder:font-normal"
-                />
+            {!isDateHoliday && (
+              <div className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-700">Notes for Doctor</label>
+                  <textarea
+                    value={formData.notes_for_doctor}
+                    onChange={(e) => setFormData({ ...formData, notes_for_doctor: e.target.value })}
+                    rows={2}
+                    placeholder="Optional notes or instructions..."
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all resize-none font-medium text-slate-700 placeholder:font-normal"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </form>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50/50 shrink-0">
-          <Button
-            type="button"
-            onClick={onClose}
-            className="px-6 bg-white hover:bg-slate-100 text-slate-700 rounded-xl h-12 font-bold transition-colors cursor-pointer border border-slate-200"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="book-appointment-form"
-            disabled={loading}
-            className="px-8 bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={18} className="animate-spin" />
-                <span>Booking...</span>
-              </>
-            ) : (
-              <>
-                <CalendarDays size={18} />
-                <span>Confirm Booking</span>
-              </>
+        <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
+          <div className="text-xs text-slate-500 font-medium">
+            {isDateHoliday && (
+              <span className="inline-flex items-center gap-1.5 text-amber-800 font-bold bg-amber-100/70 px-3 py-1.5 rounded-xl border border-amber-200">
+                <span>{currentHoliday?.icon || "🏛️"}</span>
+                <span>Booking disabled on public holidays</span>
+              </span>
             )}
-          </Button>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              onClick={onClose}
+              className="px-6 bg-white hover:bg-slate-100 text-slate-700 rounded-xl h-12 font-bold transition-colors cursor-pointer border border-slate-200"
+            >
+              {isDateHoliday ? "Close" : "Cancel"}
+            </Button>
+            {!isDateHoliday && (
+              <Button
+                type="submit"
+                form="book-appointment-form"
+                disabled={loading}
+                className="px-8 bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    <span>Booking...</span>
+                  </>
+                ) : (
+                  <>
+                    <CalendarDays size={18} />
+                    <span>Confirm Booking</span>
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </div>
       </motion.div>
       {showRegisterPatient && (
@@ -802,6 +998,203 @@ export default function BookAppointmentDialog({
           }}
         />
       )}
+
+      {/* Mark Clinic Holiday Modal Popup */}
+      <AnimatePresence>
+        {showMarkHolidayModal && (
+          <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              onClick={() => !isSavingHoliday && setShowMarkHolidayModal(false)}
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden z-10 flex flex-col"
+            >
+              {/* Modal Header */}
+              <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-white">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shadow-2xs border border-amber-200">
+                    {holidayForm.icon || "🏖️"}
+                  </div>
+                  <div>
+                    <h4 className="text-base font-extrabold text-slate-900">Mark Clinic Holiday</h4>
+                    <p className="text-xs text-slate-500 font-medium">Close clinic and disable appointment slots</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingHoliday}
+                  onClick={() => setShowMarkHolidayModal(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <form onSubmit={handleSaveHoliday} className="p-6 space-y-4">
+                {/* Date Selection */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Holiday Date <span className="text-red-500">*</span>
+                  </label>
+                  <WheelDatePicker
+                    date={holidayForm.date}
+                    setDate={(d) => setHolidayForm(prev => ({ ...prev, date: d }))}
+                    minDate={new Date().toISOString().split("T")[0]}
+                    placeholder="Select holiday date"
+                  />
+                </div>
+
+                {/* Reason Field */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Reason / Occasion <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={holidayForm.name}
+                    onChange={(e) => setHolidayForm(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="e.g. Clinic Maintenance, Doctor Leave, Festival..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-400 transition-all bg-white"
+                  />
+
+                  {/* Quick Reason Suggestions */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {[
+                      { name: "Clinic Maintenance", icon: "🔧" },
+                      { name: "Doctor On Leave", icon: "👨‍⚕️" },
+                      { name: "Staff Training", icon: "📚" },
+                      { name: "Clinic Closed", icon: "🏖️" },
+                      { name: "Local Festival", icon: "✨" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => setHolidayForm(prev => ({ ...prev, name: preset.name, icon: preset.icon }))}
+                        className={`text-[11px] font-bold px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+                          holidayForm.name === preset.name
+                            ? "bg-amber-100 text-amber-900 border-amber-300 shadow-2xs"
+                            : "bg-slate-50 hover:bg-amber-50/60 text-slate-600 hover:text-amber-900 border-slate-200"
+                        }`}
+                      >
+                        <span className="mr-1">{preset.icon}</span>
+                        {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Scope Selection (show all branches + all branches option) */}
+                {branches.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        Branch Scope
+                      </label>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {holidayForm.branchId === "all" ? "All Locations" : (branches.find(b => b.id === holidayForm.branchId)?.name || "Specific Branch")}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                      {/* All Branches Option */}
+                      <button
+                        type="button"
+                        onClick={() => setHolidayForm(prev => ({ ...prev, branchId: "all" }))}
+                        className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2.5 cursor-pointer ${
+                          holidayForm.branchId === "all"
+                            ? "bg-amber-50 border-amber-400 text-amber-950 shadow-xs ring-2 ring-amber-300/60"
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100/80 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${holidayForm.branchId === "all" ? "bg-amber-100 text-amber-700" : "bg-white border border-slate-200 text-slate-500"}`}>
+                          <Building2 size={16} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="leading-tight font-bold text-slate-900">All Branches</p>
+                          <span className="text-[10px] font-normal text-slate-500">Entire clinic closed</span>
+                        </div>
+                      </button>
+
+                      {/* Every Branch in the Business */}
+                      {branches.map((b) => {
+                        const isSelected = holidayForm.branchId === b.id;
+                        return (
+                          <button
+                            key={b.id}
+                            type="button"
+                            onClick={() => setHolidayForm(prev => ({ ...prev, branchId: b.id }))}
+                            className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center gap-2.5 cursor-pointer ${
+                              isSelected
+                                ? "bg-amber-50 border-amber-400 text-amber-950 shadow-xs ring-2 ring-amber-300/60"
+                                : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100/80 hover:border-slate-300"
+                            }`}
+                          >
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? "bg-blue-100 text-blue-700" : "bg-white border border-slate-200 text-slate-500"}`}>
+                              <Building2 size={16} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="leading-tight font-bold text-slate-900 truncate">{b.name}</p>
+                              <span className="text-[10px] font-normal text-slate-500 truncate block">
+                                {b.city || b.address || "This branch only"}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Information Callout */}
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
+                  <CalendarOff className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    Saving this will close doctor schedules and block all appointment bookings on this date in the system.
+                  </p>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={isSavingHoliday}
+                    onClick={() => setShowMarkHolidayModal(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingHoliday || !holidayForm.name.trim()}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold transition-all shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isSavingHoliday ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Saving Holiday...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Palmtree size={14} />
+                        <span>Mark as Holiday</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
