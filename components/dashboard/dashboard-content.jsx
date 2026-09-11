@@ -56,6 +56,14 @@ function formatTimeDisplay(isoString) {
   return formatTime(isoString).replace(/\s(am|pm)$/i, (_, meridiem) => ` ${meridiem.toUpperCase()}`);
 }
 
+function hexToRgba(hex, alpha) {
+  if (!hex || !hex.startsWith('#') || hex.length !== 7) return undefined;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function generateSparklineData(value, seed = 1) {
   const points = 7;
   const base = Math.max(Number(value) || 0, 1);
@@ -389,10 +397,15 @@ function AppointmentCard({ appt, handleStatusChange, router, setRescheduleAppoin
   const borderBarBg = STATUS_BORDER_COLORS[appt.status] || "bg-slate-400";
   const cardBg = STATUS_CARD_BG[appt.status] || "bg-white";
 
+  const branchColor = appt.branch?.color_code;
+  const customBgStyle = branchColor ? { backgroundColor: hexToRgba(branchColor, 0.1) } : {};
+  const customBorderStyle = branchColor ? { backgroundColor: branchColor } : {};
+  const dotStyle = branchColor ? { backgroundColor: branchColor } : {};
+
   return (
-    <div className={`flex flex-col p-4 rounded-xl border border-slate-200/80 hover:shadow-sm transition-all ${cardBg} relative overflow-hidden h-full`}>
+    <div className={`flex flex-col p-4 rounded-xl border border-slate-200/80 hover:shadow-sm transition-all ${!branchColor ? cardBg : ''} relative overflow-hidden h-full`} style={customBgStyle}>
       {/* Accent left indicator */}
-      <div className={`absolute left-0 top-0 bottom-0 w-1 ${borderBarBg}`} />
+      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-full ${!branchColor ? borderBarBg : ''}`} style={customBorderStyle} />
 
       {/* Main card info */}
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pl-2 flex-1 w-full">
@@ -448,7 +461,7 @@ function AppointmentCard({ appt, handleStatusChange, router, setRescheduleAppoin
         </div>
 
         <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg shadow-sm">
-          <span className={`w-2 h-2 rounded-full ${STATUS_BORDER_COLORS[appt.status] || "bg-slate-400"}`}></span>
+          <span className={`w-2 h-2 rounded-full ${!branchColor ? (STATUS_BORDER_COLORS[appt.status] || "bg-slate-400") : ''}`} style={dotStyle}></span>
           <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">
             {appt.doctor?.first_name ? `DR. ${appt.doctor.first_name.toUpperCase()}` : "UNKNOWN"}
           </span>
@@ -751,16 +764,6 @@ const getMonthGridDays = (selectedDate) => {
 function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   const status = appt.status || "SCHEDULED";
 
-  const borderColors = {
-    SCHEDULED: "border-l-[6px] border-l-slate-400",
-    CONFIRMED: "border-l-[6px] border-l-blue-500",
-    IN_PROGRESS: "border-l-[6px] border-l-amber-500",
-    COMPLETED: "border-l-[6px] border-l-emerald-500",
-    CANCELLED: "border-l-[6px] border-l-red-500",
-    NO_SHOW: "border-l-[6px] border-l-red-400",
-    RESCHEDULED: "border-l-[6px] border-l-purple-500",
-  };
-
   const bgColors = {
     SCHEDULED: "bg-slate-50 hover:bg-slate-100/80",
     CONFIRMED: "bg-blue-50/40 hover:bg-blue-50/60",
@@ -771,20 +774,25 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
     RESCHEDULED: "bg-purple-50/40 hover:bg-purple-50/60",
   };
 
-  const borderClass = borderColors[status] || "border-l-[6px] border-l-slate-400";
   const bgClass = bgColors[status] || "bg-slate-50";
 
+  const branchColor = appt.branch?.color_code;
+  const customStyle = branchColor ? {
+    backgroundColor: hexToRgba(branchColor, 0.1)
+  } : {};
+
   return (
-    <div 
+    <div
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData("application/react-appt-id", appt.id);
       }}
       onClick={(e) => { e.stopPropagation(); onViewInfo(appt); }}
-      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border border-slate-150/70 shadow-sm ${borderClass} ${bgClass} transition-all duration-200 w-full gap-3 group relative cursor-grab active:cursor-grabbing hover:shadow-md`}
+      className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border border-slate-150/70 shadow-sm ${!branchColor ? bgClass : ''} transition-all duration-200 w-full gap-3 group relative cursor-grab active:cursor-grabbing hover:shadow-md`}
+      style={customStyle}
     >
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-1 min-w-0">
-        <div className="shrink-0">
+      <div className="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
+        <div className="shrink-0 mt-1">
           <p className="text-sm font-extrabold text-slate-800">
             {formatTimeDisplay(getAppointmentTime(appt))}
           </p>
@@ -793,18 +801,20 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
           </p>
         </div>
 
-        <div className="hidden sm:flex w-8 h-8 rounded-full bg-white items-center justify-center shrink-0 border border-slate-200/60">
+        <div className="hidden sm:flex w-8 h-8 rounded-full bg-white items-center justify-center shrink-0 border border-slate-200/60 mt-1">
           <User className="h-4 w-4 text-slate-400" />
         </div>
 
-        <div className="min-w-0">
-          <Link
-            href={`/dashboard/patients/${appt.patient?.id}`}
-            className="font-extrabold text-slate-900 hover:text-blue-600 text-sm transition-colors block truncate hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {getPatientName(appt.patient)}
-          </Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/dashboard/patients/${appt.patient?.id}`}
+              className="font-extrabold text-slate-900 text-sm transition-colors truncate"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {getPatientName(appt.patient)}
+            </Link>
+          </div>
           <div className="flex flex-col gap-0.5 mt-0.5">
             {appt.doctor && (
               <p className="text-xs text-slate-500 font-medium truncate flex items-center gap-1.5">
@@ -818,35 +828,18 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200/50">
-        <div className="flex items-center gap-1.5 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <Link
-            href={`/dashboard/patients/${appt.patient?.id}`}
-            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Eye size={12} />
-            View
-          </Link>
-          {(status === "SCHEDULED" || status === "CONFIRMED") && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onReschedule(appt); }}
-              className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 border border-slate-200 rounded-lg hover:bg-white bg-slate-50/50 transition-all shadow-sm cursor-pointer"
-            >
-              <CalendarDays size={12} />
-              Reschedule
-            </button>
-          )}
-
-          <div onClick={(e) => e.stopPropagation()}>
-            <StatusDropdown
-              status={status}
-              onChange={(newStatus) => onStatusChange(appt.id, newStatus)}
-              align="right"
-            />
-          </div>
-        </div>
+      {/* Status Badge on the right */}
+      <div className="shrink-0 self-start sm:self-center mt-2 sm:mt-0">
+        {(() => {
+          const style = STATUS_STYLES[status] || STATUS_STYLES.SCHEDULED;
+          const StatusIcon = style.icon;
+          return (
+            <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full border ${style.bg} ${style.border} ${style.text}`}>
+              {StatusIcon && <StatusIcon className="w-3 h-3" />}
+              <span className="text-[9px] font-bold uppercase tracking-wider">{status.replace('_', ' ')}</span>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -868,7 +861,7 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
             <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">All Day</span>
           </div>
           <div className="flex-1 p-3 bg-slate-50/5 overflow-x-auto min-w-0">
-            <div className="flex flex-col gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {allDayAppts.map((appt) => (
                 <DayViewCard
                   key={appt.id}
@@ -890,7 +883,7 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
             <div className="w-[100px] pr-4 py-4 text-right shrink-0 border-r border-slate-100 flex items-start justify-end select-none bg-slate-50/20">
               <span className="text-xs font-extrabold text-slate-400">{hourLabel}</span>
             </div>
-            <div 
+            <div
               onClick={() => onSlotClick({ startTime: `${String(hourVal).padStart(2, "0")}:00` })}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -903,13 +896,12 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
                 const apptId = e.dataTransfer.getData("application/react-appt-id");
                 if (apptId) onApptDrop(apptId, selectedDate, `${String(hourVal).padStart(2, "0")}:00`);
               }}
-              className={`flex-1 p-3 overflow-x-auto min-w-0 cursor-pointer transition-all duration-200 ${
-                dragOverHour === hourVal 
-                  ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl" 
-                  : "bg-slate-50/5 hover:bg-slate-100/5"
-              }`}
+              className={`flex-1 p-3 overflow-x-auto min-w-0 cursor-pointer transition-all duration-200 ${dragOverHour === hourVal
+                ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl"
+                : "bg-slate-50/5 hover:bg-slate-100/5"
+                }`}
             >
-              <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {hourAppts.length > 0 ? (
                   hourAppts.map((appt) => (
                     <DayViewCard
@@ -960,10 +952,18 @@ function WeekViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
   const styleClass = styles[status] || "bg-slate-100 text-slate-700";
   const dotClass = dots[status] || "bg-slate-400";
 
+  const branchColor = appt.branch?.color_code;
+  const customStyle = branchColor ? {
+    backgroundColor: hexToRgba(branchColor, 0.1),
+    borderColor: hexToRgba(branchColor, 0.3),
+    color: branchColor
+  } : {};
+  const customDotStyle = branchColor ? { backgroundColor: branchColor } : {};
+
   const treatmentTitle = appt.treatment_phase?.title || appt.treatment_plan?.title || "General Consultation";
 
   return (
-    <div 
+    <div
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData("application/react-appt-id", appt.id);
@@ -973,10 +973,11 @@ function WeekViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
 Time: ${formatTimeDisplay(getAppointmentTime(appt))} (${appt.duration_minutes || 15} mins)
 Doctor: Dr. ${appt.doctor?.first_name || "—"}
 Treatment: ${treatmentTitle}`}
-      className={`flex flex-col gap-0.5 p-1.5 rounded text-[10px] font-extrabold border leading-snug ${styleClass} transition-colors group/card relative cursor-grab active:cursor-grabbing hover:shadow-sm`}
+      className={`flex flex-col gap-0.5 p-1.5 rounded text-[10px] font-extrabold border leading-snug ${!branchColor ? styleClass : ''} transition-colors group/card relative cursor-grab active:cursor-grabbing hover:shadow-sm`}
+      style={customStyle}
     >
       <div className="flex items-center gap-1">
-        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${!branchColor ? dotClass : ''}`} style={customDotStyle} />
         <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
         <span className="truncate">{getPatientName(appt.patient)}</span>
       </div>
@@ -1014,10 +1015,10 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                 </span>
                 <span
                   className={`text-sm font-extrabold h-7 w-7 rounded-full flex items-center justify-center transition-all ${isSelected
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : isToday
-                        ? "border border-blue-500 text-blue-600"
-                        : "text-slate-800"
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : isToday
+                      ? "border border-blue-500 text-blue-600"
+                      : "text-slate-800"
                     }`}
                 >
                   {dateString === todayStr ? dayNum : dayNum}
@@ -1062,11 +1063,10 @@ function WeekView({ appointments, selectedDate, timelineHours, onDateSelect, onS
                         const apptId = e.dataTransfer.getData("application/react-appt-id");
                         if (apptId) onApptDrop(apptId, dateString, `${String(hourVal).padStart(2, "0")}:00`);
                       }}
-                      className={`p-1.5 flex flex-col gap-1.5 min-h-[90px] overflow-y-auto styled-scrollbar cursor-pointer transition-all duration-200 ${
-                        dragOverCell === cellKey
-                          ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl"
-                          : "hover:bg-slate-50/30"
-                      }`}
+                      className={`p-1.5 flex flex-col gap-1.5 min-h-[90px] overflow-y-auto styled-scrollbar cursor-pointer transition-all duration-200 ${dragOverCell === cellKey
+                        ? "bg-blue-50/40 border-2 border-dashed border-blue-300 rounded-xl"
+                        : "hover:bg-slate-50/30"
+                        }`}
                     >
                       {cellAppts.map(appt => (
                         <WeekViewCard
@@ -1115,10 +1115,18 @@ function MonthViewBadge({ appt, onClick }) {
   const styleClass = styles[status] || "bg-slate-100 text-slate-700";
   const dotClass = dots[status] || "bg-slate-400";
 
+  const branchColor = appt.branch?.color_code;
+  const customStyle = branchColor ? {
+    backgroundColor: hexToRgba(branchColor, 0.1),
+    borderColor: hexToRgba(branchColor, 0.3),
+    color: branchColor
+  } : {};
+  const customDotStyle = branchColor ? { backgroundColor: branchColor } : {};
+
   const treatmentTitle = appt.treatment_phase?.title || appt.treatment_plan?.title || "General Consultation";
 
   return (
-    <div 
+    <div
       onClick={(e) => {
         e.stopPropagation();
         onClick();
@@ -1127,10 +1135,11 @@ function MonthViewBadge({ appt, onClick }) {
 Time: ${formatTimeDisplay(getAppointmentTime(appt))} (${appt.duration_minutes || 15} mins)
 Doctor: Dr. ${appt.doctor?.first_name || "—"}
 Treatment: ${treatmentTitle}`}
-      className={`flex flex-col gap-0.5 p-1 rounded text-[9px] font-extrabold border leading-snug ${styleClass} transition-colors group/badge relative cursor-pointer hover:shadow-sm`}
+      className={`flex flex-col gap-0.5 p-1 rounded text-[9px] font-extrabold border leading-snug ${!branchColor ? styleClass : ''} transition-colors group/badge relative cursor-pointer hover:shadow-sm`}
+      style={customStyle}
     >
       <div className="flex items-center gap-1">
-        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${!branchColor ? dotClass : ''}`} style={customDotStyle} />
         <span className="shrink-0 opacity-75">{formatTimeDisplay(getAppointmentTime(appt)).split(" ")[0]}</span>
         <span className="truncate">{getPatientName(appt.patient)}</span>
       </div>
@@ -1171,13 +1180,13 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
               key={`${cell.dateString}-${index}`}
               onClick={() => onCellClick(cell.dateString)}
               className={`min-h-[140px] p-2 flex flex-col gap-1 border-r border-slate-150 last:border-r-0 cursor-pointer transition-colors ${cell.isCurrentMonth
-                  ? isSelected
-                    ? "bg-blue-50/10 hover:bg-blue-50/20"
-                    : "hover:bg-slate-50/50"
-                  : "bg-slate-50/30 text-slate-350 hover:bg-slate-50/50"
+                ? isSelected
+                  ? "bg-blue-50/10 hover:bg-blue-50/20"
+                  : "hover:bg-slate-50/50"
+                : "bg-slate-50/30 text-slate-350 hover:bg-slate-50/50"
                 }`}
             >
-              <div 
+              <div
                 onClick={(e) => {
                   e.stopPropagation();
                   onMoreClick(cell.dateString);
@@ -1186,12 +1195,12 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
               >
                 <span
                   className={`text-xs font-extrabold h-6 w-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${isSelected
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : isToday
-                        ? "border border-blue-500 text-blue-600 hover:bg-blue-50"
-                        : cell.isCurrentMonth
-                          ? "text-slate-800 hover:bg-slate-100"
-                          : "text-slate-300 font-bold hover:bg-slate-50"
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : isToday
+                      ? "border border-blue-500 text-blue-600 hover:bg-blue-50"
+                      : cell.isCurrentMonth
+                        ? "text-slate-800 hover:bg-slate-100"
+                        : "text-slate-300 font-bold hover:bg-slate-50"
                     }`}
                 >
                   {cell.day}
@@ -1349,13 +1358,7 @@ export default function DashboardContent() {
     }
     return [];
   });
-  const [branchFilter, setBranchFilter] = useState(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("active_branch_id");
-      if (stored) return stored;
-    }
-    return "all";
-  });
+  const [branchFilter, setBranchFilter] = useState("all");
   const [doctorFilter, setDoctorFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState("today");
   const [doctorSchedules, setDoctorSchedules] = useState({});
@@ -1748,9 +1751,9 @@ export default function DashboardContent() {
   }, [fetchDashboard]);
 
   useEffect(() => {
-    if (branches.length > 0 && (branchFilter === "all" || !branches.find(b => b.id === branchFilter))) {
+    if (branches.length > 0 && branchFilter !== "all" && !branches.find(b => b.id === branchFilter)) {
       const stored = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-      const validStored = stored && branches.find(b => b.id === stored);
+      const validStored = stored && (stored === "all" || branches.find(b => b.id === stored));
       const defaultBranchId = validStored ? stored : branches[0].id;
       setBranchFilter(defaultBranchId);
       if (typeof window !== 'undefined') {
@@ -1775,7 +1778,7 @@ export default function DashboardContent() {
   useEffect(() => {
     const handleBranchChanged = () => {
       const stored = localStorage.getItem("active_branch_id");
-      if (stored && stored !== branchFilter && branches.find(b => b.id === stored)) {
+      if (stored && stored !== branchFilter && (stored === "all" || branches.find(b => b.id === stored))) {
         setBranchFilter(stored);
       }
     };
@@ -2012,7 +2015,7 @@ export default function DashboardContent() {
               <FilterSelect
                 value={branchFilter}
                 onChange={handleBranchChange}
-                options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                options={[{ value: "all", label: "All Branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
                 icon={Building2}
                 placeholder="Branch"
               />
@@ -2074,8 +2077,8 @@ export default function DashboardContent() {
                   type="button"
                   onClick={() => handleViewChange(tab.id)}
                   className={`relative px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer rounded-lg border border-transparent ${timeFilter === tab.id
-                      ? "text-blue-600 font-extrabold"
-                      : "text-slate-500 hover:text-slate-800"
+                    ? "text-blue-600 font-extrabold"
+                    : "text-slate-500 hover:text-slate-800"
                     }`}
                 >
                   {timeFilter === tab.id && (
@@ -2317,11 +2320,6 @@ export default function DashboardContent() {
                         <p className="text-xs text-slate-500 mt-0.5 truncate">{getAppointmentReason(appt)}</p>
                       )}
                     </div>
-                    <StatusDropdown
-                      status={appt.status}
-                      onChange={(s) => handleStatusChange(appt.id, s)}
-                      align="right"
-                    />
                   </div>
                 </div>
               ))
