@@ -21,6 +21,12 @@ import {
   Lock,
   Monitor,
   ChevronRight,
+  Calendar,
+  Clock,
+  Hourglass,
+  CalendarDays,
+  AlertCircle,
+  Check,
 } from "lucide-react";
 
 export default function GeneralSettingsPage() {
@@ -29,6 +35,7 @@ export default function GeneralSettingsPage() {
   const [emailForm, setEmailForm] = useState({ email: "" });
   const [orgForm, setOrgForm] = useState({ name: "" });
   const [subscription, setSubscription] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
   const [mounted, setMounted] = useState(false);
   const [trialTimeRemaining, setTrialTimeRemaining] = useState("");
 
@@ -49,6 +56,7 @@ export default function GeneralSettingsPage() {
           const data = await meRes.json();
           const me = data.data;
           if (me) {
+            setUserProfile(me);
             setPersonalForm({
               first_name: me.first_name || "",
               last_name: me.last_name || "",
@@ -81,6 +89,25 @@ export default function GeneralSettingsPage() {
     fetchData();
   }, []);
 
+  const formatDateTime = (dateVal) => {
+    if (!dateVal) return "";
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return "";
+    return (
+      d.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }) +
+      " at " +
+      d.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      })
+    );
+  };
+
   useEffect(() => {
     if (subscription && subscription.isTrial) {
       if (subscription.status === "EXPIRED") {
@@ -89,11 +116,12 @@ export default function GeneralSettingsPage() {
       }
 
       const updateTimer = () => {
-        const expiresAt = new Date(subscription.end_date).getTime();
+        const rawEnd = subscription.end_date || userProfile?.planExpiresAt;
+        const expiresAt = new Date(rawEnd).getTime();
         const now = new Date().getTime();
         const diff = expiresAt - now;
 
-        if (diff <= 0) {
+        if (diff <= 0 || isNaN(expiresAt)) {
           setTrialTimeRemaining("Expired");
           Cookies.set("is_read_only", "true", { expires: 7, secure: true, sameSite: "strict" });
           setSubscription((prev) => {
@@ -103,9 +131,19 @@ export default function GeneralSettingsPage() {
             return prev;
           });
         } else {
-          const minutes = Math.floor(diff / 60000);
-          const seconds = Math.floor((diff % 60000) / 1000);
-          setTrialTimeRemaining(`${minutes}m ${seconds}s remaining`);
+          const totalSeconds = Math.floor(diff / 1000);
+          const days = Math.floor(totalSeconds / 86400);
+          const hours = Math.floor((totalSeconds % 86400) / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const seconds = totalSeconds % 60;
+
+          const parts = [];
+          if (days > 0) parts.push(`${days}d`);
+          if (hours > 0 || days > 0) parts.push(`${hours}h`);
+          parts.push(`${minutes}m`);
+          parts.push(`${seconds}s`);
+
+          setTrialTimeRemaining(`${parts.join(" ")} remaining`);
         }
       };
 
@@ -113,7 +151,7 @@ export default function GeneralSettingsPage() {
       const interval = setInterval(updateTimer, 1000);
       return () => clearInterval(interval);
     }
-  }, [subscription]);
+  }, [subscription, userProfile]);
 
   const getSubscriptionDetails = () => {
     let name = subscription?.plan?.name || subscription?.name;
@@ -233,6 +271,73 @@ export default function GeneralSettingsPage() {
 
   const subDetails = getSubscriptionDetails();
 
+  const getTimelineData = () => {
+    // Determine start date (purchased / activated date)
+    let startRaw = subscription?.start_date || userProfile?.planStartedAt || subscription?.created_at || subscription?.createdAt;
+    // Determine end date (expiry date)
+    let endRaw = subscription?.end_date || userProfile?.planExpiresAt;
+
+    const now = new Date();
+    let startDate = startRaw ? new Date(startRaw) : null;
+    let endDate = endRaw ? new Date(endRaw) : null;
+
+    // Graceful fallback if dates are not present in backend records
+    if (!startDate || isNaN(startDate.getTime())) {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+    if (!endDate || isNaN(endDate.getTime())) {
+      endDate = new Date(startDate);
+      endDate.setDate(endDate.getDate() + 30);
+    }
+
+    const totalMs = Math.max(endDate.getTime() - startDate.getTime(), 1000);
+    const elapsedMs = Math.max(0, Math.min(now.getTime() - startDate.getTime(), totalMs));
+    const remainingMs = Math.max(0, endDate.getTime() - now.getTime());
+
+    // Progress percentage
+    const percentElapsed = Math.min(100, Math.max(0, Math.round((elapsedMs / totalMs) * 100)));
+    const percentRemaining = 100 - percentElapsed;
+
+    const totalDays = Math.max(1, Math.round(totalMs / (1000 * 60 * 60 * 24)));
+    const elapsedDays = Math.min(totalDays, Math.round(elapsedMs / (1000 * 60 * 60 * 24)));
+    const remainingDays = Math.max(0, Math.ceil(remainingMs / (1000 * 60 * 60 * 24)));
+
+    const isExpired = remainingMs <= 0 || subscription?.status === "EXPIRED" || userProfile?.planStatus === "EXPIRED";
+
+    const formatDate = (d) => {
+      return d.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    };
+
+    const formatTime = (d) => {
+      return d.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+    };
+
+    return {
+      startDate,
+      endDate,
+      totalDays,
+      elapsedDays,
+      remainingDays,
+      percentElapsed,
+      percentRemaining,
+      isExpired,
+      formattedStart: formatDate(startDate),
+      startTime: formatTime(startDate),
+      formattedEnd: formatDate(endDate),
+      endTime: formatTime(endDate),
+    };
+  };
+
+  const timeline = getTimelineData();
+
   const handleCombinedSubmit = async (e) => {
     if (e) e.preventDefault();
 
@@ -346,11 +451,28 @@ export default function GeneralSettingsPage() {
                   </p>
 
                   {subscription?.isTrial && subscription.status !== "EXPIRED" && (
-                    <div className="mt-2.5">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border bg-purple-50 text-purple-700 border-purple-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-ping"></span>
-                        <span>
-                          Trial Status: Active ({trialTimeRemaining})
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-purple-50 text-purple-700 border-purple-200 shadow-2xs">
+                        <span className="flex items-center gap-1.5">
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-600"></span>
+                          </span>
+                          <span className="text-purple-950 font-black">Trial Status: Active</span>
+                        </span>
+                        {(subscription?.end_date || userProfile?.planExpiresAt) && (
+                          <>
+                            <span className="text-purple-300 hidden sm:inline">•</span>
+                            <span className="font-semibold text-purple-800 flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-purple-600 inline shrink-0" />
+                              <span>Valid Till: {formatDateTime(subscription?.end_date || userProfile?.planExpiresAt)}</span>
+                            </span>
+                          </>
+                        )}
+                        <span className="text-purple-300 hidden sm:inline">•</span>
+                        <span className="bg-purple-200/80 text-purple-950 font-extrabold px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 shadow-2xs">
+                          <Clock className="w-3.5 h-3.5 text-purple-700 shrink-0" />
+                          <span>{trialTimeRemaining}</span>
                         </span>
                       </div>
                     </div>
@@ -367,6 +489,154 @@ export default function GeneralSettingsPage() {
                 </p>
               </div>
             </div>
+
+            {/* Plan Validity Timeline & Remaining Time Progress Bar */}
+            {timeline && (
+              <div className="bg-white rounded-xl border border-amber-200/90 p-4 sm:p-5 mb-5 shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/70 shadow-2xs">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                        <span>Plan Validity & Timeline</span>
+                      </h3>
+                      <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        {timeline.isExpired
+                          ? "Validity ended • Please renew to maintain uninterrupted access"
+                          : `Active billing cycle duration: ${timeline.totalDays} Days`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Remaining Days Badge */}
+                  <div className="self-start sm:self-auto shrink-0">
+                    <div
+                      className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 border shadow-2xs ${
+                        timeline.isExpired
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : timeline.remainingDays <= 5
+                          ? "bg-amber-50 text-amber-800 border-amber-300 animate-pulse"
+                          : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      }`}
+                    >
+                      {timeline.isExpired ? (
+                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                      ) : (
+                        <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      )}
+                      <span>
+                        {timeline.isExpired
+                          ? "Plan Expired"
+                          : `${timeline.remainingDays} ${timeline.remainingDays === 1 ? "Day" : "Days"} Remaining`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Progress Bar & Indicators */}
+                <div className="pt-4 space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold flex-wrap gap-2">
+                    <span className="text-slate-600 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                      <span>Time Elapsed:</span>
+                      <strong className="text-slate-900 font-extrabold">{timeline.elapsedDays} Days ({timeline.percentElapsed}%)</strong>
+                    </span>
+                    <span className="text-slate-600 flex items-center gap-1.5">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          timeline.isExpired
+                            ? "bg-rose-500"
+                            : timeline.remainingDays <= 5
+                            ? "bg-amber-500"
+                            : "bg-emerald-500"
+                        }`}
+                      ></span>
+                      <span>Remaining:</span>
+                      <strong
+                        className={
+                          timeline.isExpired
+                            ? "text-rose-600 font-black"
+                            : timeline.remainingDays <= 5
+                            ? "text-amber-700 font-black"
+                            : "text-emerald-700 font-black"
+                        }
+                      >
+                        {timeline.isExpired ? "0 Days (0%)" : `${timeline.remainingDays} Days (${timeline.percentRemaining}%)`}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {/* Progress Bar Track */}
+                  <div className="relative w-full h-3.5 bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/90 shadow-inner">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${
+                        timeline.isExpired
+                          ? "bg-rose-500 w-full"
+                          : timeline.remainingDays <= 5
+                          ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400"
+                          : "bg-gradient-to-r from-emerald-400 via-teal-400 to-blue-600"
+                      }`}
+                      style={{ width: `${Math.max(timeline.percentElapsed, 3)}%` }}
+                    />
+                  </div>
+
+                  {/* Connected Timeline Milestones */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                    {/* Start Point */}
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200 mt-0.5 shadow-2xs">
+                        <Check size={12} className="stroke-[3]" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Purchased / Started
+                        </span>
+                        <span className="font-black text-slate-800 text-xs sm:text-[13px] mt-0.5">
+                          {timeline.formattedStart}
+                        </span>
+                        {timeline.startTime && (
+                          <span className="text-[10px] font-semibold text-slate-400">
+                            {timeline.startTime}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Middle Indicator */}
+                    <div className="hidden sm:flex flex-col items-center justify-center text-center bg-slate-50/80 px-3 py-1.5 rounded-lg border border-slate-100">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        Cycle Progress
+                      </span>
+                      <span className="text-xs font-black text-slate-700 mt-0.5">
+                        {timeline.isExpired ? "100% Completed" : `${timeline.percentElapsed}% Elapsed`}
+                      </span>
+                    </div>
+
+                    {/* End Point */}
+                    <div className="flex items-start justify-end gap-2.5 text-right">
+                      <div className="flex flex-col items-end">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Expiry / Renewal
+                        </span>
+                        <span className={`font-black text-xs sm:text-[13px] mt-0.5 ${timeline.isExpired ? "text-rose-600" : "text-slate-800"}`}>
+                          {timeline.formattedEnd}
+                        </span>
+                        {timeline.endTime && (
+                          <span className="text-[10px] font-semibold text-slate-400">
+                            {timeline.endTime}
+                          </span>
+                        )}
+                      </div>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border mt-0.5 shadow-2xs ${timeline.isExpired ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-blue-100 text-blue-700 border-blue-200"}`}>
+                        <CalendarDays size={12} className="stroke-[2.5]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Features Box */}
             <div className="bg-white rounded-xl border border-amber-100/90 p-4 mb-5 shadow-2xs">
