@@ -280,15 +280,8 @@ export default function PatientsPage() {
             if (fromCache && isMounted) fetchPatients(true);
         });
 
-        const interval = setInterval(() => {
-            if (isMounted) {
-                fetchPatients(true);
-            }
-        }, 10000); // 10 seconds polling
-
         return () => {
             isMounted = false;
-            clearInterval(interval);
         };
     }, [statusFilter]);
 

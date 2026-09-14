@@ -36,11 +36,14 @@ import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import {
   getIndianHoliday,
+  getHolidayDetail,
+  toggleHolidayCancelled,
   isHoliday,
   getHolidaysForYear,
   getHolidaysForMonth,
   fetchHolidaysFromDB,
   fetchCalendarificHolidays,
+  removeHolidayByDate,
 } from "@/lib/holiday-utils";
 import {
   STATUS_STYLES,
@@ -858,7 +861,36 @@ function DayViewCard({ appt, onStatusChange, onReschedule, onViewInfo }) {
 
 function DayView({ appointments, timelineHours, onStatusChange, onReschedule, onSlotClick, onViewInfo, onApptDrop, selectedDate, branchFilter = "all", branches = [] }) {
   const [dragOverHour, setDragOverHour] = useState(null);
-  const holiday = getIndianHoliday(selectedDate, branchFilter);
+  const [isTogglingHoliday, setIsTogglingHoliday] = useState(false);
+
+  const holidayDetail = getHolidayDetail(selectedDate, branchFilter);
+  const holiday = holidayDetail?.holiday || getIndianHoliday(selectedDate, branchFilter, true);
+  const isHolidayCancelled = Boolean(holidayDetail?.isCancelled);
+
+  const handleToggleHoliday = async (hol, isCancelled) => {
+    setIsTogglingHoliday(true);
+    try {
+      const res = await toggleHolidayCancelled({
+        id: hol?.id,
+        date: selectedDate,
+        branchId: branchFilter && branchFilter !== "all" ? branchFilter : hol?.branchId || null,
+        isCancelled,
+        name: hol?.name || "Holiday",
+        icon: hol?.icon || "🏛️",
+      });
+      if (res && res.ok) {
+        toast.success(
+          isCancelled
+            ? `Holiday "${hol?.name || selectedDate}" cancelled! Clinic marked open.`
+            : `Holiday "${hol?.name || selectedDate}" re-enabled. Clinic marked closed.`
+        );
+      }
+    } catch (err) {
+      toast.error(err.message || "Failed to update holiday");
+    } finally {
+      setIsTogglingHoliday(false);
+    }
+  };
 
   const allDayAppts = appointments.filter(appt => {
     const hr = getAppointmentHour(appt);
@@ -867,9 +899,9 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
 
   return (
     <div className="divide-y divide-slate-150 max-h-[640px] overflow-y-auto pr-1 bg-white rounded-b-2xl">
-      {/* Direct Holiday Banner inside DayView calendar */}
-      {holiday && (
-        <div className="m-3 sm:m-4 p-3.5 bg-gradient-to-r from-amber-50 via-orange-50/60 to-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+      {/* Holiday Banner: Active Closed Only */}
+      {holiday && !isHolidayCancelled && (
+        <div className="m-3 sm:m-4 p-3.5 bg-gradient-to-r from-amber-50 via-orange-50/60 to-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in duration-200">
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-2xl p-1.5 bg-white rounded-xl border border-amber-200 shadow-2xs shrink-0">
               {holiday.icon}
@@ -890,9 +922,25 @@ function DayView({ appointments, timelineHours, onStatusChange, onReschedule, on
               </p>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-amber-900 bg-amber-100 border border-amber-300/80 px-2.5 py-1 rounded-lg shrink-0">
-            {holiday.branchId ? `${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'} Closed` : "Clinic Closed • Holiday"}
-          </span>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <span className="text-[11px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2.5 py-1 rounded-lg shrink-0">
+              {holiday.branchId ? `${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'} Closed` : "Clinic Closed • Holiday"}
+            </span>
+            <button
+              type="button"
+              disabled={isTogglingHoliday}
+              onClick={() => handleToggleHoliday(holiday, true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs shadow-xs transition-all cursor-pointer shrink-0 disabled:opacity-50"
+              title="Clinic is open today? Cancel holiday and enable appointments"
+            >
+              {isTogglingHoliday ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <CheckCircle2 size={13} />
+              )}
+              <span>{isTogglingHoliday ? "Opening Clinic..." : "Mark Clinic Open Today"}</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1230,6 +1278,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
           const isSelected = cell.dateString === selectedDate;
           const isToday = cell.dateString === todayStr;
           const holiday = cell.isCurrentMonth ? getIndianHoliday(cell.dateString, branchFilter) : null;
+          const holidayDetail = cell.isCurrentMonth ? getHolidayDetail(cell.dateString, branchFilter) : null;
 
           const dayAppts = appointments.filter(appt => {
             const apptTime = getAppointmentTime(appt);
@@ -1273,7 +1322,7 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
                 {holiday && (
                   <div
                     title={`${holiday.name} (${holiday.isGazetted ? "Gazetted Indian Government Holiday" : holiday.branchId ? `Branch Holiday: ${branches.find(b => b.id === holiday.branchId)?.name || 'Branch'}` : "Clinic Holiday"})`}
-                    className="p-1.5 rounded-lg bg-gradient-to-r from-amber-100/95 via-amber-50 to-orange-50/85 text-amber-950 border border-amber-300/90 shadow-2xs select-none shrink-0 transition-all hover:border-amber-400"
+                    className="p-1.5 rounded-lg bg-gradient-to-r from-amber-100/95 via-amber-50 to-orange-50/85 text-amber-950 border border-amber-300/90 shadow-2xs select-none shrink-0 transition-all hover:border-amber-400 group/hol relative"
                   >
                     <div className="flex items-start justify-between gap-1.5">
                       <div className="flex items-start gap-1.5 min-w-0 flex-1">
@@ -1289,6 +1338,18 @@ function MonthView({ appointments, selectedDate, onCellClick, onAppointmentClick
                           )}
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          await removeHolidayByDate(cell.dateString);
+                          toast.success(`Removed holiday for ${cell.dateString}. Clinic is now open.`);
+                        }}
+                        className="opacity-60 hover:opacity-100 p-0.5 rounded hover:bg-amber-200/80 text-amber-800 hover:text-amber-950 transition-all cursor-pointer shrink-0"
+                        title="Remove / cancel this holiday and mark clinic open"
+                      >
+                        <X size={12} className="stroke-[2.5]" />
+                      </button>
                     </div>
                   </div>
                 )}
@@ -1851,6 +1912,11 @@ export default function DashboardContent() {
       let upcomingUrl = `/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&limit=1000&`;
       if (branchFilter !== "all") upcomingUrl += `branch_id=${branchFilter}&`;
 
+      let patientsUrl = "/patients?limit=10000";
+      if (branchFilter !== "all") {
+        patientsUrl = `/patients?branch_id=${branchFilter}&limit=10000`;
+      }
+
       const skipStaticCache = skipCache && (branches.length === 0 || doctors.length === 0 || !clinicInfo.orgName);
       const staticFetchOpts = { skipCache: skipStaticCache };
       const fetchOpts = { skipCache };
@@ -1859,7 +1925,7 @@ export default function DashboardContent() {
         apiFetch("/auth/me", staticFetchOpts),
         apiFetch("/branches", staticFetchOpts),
         apiFetch("/staff?role=DOCTOR&is_active=true", staticFetchOpts),
-        apiFetch("/patients", staticFetchOpts),
+        apiFetch(patientsUrl, fetchOpts),
         apiFetch(todayUrl, fetchOpts),
         apiFetch(yesterdayUrl, fetchOpts),
         apiFetch(upcomingUrl, fetchOpts),
@@ -1895,20 +1961,22 @@ export default function DashboardContent() {
         const payload = data.data || data;
         const records = payload.records || payload.items || (Array.isArray(payload) ? payload : []);
 
-        const sDate = new Date(startDate);
-        const eDate = new Date(endDate);
-        eDate.setHours(23, 59, 59, 999);
+        const branchPatients = branchFilter === "all"
+          ? records
+          : records.filter(p => 
+              p.branch_id === branchFilter ||
+              p.registration_branch_id === branchFilter ||
+              p.registration_branch?.id === branchFilter ||
+              (p.branches && p.branches.some(b => (b.id || b.branch_id) === branchFilter)) ||
+              (p.patient_branches && p.patient_branches.some(pb => pb.branch_id === branchFilter))
+            );
 
-        const filteredPatients = records.filter(p => {
-          if (!p.created_at) return false;
-          const created = new Date(p.created_at);
-          return created >= sDate && created <= eDate;
-        });
-
-        totalPatients = filteredPatients.length;
+        totalPatients = typeof payload.total === "number" && branchFilter !== "all" && records.length === branchPatients.length
+          ? payload.total
+          : branchPatients.length;
 
         const monthStart = getMonthStart();
-        newPatientsThisMonth = records.filter((p) => {
+        newPatientsThisMonth = branchPatients.filter((p) => {
           if (!p.created_at) return false;
           return new Date(p.created_at) >= monthStart;
         }).length;
@@ -2089,20 +2157,13 @@ export default function DashboardContent() {
     let isMounted = true;
     fetchDashboard(false).then((allFromCache) => {
       if (allFromCache && isMounted) {
-        // Trigger background refresh if we served from cache
+        // Background refresh once if served from stale cache
         fetchDashboard(true);
       }
     });
 
-    const interval = setInterval(() => {
-      if (isMounted) {
-        fetchDashboard(true);
-      }
-    }, 10000); // 10 seconds polling
-
     return () => {
       isMounted = false;
-      clearInterval(interval);
     };
   }, [fetchDashboard]);
 

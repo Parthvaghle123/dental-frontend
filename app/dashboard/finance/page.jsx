@@ -115,15 +115,8 @@ export default function FinancePage() {
     if (isAuthorized) {
       fetchReports(false);
 
-      const interval = setInterval(() => {
-        if (isMounted) {
-          fetchReports(true);
-        }
-      }, 10000); // 10 seconds polling
-
       return () => {
         isMounted = false;
-        clearInterval(interval);
       };
     }
   }, [isAuthorized, fetchReports]);

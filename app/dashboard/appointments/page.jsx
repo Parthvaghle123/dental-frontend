@@ -392,19 +392,8 @@ export default function AppointmentsPage() {
       });
     }
 
-    const interval = setInterval(() => {
-      if (isMounted) {
-        if (activeTab === "today") {
-          fetchTodaySchedule(true);
-        } else {
-          fetchAllAppointments(true);
-        }
-      }
-    }, 10000); // 10 seconds polling
-
     return () => {
       isMounted = false;
-      clearInterval(interval);
     };
   }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
   const handleWhatsAppShare = (appt) => {

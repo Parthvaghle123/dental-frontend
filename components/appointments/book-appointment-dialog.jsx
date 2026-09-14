@@ -28,7 +28,7 @@ import RegisterPatientDialog from "@/components/patients/register-patient-dialog
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
-import { getIndianHoliday, isHoliday, addClinicHoliday } from "@/lib/holiday-utils";
+import { getIndianHoliday, getHolidayDetail, toggleHolidayCancelled, isHoliday, addClinicHoliday } from "@/lib/holiday-utils";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false, footerAction = null }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -208,9 +208,73 @@ export default function BookAppointmentDialog({
     return Boolean(formData.date && isHoliday(formData.date, formData.branch_id));
   }, [formData.date, formData.branch_id, holidayRefreshKey]);
 
+  const holidayDetail = useMemo(() => {
+    return formData.date ? getHolidayDetail(formData.date, formData.branch_id) : null;
+  }, [formData.date, formData.branch_id, holidayRefreshKey]);
+
   const currentHoliday = useMemo(() => {
-    return isDateHoliday ? getIndianHoliday(formData.date, formData.branch_id) : null;
-  }, [formData.date, formData.branch_id, isDateHoliday, holidayRefreshKey]);
+    return isDateHoliday ? (holidayDetail?.holiday || getIndianHoliday(formData.date, formData.branch_id)) : null;
+  }, [formData.date, formData.branch_id, isDateHoliday, holidayDetail, holidayRefreshKey]);
+
+  const [isCancellingHoliday, setIsCancellingHoliday] = useState(false);
+
+  const handleCancelHoliday = async () => {
+    if (!formData.date) return;
+    setIsCancellingHoliday(true);
+    try {
+      const hol = holidayDetail?.holiday || currentHoliday;
+      const res = await toggleHolidayCancelled({
+        id: hol?.id,
+        date: formData.date,
+        branchId: formData.branch_id && formData.branch_id !== "all" ? formData.branch_id : null,
+        isCancelled: true,
+        name: hol?.name || "Holiday",
+        icon: hol?.icon || "🏛️",
+      });
+
+      if (res && res.ok) {
+        toast.success(`Holiday "${hol?.name || formData.date}" cancelled! Clinic is open.`);
+        setHolidayRefreshKey((k) => k + 1);
+        setSlotsUnavailableReason("");
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+      } else {
+        toast.error("Failed to cancel holiday");
+      }
+    } catch (err) {
+      toast.error(err.message || "Failed to cancel holiday");
+    } finally {
+      setIsCancellingHoliday(false);
+    }
+  };
+
+  const handleReenableHoliday = async () => {
+    if (!formData.date) return;
+    setIsCancellingHoliday(true);
+    try {
+      const hol = holidayDetail?.holiday;
+      const res = await toggleHolidayCancelled({
+        id: hol?.id,
+        date: formData.date,
+        branchId: formData.branch_id && formData.branch_id !== "all" ? formData.branch_id : null,
+        isCancelled: false,
+        name: hol?.name || "Holiday",
+      });
+
+      if (res && res.ok) {
+        toast.success(`Holiday "${hol?.name || formData.date}" re-enabled! Clinic marked closed.`);
+        setHolidayRefreshKey((k) => k + 1);
+        setAvailableSlots([]);
+        setAllSlots([]);
+        setFormData((prev) => ({ ...prev, time: "" }));
+      }
+    } catch (err) {
+      toast.error(err.message || "Failed to re-enable holiday");
+    } finally {
+      setIsCancellingHoliday(false);
+    }
+  };
 
   const handleSaveHoliday = async (e) => {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
@@ -589,23 +653,25 @@ export default function BookAppointmentDialog({
           </h3>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setHolidayForm({
-                  date: formData.date || new Date().toISOString().split("T")[0],
-                  name: "",
-                  branchId: formData.branch_id && formData.branch_id !== "all" ? formData.branch_id : "all",
-                  icon: "🏖️",
-                });
-                setShowMarkHolidayModal(true);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-200/90 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-              title="Mark this or another date as a clinic holiday to close appointments"
-            >
-              <Palmtree className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-              <span>Mark Holiday</span>
-            </button>
+            {!isDateHoliday && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHolidayForm({
+                    date: formData.date || new Date().toISOString().split("T")[0],
+                    name: "",
+                    branchId: formData.branch_id && formData.branch_id !== "all" ? formData.branch_id : "all",
+                    icon: "🏖️",
+                  });
+                  setShowMarkHolidayModal(true);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-900 border border-amber-200/90 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
+                title="Mark this or another date as a clinic holiday to close appointments"
+              >
+                <Palmtree className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                <span>Mark Holiday</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -745,31 +811,79 @@ export default function BookAppointmentDialog({
                       </div>
                     </div>
 
-                    <div className="p-3.5 bg-white/95 backdrop-blur-xs rounded-xl border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                      <div className="flex items-center gap-2 text-xs text-slate-700">
-                        <CalendarDays className="h-4 w-4 text-amber-600 shrink-0" />
-                        <span className="font-semibold">
-                          Choose another date from the calendar to view available doctor schedules.
+                    {/* Action Cards for Holiday Resolution */}
+                    <div className="pt-2 border-t border-amber-200/70 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-950/70">
+                          Schedule Options
+                        </span>
+                        <span className="text-[10.5px] font-semibold text-amber-800/70">
+                          Choose how to proceed
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const parts = (formData.date || "").split("-").map(Number);
-                          if (parts.length === 3) {
-                            const d = new Date(parts[0], parts[1] - 1, parts[2]);
-                            d.setDate(d.getDate() + 1);
-                            const y = d.getFullYear();
-                            const m = String(d.getMonth() + 1).padStart(2, "0");
-                            const day = String(d.getDate()).padStart(2, "0");
-                            setFormData((prev) => ({ ...prev, date: `${y}-${m}-${day}` }));
-                          }
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
-                      >
-                        <span>Select Next Day</span>
-                        <ArrowRight size={13} />
-                      </button>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {/* Option 1: Open Clinic Today (Override Holiday) */}
+                        <button
+                          type="button"
+                          disabled={isCancellingHoliday}
+                          onClick={handleCancelHoliday}
+                          className="group relative flex items-start gap-3 p-3 rounded-xl border border-emerald-300/90 bg-white hover:bg-emerald-50/70 active:scale-[0.99] text-left transition-all shadow-2xs hover:shadow-xs hover:border-emerald-400 cursor-pointer disabled:opacity-50"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                            {isCancellingHoliday ? (
+                              <Loader2 size={15} className="animate-spin" />
+                            ) : (
+                              <CheckCircle2 size={16} />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs font-black text-slate-900 group-hover:text-emerald-950 transition-colors">
+                                {isCancellingHoliday ? "Opening Clinic..." : "Clinic is Open Today"}
+                              </span>
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                Open
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 group-hover:text-emerald-900 font-medium leading-tight mt-0.5 transition-colors">
+                              Cancel holiday & unlock doctor slots
+                            </p>
+                          </div>
+                        </button>
+
+                        {/* Option 2: Select Next Day */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const parts = (formData.date || "").split("-").map(Number);
+                            if (parts.length === 3) {
+                              const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                              d.setDate(d.getDate() + 1);
+                              const y = d.getFullYear();
+                              const m = String(d.getMonth() + 1).padStart(2, "0");
+                              const day = String(d.getDate()).padStart(2, "0");
+                              setFormData((prev) => ({ ...prev, date: `${y}-${m}-${day}` }));
+                            }
+                          }}
+                          className="group relative flex items-start gap-3 p-3 rounded-xl border border-amber-300/80 bg-white hover:bg-amber-50/70 active:scale-[0.99] text-left transition-all shadow-2xs hover:shadow-xs hover:border-amber-400 cursor-pointer"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                            <CalendarDays size={16} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1">
+                              <span className="text-xs font-black text-slate-900 group-hover:text-amber-950 transition-colors">
+                                Select Next Day
+                              </span>
+                              <ArrowRight size={12} className="text-slate-400 group-hover:translate-x-0.5 group-hover:text-amber-600 transition-all" />
+                            </div>
+                            <p className="text-[11px] text-slate-500 group-hover:text-amber-900 font-medium leading-tight mt-0.5 transition-colors">
+                              Check availability for tomorrow
+                            </p>
+                          </div>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -1051,6 +1165,39 @@ export default function BookAppointmentDialog({
                     minDate={new Date().toISOString().split("T")[0]}
                     placeholder="Select holiday date"
                   />
+                  {(() => {
+                    const existingHoliday = getHolidayDetail(holidayForm.date, holidayForm.branchId);
+                    if (!existingHoliday || existingHoliday.isCancelled) return null;
+                    return (
+                      <div className="mt-2 p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 flex items-center justify-between gap-2 shadow-2xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-base">{existingHoliday.holiday.icon || "🏛️"}</span>
+                          <span className="truncate">
+                            <strong>{existingHoliday.holiday.name}</strong> is active (Clinic closed).
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await toggleHolidayCancelled({
+                              id: existingHoliday.holiday.id,
+                              date: holidayForm.date,
+                              branchId: holidayForm.branchId && holidayForm.branchId !== "all" ? holidayForm.branchId : null,
+                              isCancelled: true,
+                              name: existingHoliday.holiday.name,
+                              icon: existingHoliday.holiday.icon,
+                            });
+                            toast.success(`Cancelled holiday! Clinic is open on ${holidayForm.date}`);
+                            setHolidayRefreshKey(k => k + 1);
+                            setShowMarkHolidayModal(false);
+                          }}
+                          className="px-2.5 py-1 bg-emerald-600 text-white font-bold rounded-lg text-[11px] shrink-0 hover:bg-emerald-700 transition-colors cursor-pointer shadow-2xs"
+                        >
+                          Cancel Holiday (Open Clinic)
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Reason Field */}

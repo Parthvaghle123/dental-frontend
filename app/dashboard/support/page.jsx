@@ -57,13 +57,6 @@ export default function SupportPage() {
 
   useEffect(() => {
     fetchTickets();
-
-    // Poll for status updates every 10 seconds
-    const interval = setInterval(() => {
-      fetchTickets();
-    }, 10000);
-
-    return () => clearInterval(interval);
   }, []);
 
   // Image Upload State
