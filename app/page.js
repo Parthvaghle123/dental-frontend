@@ -779,7 +779,6 @@ const Footer = ({ onPricingClick }) => (
 
     <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
       <div>© 2026 DentCare360. All rights reserved.</div>
-      <div className="flex items-center gap-1">Made with <Heart size={14} className="text-red-500 fill-red-500 mx-1" /> for Dental Professionals</div>
     </div>
   </footer>
 );

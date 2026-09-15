@@ -180,15 +180,13 @@ export default function GeneralSettingsPage() {
         type: "Software + Marketing + Website",
         branches: "1 Main Branch",
         features: [
-          "Everything in Plan 2 + complete growth system",
+          "Complete practice software + growth system",
           "DentCare360 Software",
           "Website & Appointment Booking",
           "Patient Review Automation",
-          "12 Professional Reels",
-          "20 Graphics",
-          "Google SEO",
-          "Instagram & Facebook Mgmt",
-          "Monthly Analytics",
+          "20 Custom Social Media Graphics",
+          "Google SEO & Business Profile",
+          "Monthly Strategy & Analytics",
         ],
         status: statusVal,
       };
@@ -213,13 +211,15 @@ export default function GeneralSettingsPage() {
     } else if (keyClean.includes("ultra")) {
       return {
         title: name || "Ultra Pro Plan",
-        price: price ? `₹${Number(price).toLocaleString("en-IN")}` : "₹3,999",
-        type: "Software Only",
+        price: price ? `₹${Number(price).toLocaleString("en-IN")}` : "₹4,999",
+        type: "Software + Website",
         branches: maxBranches ? `${maxBranches} Branches` : "3 Branches",
         features: [
           "For multi-branch dental practices & enterprise",
           "3 Branch Mgmt",
           "Unlimited Appointments",
+          "Custom Clinic Website Feature",
+          "15 AI Event Poster Credits",
           "Staff Mgmt",
           "Procedure Catalog Mgmt",
           "WhatsApp SMS Integration",
@@ -239,6 +239,7 @@ export default function GeneralSettingsPage() {
           "For growing clinics & single location practices",
           "1 Branch Mgmt",
           "300 Appointments",
+          "10 AI Event Poster Credits",
           "Finance Mgmt",
           "Procedure Catalog Mgmt",
           "WhatsApp SMS Integration",
@@ -659,7 +660,7 @@ export default function GeneralSettingsPage() {
             {/* Action Footer */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
               <p className="text-xs text-slate-500 font-medium">
-                Want to unlock more branches, features, or marketing reels?
+                Want to unlock more branches, website features, or AI event poster credits?
               </p>
               <Link
                 href="/pricing"

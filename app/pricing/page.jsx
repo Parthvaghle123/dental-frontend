@@ -53,23 +53,18 @@ function findBackendPlan(planKey, plans) {
   if (found) return found;
 
   // 3. Price / Type specific matching rules
-  if (planKey === "digital_presence" || planKey === "plan_1") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 1999 && p.type !== "SOFTWARE");
-  } else if (planKey === "growth_plan" || planKey === "plan_2") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 4999);
-  } else if (planKey === "premium_growth" || planKey === "plan_3" || planKey === "bundle") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 9999 || p.type === "BUNDLE");
-  } else if (planKey === "pro") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 1999 && p.type === "SOFTWARE");
+  if (planKey === "pro") {
+    found = plans.find((p) => (Math.round(parseFloat(p.price_monthly)) === 1999 && p.type === "SOFTWARE") || (p.name?.toLowerCase().includes("pro") && !p.name?.toLowerCase().includes("ultra")));
   } else if (planKey === "ultra_pro") {
-    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 3999 || (p.type === "SOFTWARE" && p.max_branches > 1));
+    found = plans.find((p) => (Math.round(parseFloat(p.price_monthly)) === 4999 || (p.type === "SOFTWARE" && p.max_branches > 1)) || p.name?.toLowerCase().includes("ultra"));
+  } else if (planKey === "premium_growth" || planKey === "premium" || planKey === "plan_3") {
+    found = plans.find((p) => Math.round(parseFloat(p.price_monthly)) === 9999 || p.name?.toLowerCase().includes("premium") || p.type === "BUNDLE");
   }
 
   return found || null;
 }
 
 export default function PricingPage() {
-  const [showBundleInfo, setShowBundleInfo] = React.useState(false);
   const [backendPlans, setBackendPlans] = React.useState([]);
   const [loadingPlanId, setLoadingPlanId] = React.useState(null);
   const [paymentSuccessModal, setPaymentSuccessModal] = React.useState(null);
@@ -173,22 +168,13 @@ export default function PricingPage() {
       if (activeClean === targetKey) return true;
 
       if (targetKey === "pro") {
-        return activeClean === "pro" || activeClean === "pro_plan" || activeClean === "pro software";
+        return (activeClean === "pro" || activeClean === "pro_plan" || activeClean === "pro software") && !activeClean.includes("ultra");
       }
       if (targetKey === "ultra_pro") {
-        return activeClean === "ultra_pro" || activeClean === "ultra pro" || activeClean === "ultra_pro_plan";
-      }
-      if (targetKey === "digital_presence") {
-        return activeClean === "digital_presence" || activeClean === "plan_1";
-      }
-      if (targetKey === "growth_plan") {
-        return activeClean === "growth_plan" || activeClean === "plan_2";
+        return activeClean === "ultra_pro" || activeClean === "ultra pro" || activeClean === "ultra_pro_plan" || activeClean.includes("ultra");
       }
       if (targetKey === "premium_growth") {
-        return activeClean === "premium_growth" || activeClean === "practice_growth" || activeClean === "plan_3" || activeClean === "plan_4";
-      }
-      if (targetKey === "bundle") {
-        return activeClean === "bundle" || activeClean === "all-in-one bundle";
+        return activeClean === "premium_growth" || activeClean === "premium growth" || activeClean === "practice_growth" || activeClean.includes("premium");
       }
     }
 
@@ -206,6 +192,9 @@ export default function PricingPage() {
       }
       if (planKey === "ultra_pro") {
         return nameClean.includes("ultra");
+      }
+      if (planKey === "premium_growth") {
+        return nameClean.includes("premium") || nameClean.includes("practice growth");
       }
       const keyFormatted = planKey.toLowerCase().replace(/_/g, " ");
       if (nameClean.includes(keyFormatted) || keyFormatted.includes(nameClean)) return true;
@@ -383,228 +372,267 @@ export default function PricingPage() {
         </div>
       </header>
 
-      {/* -------------------- 2. TOP 4 MAIN PRICING CARDS -------------------- */}
-      <section className="px-4 sm:px-6 max-w-7xl mx-auto pt-4 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      {/* -------------------- 2. MAIN PRICING PLANS -------------------- */}
+      <section className="px-4 sm:px-6 max-w-7xl mx-auto pt-4 pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
 
-          {/* PLAN 1: DIGITAL PRESENCE */}
+          {/* ----------------- PRO PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-emerald-50/40 via-white to-emerald-50/20 rounded-3xl border-2 ${isPlanActive("digital_presence") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-emerald-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
-            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+            className={`bg-gradient-to-b from-blue-50/50 via-white to-blue-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
+              isPlanActive("pro")
+                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
+                : "border-blue-200 shadow-md hover:shadow-xl"
+            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
           >
-            {isPlanActive("digital_presence") && (
+            {isPlanActive("pro") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
                 <span>YOUR ACTIVE PLAN</span>
               </div>
             )}
-            <div className={isPlanActive("digital_presence") ? "pt-4" : ""}>
-              {/* Header Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("digital_presence") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-md shadow-emerald-500/20"}`}>
-                {isPlanActive("digital_presence") ? (
-                  <Crown size={28} className="fill-slate-950 text-slate-950" />
-                ) : (
-                  <Rocket size={26} />
-                )}
+
+            <div className={isPlanActive("pro") ? "pt-4" : ""}>
+              {/* Badges */}
+              <div className="flex items-center justify-between mb-4">
+                <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-black text-xs uppercase tracking-wider">
+                  PRO SOFTWARE
+                </span>
+                <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
+                  Single Branch
+                </span>
               </div>
 
-              {/* Title & Tagline */}
-              <div className="text-center mb-4">
-                <span className="text-[11px] font-black text-emerald-700 uppercase tracking-widest bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  Plan 1
-                </span>
-                <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
-                  <span>Digital Presence</span>
-                  {isPlanActive("digital_presence") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+              {/* Title & Description */}
+              <div className="mb-4">
+                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>Pro Plan</span>
+                  {isPlanActive("pro") && <Crown size={22} className="fill-amber-500 text-amber-500 inline shrink-0" />}
                 </h3>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
-                  Perfect for doctors using another clinic software.
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  For growing clinics & single location practices
                 </p>
               </div>
 
-              {/* Price Callout */}
-              <div className="text-center py-3 px-4 rounded-2xl bg-white border border-emerald-100 shadow-2xs mb-5">
-                <span className="text-3xl font-black text-emerald-600">₹1,999</span>
+              {/* Price */}
+              <div className="py-3.5 px-4 rounded-2xl bg-white border border-blue-100 mb-5 flex items-baseline gap-1.5 shadow-xs">
+                <span className="text-3xl sm:text-4xl font-black text-blue-600">₹1,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
-                <li className="flex items-center gap-2 font-medium">
-                  <GreenCheck />
-                  <span>Google Business Optimization</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <GreenCheck />
-                  <span>Instagram Setup</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <GreenCheck />
-                  <span>Facebook Setup</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-slate-900">
-                  <GreenCheck />
-                  <span>Monthly 8 Posters</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-slate-900">
-                  <GreenCheck />
-                  <span>2 Educational Reels</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <GreenCheck />
-                  <span>Caption + Hashtags</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <GreenCheck />
-                  <span>Monthly Report</span>
-                </li>
-              </ul>
+              <div className="space-y-2.5 mb-6">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  What's included:
+                </p>
+                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <BlueCheck />
+                    <span>1 Branch Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <BlueCheck />
+                    <span>100 Patients Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <BlueCheck />
+                    <span>300 Appointments</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <BlueCheck />
+                    <span>10 AI Event Poster Credits</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <BlueCheck />
+                    <span>Invoice Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <BlueCheck />
+                    <span>Finance Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <BlueCheck />
+                    <span>Staff Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <BlueCheck />
+                    <span>Procedure Catalog Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-semibold text-blue-700">
+                    <BlueCheck />
+                    <span>WhatsApp SMS Integration</span>
+                  </li>
+                </ul>
+              </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div>
+            {/* CTA Button */}
+            <div className="pt-2">
               <button
                 type="button"
                 disabled={!!loadingPlanId}
-                onClick={() => handleSubscribe("digital_presence", "Digital Presence Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-50 ${isPlanActive("digital_presence") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md font-black" : "border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-500 hover:text-white"}`}
+                onClick={() => handleSubscribe("pro", "Pro Software Plan")}
+                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
+                  isPlanActive("pro")
+                    ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
+                    : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20"
+                }`}
               >
-                {loadingPlanId === "digital_presence" ? (
+                {loadingPlanId === "pro" ? (
                   <span>Processing...</span>
-                ) : isPlanActive("digital_presence") ? (
+                ) : isPlanActive("pro") ? (
                   <>
-                    <Crown size={15} className="fill-slate-950 text-slate-950" />
+                    <Crown size={16} className="fill-slate-950 text-slate-950" />
                     <span>Current Active Plan</span>
                   </>
                 ) : (
                   <>
-                    <span>Get Started</span>
-                    <ArrowRight size={15} />
+                    <span>Get Pro Software</span>
+                    <ArrowRight size={16} />
                   </>
                 )}
               </button>
-
             </div>
           </motion.div>
 
-          {/* PLAN 2: GROWTH PLAN (MOST POPULAR) */}
+
+          {/* ----------------- ULTRA PRO PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-blue-50/60 via-white to-blue-50/20 rounded-3xl border-2 ${isPlanActive("growth_plan") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-blue-500 shadow-xl shadow-blue-500/15"} hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
-            style={{ animationFillMode: 'both', animationDelay: '100ms' }}
+            className={`bg-gradient-to-b from-purple-50/60 via-white to-purple-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
+              isPlanActive("ultra_pro")
+                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
+                : "border-purple-300 shadow-xl shadow-purple-500/10 hover:shadow-2xl"
+            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
           >
-            {/* Top Banner */}
-            {isPlanActive("growth_plan") ? (
+            {/* Active Plan Banner or Most Popular Banner */}
+            {isPlanActive("ultra_pro") ? (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
                 <Crown size={13} className="fill-slate-950 text-slate-950" />
                 <span>YOUR ACTIVE PLAN</span>
               </div>
             ) : (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 text-white text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1 shadow-xs">
-                <Star size={11} className="fill-white" /> MOST POPULAR
+              <div className="absolute top-0 right-6 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-b-xl shadow-md">
+                ★ MOST POPULAR
               </div>
             )}
 
-            <div className="pt-3">
-              {/* Header Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("growth_plan") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-600/25"}`}>
-                {isPlanActive("growth_plan") ? (
-                  <Crown size={28} className="fill-slate-950 text-slate-950" />
-                ) : (
-                  <TrendingUp size={26} />
-                )}
+            <div className={isPlanActive("ultra_pro") ? "pt-4" : ""}>
+              {/* Badges */}
+              <div className="flex items-center justify-between mb-4">
+                <span className="px-3 py-1 rounded-full bg-purple-600 text-white font-black text-xs uppercase tracking-wider shadow-xs">
+                  ★ ULTRA PRO
+                </span>
+                <span className="text-xs font-bold text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full font-mono">
+                  Multi-Branch
+                </span>
               </div>
 
-              {/* Title & Tagline */}
-              <div className="text-center mb-4">
-                <span className="text-[11px] font-black text-blue-700 uppercase tracking-widest bg-blue-100 px-2.5 py-0.5 rounded-full border border-blue-200">
-                  Plan 2
-                </span>
-                <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
-                  <span>Growth Plan</span>
-                  {isPlanActive("growth_plan") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+              {/* Title & Description */}
+              <div className="mb-4">
+                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>Ultra Pro Plan</span>
+                  {isPlanActive("ultra_pro") && <Crown size={22} className="fill-amber-500 text-amber-500 inline shrink-0" />}
                 </h3>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
-                  Everything in Plan 1 + more to grow faster.
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  For multi-branch dental practices & enterprise
                 </p>
               </div>
 
-              {/* Price Callout */}
-              <div className="text-center py-3 px-4 rounded-2xl bg-white border border-blue-100 shadow-2xs mb-5">
-                <span className="text-3xl font-black text-blue-600">₹4,999</span>
+              {/* Price */}
+              <div className="py-3.5 px-4 rounded-2xl bg-white border border-purple-100 mb-5 flex items-baseline gap-1.5 shadow-xs">
+                <span className="text-3xl sm:text-4xl font-black text-purple-600">₹4,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <BlueCheck />
-                  <span>8 Reels</span>
-                </li>
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <BlueCheck />
-                  <span>12 Posters</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <BlueCheck />
-                  <span>Weekly Stories</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <BlueCheck />
-                  <span>Review Collection Campaign</span>
-                </li>
-                <li className="flex flex-col gap-1 items-start">
-                  <div className="flex items-center gap-2 font-medium">
-                    <BlueCheck />
-                    <span>One-page Website</span>
-                  </div>
-                  <div className="ml-6 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[9px] font-mono font-extrabold flex items-center gap-1 shadow-2xs">
-                    <span>✓</span> clinicname.dentcare360.in
-                  </div>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <BlueCheck />
-                  <span>WhatsApp CTA</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-blue-700">
-                  <BlueCheck />
-                  <span>Monthly Strategy Call</span>
-                </li>
-              </ul>
+              <div className="space-y-2.5 mb-6">
+                <p className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-2">
+                  Everything in Pro, plus:
+                </p>
+                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2 font-black text-purple-950">
+                    <PurpleCheck />
+                    <span>3 Branch Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-black text-purple-950">
+                    <PurpleCheck />
+                    <span>Unlimited Patients Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-black text-purple-950">
+                    <PurpleCheck />
+                    <span>Unlimited Appointments</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-purple-900">
+                    <PurpleCheck />
+                    <span>Custom Clinic Website Feature</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-purple-900">
+                    <PurpleCheck />
+                    <span>15 AI Event Poster Credits</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Invoice Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Staff Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Finance Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Procedure Catalog Management</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-purple-700">
+                    <PurpleCheck />
+                    <span>WhatsApp SMS Integration</span>
+                  </li>
+                </ul>
+              </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div>
+            {/* CTA Button */}
+            <div className="pt-2">
               <button
                 type="button"
-                disabled={!!loadingPlanId}
-                onClick={() => handleSubscribe("growth_plan", "Growth Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("growth_plan") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-blue-600/25"}`}
+                disabled={!!loadingPlanId || (currentSubscription?.isTrial && currentSubscription?.status !== "EXPIRED")}
+                onClick={() => handleSubscribe("ultra_pro", "Ultra Pro Software Plan")}
+                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
+                  isPlanActive("ultra_pro")
+                    ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
+                    : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"
+                }`}
               >
-                {loadingPlanId === "growth_plan" ? (
+                {loadingPlanId === "ultra_pro" ? (
                   <span>Processing...</span>
-                ) : isPlanActive("growth_plan") ? (
+                ) : isPlanActive("ultra_pro") ? (
                   <>
-                    <Crown size={15} className="fill-slate-950 text-slate-950" />
-                    <span>Current Active Plan</span>
+                    <Crown size={16} className="fill-slate-950 text-slate-950" />
+                    <span>{currentSubscription?.isTrial ? "Active Trial Plan" : "Current Active Plan"}</span>
                   </>
                 ) : (
                   <>
-                    <span>Get Started</span>
-                    <ArrowRight size={15} />
+                    <span>Get Ultra Pro Software</span>
+                    <ArrowRight size={16} />
                   </>
                 )}
               </button>
-
             </div>
           </motion.div>
 
-          {/* PLAN 3: PREMIUM GROWTH */}
+
+          {/* ----------------- PREMIUM GROWTH PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl border-2 ${isPlanActive("premium_growth") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-200/90 shadow-sm"} hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-6 relative overflow-hidden group animate-fade-in-up`}
-            style={{ animationFillMode: 'both', animationDelay: '200ms' }}
+            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
+              isPlanActive("premium_growth")
+                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
+                : "border-purple-200/90 shadow-md hover:shadow-xl"
+            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
           >
             {isPlanActive("premium_growth") && (
               <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
@@ -612,606 +640,111 @@ export default function PricingPage() {
                 <span>YOUR ACTIVE PLAN</span>
               </div>
             )}
+
             <div className={isPlanActive("premium_growth") ? "pt-4" : ""}>
-              {/* Header Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-transform group-hover:scale-110 ${isPlanActive("premium_growth") ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60" : "bg-gradient-to-br from-purple-500 to-purple-700 text-white shadow-md shadow-purple-600/25"}`}>
-                {isPlanActive("premium_growth") ? (
-                  <Crown size={28} className="fill-slate-950 text-slate-950" />
-                ) : (
-                  <BarChart3 size={26} />
-                )}
+              {/* Center Golden Crown Icon */}
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3 transition-transform group-hover:scale-110 ${
+                isPlanActive("premium_growth")
+                  ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60"
+                  : "bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 shadow-md shadow-amber-500/20"
+              }`}>
+                <Crown size={28} className="fill-slate-950 text-slate-950" />
               </div>
 
-              {/* Title & Tagline */}
-              <div className="text-center mb-4">
-                <span className="text-[11px] font-black text-purple-700 uppercase tracking-widest bg-purple-100 px-2.5 py-0.5 rounded-full border border-purple-200">
-                  Plan 3
+              {/* Plan 3 Pill */}
+              <div className="text-center mb-2">
+                <span className="text-[11px] font-black text-purple-700 uppercase tracking-widest bg-purple-100/90 px-3 py-1 rounded-full border border-purple-200">
+                  PLAN 3
                 </span>
-                <h3 className="text-xl font-black text-slate-900 mt-2 flex items-center justify-center gap-1.5">
+              </div>
+
+              {/* Title & Description */}
+              <div className="text-center mb-4">
+                <h3 className="text-2xl font-black text-slate-900 flex items-center justify-center gap-1.5">
                   <span>Premium Growth</span>
-                  {isPlanActive("premium_growth") && <Crown size={18} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+                  <Crown size={20} className="fill-amber-500 text-amber-500 inline shrink-0" />
                 </h3>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1 min-h-[36px]">
+                <p className="text-xs text-slate-500 font-medium mt-1">
                   Everything in Plan 2 + complete growth system.
                 </p>
               </div>
 
               {/* Price Callout */}
-              <div className="text-center py-3 px-4 rounded-2xl bg-white border border-purple-100 shadow-2xs mb-5">
-                <span className="text-3xl font-black text-purple-600">₹9,999</span>
+              <div className="py-3.5 px-4 rounded-2xl bg-white border border-purple-100 mb-5 flex items-baseline justify-center gap-1.5 shadow-2xs">
+                <span className="text-3xl sm:text-4xl font-black text-purple-600">₹9,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
-                <li className="flex items-center gap-2 font-extrabold text-purple-900">
-                  <PurpleCheck />
-                  <span>DentCare360 Software</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <PurpleCheck />
-                  <span>Website & Appointment Booking</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <PurpleCheck />
-                  <span>Patient Review Automation</span>
-                </li>
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <PurpleCheck />
-                  <span>12 Professional Reels</span>
-                </li>
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <PurpleCheck />
-                  <span>20 Graphics</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <PurpleCheck />
-                  <span>Google SEO</span>
-                </li>
-                <li className="flex items-center gap-2 font-medium">
-                  <PurpleCheck />
-                  <span>Instagram & Facebook Mgmt</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-purple-700">
-                  <PurpleCheck />
-                  <span>Monthly Analytics</span>
-                </li>
-              </ul>
+              <div className="space-y-2.5 mb-6">
+                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <PurpleCheck />
+                    <span>DentCare360 Software</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Website & Appointment Booking</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Patient Review Automation</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                    <PurpleCheck />
+                    <span>20 Graphics</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Google SEO</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-bold text-purple-900">
+                    <PurpleCheck />
+                    <span>Monthly Analytics</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>WhatsApp SMS Integration</span>
+                  </li>
+                  <li className="flex items-center gap-2 font-medium">
+                    <PurpleCheck />
+                    <span>Monthly Strategy Call</span>
+                  </li>
+                </ul>
+              </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div>
+            {/* CTA Button */}
+            <div className="pt-2">
               <button
                 type="button"
                 disabled={!!loadingPlanId}
                 onClick={() => handleSubscribe("premium_growth", "Premium Growth Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("premium_growth") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"}`}
+                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
+                  isPlanActive("premium_growth")
+                    ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
+                    : "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-purple-600/25"
+                }`}
               >
                 {loadingPlanId === "premium_growth" ? (
                   <span>Processing...</span>
                 ) : isPlanActive("premium_growth") ? (
                   <>
-                    <Crown size={15} className="fill-slate-950 text-slate-950" />
+                    <Crown size={16} className="fill-slate-950 text-slate-950" />
                     <span>Current Active Plan</span>
                   </>
                 ) : (
                   <>
-                    <span>Get Started</span>
-                    <ArrowRight size={15} />
+                    <span>Get Premium Growth</span>
+                    <ArrowRight size={16} />
                   </>
                 )}
               </button>
-
             </div>
           </motion.div>
 
-
-
         </div>
       </section>
-
-      {/* -------------------- 3. MIDDLE SECTION: BUNDLE (FULL WIDTH) & SOFTWARE (FULL WIDTH) -------------------- */}
-      <section className="px-4 sm:px-6 max-w-7xl mx-auto pb-12">
-        <div className="flex flex-col gap-6">
-
-          {/* 1. TOP FULL WIDTH: Bundle & Save More */}
-          <div 
-            className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 md:p-8 relative overflow-hidden animate-fade-in-up"
-            style={{ animationFillMode: 'both', animationDelay: '300ms' }}
-          >
-            
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500 shrink-0 shadow-xs">
-                  <Gift size={22} />
-                </div>
-                <div>
-                  <h3 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-                    Bundle & Save More
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Get Software + Marketing + Website together at a special discounted price.
-                  </p>
-                </div>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold border border-emerald-200 self-start sm:self-center">
-                <Sparkles size={12} className="text-emerald-500 fill-emerald-500" /> Best Value Package
-              </div>
-            </div>
-
-            {/* Comparison Box Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-11 gap-4 items-stretch">
-
-              {/* SEPARATE COST CARD */}
-              <div className="sm:col-span-5 bg-gradient-to-b from-rose-50/50 via-white to-rose-50/30 rounded-2xl p-5 border-2 border-rose-100/90 text-slate-800 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4 pb-2 border-b border-rose-100">
-                    <span className="text-xs font-black text-rose-700 uppercase tracking-wider flex items-center gap-1">
-                      <span>❌</span> IF BOUGHT SEPARATELY
-                    </span>
-                    <span className="text-[10px] font-semibold text-rose-500">Standard Rates</span>
-                  </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div className="flex justify-between items-center bg-white p-2.5 rounded-xl border border-rose-100/80 shadow-2xs">
-                      <span className="text-slate-700 font-semibold flex items-center gap-2">
-                        <Laptop size={14} className="text-blue-500" /> Software
-                      </span>
-                      <span className="font-extrabold text-slate-900">₹2,000 /mo</span>
-                    </div>
-
-                    <div className="flex justify-between items-center bg-white p-2.5 rounded-xl border border-rose-100/80 shadow-2xs">
-                      <span className="text-slate-700 font-semibold flex items-center gap-2">
-                        <Rocket size={14} className="text-emerald-500" /> Digital Marketing
-                      </span>
-                      <span className="font-extrabold text-slate-900">₹5,000 /mo</span>
-                    </div>
-
-                    <div className="flex justify-between items-center bg-white p-2.5 rounded-xl border border-rose-100/80 shadow-2xs">
-                      <span className="text-slate-700 font-semibold flex items-center gap-2">
-                        <Star size={14} className="text-amber-500" /> Custom Website
-                      </span>
-                      <span className="font-extrabold text-slate-900">₹20,000</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-rose-200/80 flex justify-between items-center font-black text-sm bg-rose-100/40 -mx-5 -mb-5 p-4 rounded-b-2xl">
-                  <span className="text-slate-700 font-extrabold text-xs">Total Individual Cost:</span>
-                  <span className="text-rose-600 line-through text-base font-black">₹27,000</span>
-                </div>
-              </div>
-
-              {/* ARROW / SAVINGS CONNECTOR */}
-              <div className="sm:col-span-1 flex flex-col items-center justify-center my-2 sm:my-0">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
-                  <ArrowRight size={20} className="hidden sm:block" />
-                  <span className="sm:hidden font-black text-sm">↓</span>
-                </div>
-                <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full mt-2 border border-emerald-200 whitespace-nowrap">
-                  SAVE ₹18,000+
-                </span>
-              </div>
-
-              {/* BUNDLE COST CARD */}
-              <div className={`sm:col-span-5 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 rounded-2xl p-5 border-2 ${isPlanActive("bundle") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-emerald-400 shadow-md shadow-emerald-500/10"} flex flex-col justify-between text-center relative overflow-hidden group`}>
-                
-                {isPlanActive("bundle") && (
-                  <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                    <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>YOUR ACTIVE PLAN</span>
-                  </div>
-                )}
-
-                {/* Top Badge */}
-                <div className={`flex items-center justify-between mb-3 pb-2 border-b border-emerald-100 ${isPlanActive("bundle") ? "pt-4" : ""}`}>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider shadow-2xs">
-                    ✓ ALL-IN-ONE BUNDLE
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-black text-emerald-700">Everything Together</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowBundleInfo(!showBundleInfo)}
-                      className="p-1 rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all shadow-2xs flex items-center justify-center cursor-pointer"
-                      title="View Premium Growth Plan Details"
-                    >
-                      <Info size={14} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Price Display */}
-                <div className="my-3 py-3 px-4 bg-white/90 rounded-xl border border-emerald-200 shadow-2xs">
-                  <p className="text-3xl sm:text-4xl font-black text-emerald-600">
-                    ₹9,999 <span className="text-xs font-bold text-slate-400">/month</span>
-                  </p>
-                  <p className="text-[11px] font-medium text-slate-500 mt-1 flex items-center justify-center gap-1">
-                    <span>Includes Software + Marketing + Website</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowBundleInfo(!showBundleInfo)}
-                      className="text-emerald-600 hover:underline font-bold text-[10px] inline-flex items-center gap-0.5 ml-1"
-                    >
-                      <Info size={12} /> (Plan Info)
-                    </button>
-                  </p>
-                </div>
-
-                {/* Premium Growth Details Modal Overlay */}
-                {showBundleInfo && (
-                  <div
-                    className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-                    onClick={() => setShowBundleInfo(false)}
-                  >
-                    <div
-                      className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/80 relative overflow-hidden text-left transform transition-all duration-300 animate-in fade-in zoom-in-95"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="p-6 sm:p-7">
-                        {/* Close Button */}
-                        <button
-                          type="button"
-                          onClick={() => setShowBundleInfo(false)}
-                          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-                        >
-                          <X size={16} />
-                        </button>
-
-                        {/* Modal Header */}
-                        <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-slate-100">
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center font-black shadow-md shadow-purple-500/20 shrink-0">
-                            <BarChart3 size={24} />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h3 className="text-xl font-black text-slate-900 tracking-tight">Premium Growth Plan</h3>
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase border border-emerald-200">
-                                BUNDLED
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Included in All-In-One Bundle at <strong className="text-emerald-600 font-black">₹9,999/mo</strong>
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Price Savings Callout Box */}
-                        <div className="mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between shadow-sm">
-                          <div>
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Regular Individual Price</p>
-                            <p className="text-xs font-semibold text-rose-400 line-through">₹27,000 Total Value</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Bundle Special Price</p>
-                            <p className="text-lg font-black text-emerald-400">₹9,999 /month</p>
-                          </div>
-                        </div>
-
-                        {/* Features List Grid */}
-                        <div className="space-y-2 mb-6">
-                          <p className="text-xs font-extrabold text-slate-900 uppercase tracking-wider text-slate-500 mb-2">
-                            What's Included in This Bundle:
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-800">
-                            
-                            <div className="sm:col-span-2 flex items-center gap-2 bg-purple-50/80 p-2.5 rounded-xl border border-purple-200/80 text-purple-950 font-bold shadow-2xs">
-                              <GreenCheck />
-                              <span>DentCare360 Software (Pro Plan Included)</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>Website + Booking</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>12 Professional Reels</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>20 Custom Graphics</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>Google Business SEO</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>Review Automation</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-semibold text-slate-800">
-                              <GreenCheck />
-                              <span>Social Media Mgmt</span>
-                            </div>
-
-                            <div className="sm:col-span-2 flex items-center gap-2 bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-200/80 font-bold text-emerald-950 shadow-2xs">
-                              <GreenCheck />
-                              <span>Monthly Strategy Call & Analytics</span>
-                            </div>
-
-                          </div>
-                        </div>
-
-                        {/* Savings Pill */}
-                        <div className="py-3 px-4 rounded-xl bg-emerald-600 text-white text-xs font-black text-center shadow-md shadow-emerald-600/20 mb-4 flex items-center justify-center gap-2">
-                          <CheckCircle2 size={16} />
-                          <span>🎉 You Save ₹17,001 with this bundle!</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setShowBundleInfo(false)}
-                          className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs text-center transition-colors cursor-pointer shadow-sm"
-                        >
-                          Got It, Close Details
-                        </button>
-                      </div>
-
-                    </div>
-                  </div>
-                )}
-
-                {/* Savings Pill & Subscribe Button */}
-                <div className="space-y-2 mt-2">
-                  <div className="py-2.5 px-4 bg-emerald-600 text-white text-xs font-black rounded-xl shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-1.5">
-                    <CheckCircle2 size={16} className="text-white" />
-                    <span>You Save ₹18,001 Every Month!</span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!!loadingPlanId}
-                    onClick={() => handleSubscribe("bundle", "DentCare360 All-In-One Bundle")}
-                    className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("bundle") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-slate-900 hover:bg-slate-800 text-white"}`}
-                  >
-                    {loadingPlanId === "bundle" ? (
-                      <span>Processing...</span>
-                    ) : isPlanActive("bundle") ? (
-                      <>
-                        <Crown size={15} className="fill-slate-950 text-slate-950" />
-                        <span>Current Active Plan</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Get All-In-One Bundle</span>
-                        <ArrowRight size={15} />
-                      </>
-                    )}
-                  </button>
-                </div>
-
-              </div>
-
-            </div>
-          </div>
-
-          {/* 2. BOTTOM FULL WIDTH: DentCare360 Software Pricing */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 md:p-8 relative overflow-hidden">
-
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 shadow-xs">
-                  <Laptop size={22} />
-                </div>
-                <div>
-                  <h3 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-                    DentCare360 Software Pricing
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Software-only plans for clinics that need just practice management.
-                  </p>
-                </div>
-              </div>
-              <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold border border-blue-100 self-start sm:self-center">
-                <Sparkles size={12} className="text-blue-500 fill-blue-500" /> Software Only
-              </div>
-            </div>
-
-            {/* 2 Software Sub-cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-
-              {/* PRO CARD */}
-              <div className={`bg-gradient-to-b from-blue-50/50 via-white to-blue-50/20 rounded-2xl p-6 border-2 ${isPlanActive("pro") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-blue-200 shadow-sm"} hover:shadow-lg transition-all duration-200 flex flex-col justify-between relative overflow-hidden group`}>
-                {isPlanActive("pro") && (
-                  <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                    <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>YOUR ACTIVE PLAN</span>
-                  </div>
-                )}
-                <div className={isPlanActive("pro") ? "pt-4" : ""}>
-                  {/* Top Badge & Header */}
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-black text-[11px] uppercase tracking-wider">
-                      PRO SOFTWARE
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">Single Branch</span>
-                  </div>
-
-                  <div className="mb-4">
-                    <h4 className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                      <span>Pro Plan</span>
-                      {isPlanActive("pro") && <Crown size={20} className="fill-amber-500 text-amber-500 inline shrink-0" />}
-                    </h4>
-                    <p className="text-xs text-slate-500 font-medium mt-1">
-                      For growing clinics & single location practices
-                    </p>
-                  </div>
-
-                  {/* Price */}
-                  <div className="py-3 px-4 rounded-xl bg-white border border-blue-100 mb-6 flex items-baseline gap-1 shadow-2xs">
-                    <span className="text-3xl font-black text-blue-600">₹1,999</span>
-                    <span className="text-slate-400 text-xs font-bold"> /month</span>
-                  </div>
-
-                  {/* Features Grid */}
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 mb-6">
-                    <li className="flex items-center gap-2 font-semibold text-slate-800">
-                      <BlueCheck />
-                      <span>1 Branch Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-semibold text-slate-800">
-                      <BlueCheck />
-                      <span>100 Patients Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-semibold text-slate-800">
-                      <BlueCheck />
-                      <span>300 Appointments</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <BlueCheck />
-                      <span>Invoice Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <BlueCheck />
-                      <span>Finance Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <BlueCheck />
-                      <span>Staff Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium col-span-1 sm:col-span-2">
-                      <BlueCheck />
-                      <span>Procedure Catalog Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-semibold text-blue-700 col-span-1 sm:col-span-2">
-                      <BlueCheck />
-                      <span>WhatsApp SMS Integration</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* CTA Button */}
-                <button
-                  type="button"
-                  disabled={!!loadingPlanId}
-                  onClick={() => handleSubscribe("pro", "Pro Software Plan")}
-                  className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("pro") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20"}`}
-                >
-                  {loadingPlanId === "pro" ? (
-                    <span>Processing...</span>
-                  ) : isPlanActive("pro") ? (
-                    <>
-                      <Crown size={15} className="fill-slate-950 text-slate-950" />
-                      <span>Current Active Plan</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Get Pro Software</span>
-                      <ArrowRight size={15} />
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* ULTRA PRO CARD */}
-              <div className={`bg-gradient-to-b from-purple-50/50 via-white to-purple-50/20 rounded-2xl p-6 border-2 ${isPlanActive("ultra_pro") ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl" : "border-purple-300 shadow-md"} hover:shadow-xl transition-all duration-200 flex flex-col justify-between relative overflow-hidden group`}>
-                {isPlanActive("ultra_pro") && (
-                  <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                    <Crown size={13} className="fill-slate-950 text-slate-950" />
-                    <span>YOUR ACTIVE PLAN</span>
-                  </div>
-                )}
-                <div className={isPlanActive("ultra_pro") ? "pt-4" : ""}>
-                  {/* Top Badge & Header */}
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="px-3 py-1 rounded-full bg-purple-600 text-white font-black text-[11px] uppercase tracking-wider shadow-xs">
-                      ★ ULTRA PRO SOFTWARE
-                    </span>
-                    <span className="text-xs font-semibold text-purple-700 font-mono">Multi-Branch</span>
-                  </div>
-
-                  <div className="mb-4">
-                    <h4 className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                      <span>Ultra Pro Plan</span>
-                      {isPlanActive("ultra_pro") && <Crown size={20} className="fill-amber-500 text-amber-500 inline shrink-0" />}
-                    </h4>
-                    <p className="text-xs text-slate-500 font-medium mt-1">
-                      For multi-branch dental practices & enterprise
-                    </p>
-                  </div>
-
-                  {/* Price */}
-                  <div className="py-3 px-4 rounded-xl bg-white border border-purple-100 mb-6 flex items-baseline gap-1 shadow-2xs">
-                    <span className="text-3xl font-black text-purple-600">₹3,999</span>
-                    <span className="text-slate-400 text-xs font-bold"> /month</span>
-                  </div>
-
-                  {/* Features Grid */}
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 mb-6">
-                    <li className="flex items-center gap-2 font-bold text-purple-900">
-                      <PurpleCheck />
-                      <span>3 Branch Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-bold text-purple-900">
-                      <PurpleCheck />
-                      <span>Unlimited Patients Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-bold text-purple-900">
-                      <PurpleCheck />
-                      <span>Unlimited Appointments</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <PurpleCheck />
-                      <span>Invoice Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <PurpleCheck />
-                      <span>Staff Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium">
-                      <PurpleCheck />
-                      <span>Finance Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-medium col-span-1 sm:col-span-2">
-                      <PurpleCheck />
-                      <span>Procedure Catalog Mgmt</span>
-                    </li>
-                    <li className="flex items-center gap-2 font-bold text-purple-700 col-span-1 sm:col-span-2">
-                      <PurpleCheck />
-                      <span>WhatsApp SMS Integration</span>
-                    </li>
-                  </ul>
-                </div>
-
-
-
-                {/* CTA Button */}
-                <button
-                  type="button"
-                  disabled={!!loadingPlanId || (currentSubscription?.isTrial && currentSubscription?.status !== "EXPIRED")}
-                  onClick={() => handleSubscribe("ultra_pro", "Ultra Pro Software Plan")}
-                  className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("ultra_pro") ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30" : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/20"}`}
-                >
-                  {loadingPlanId === "ultra_pro" ? (
-                    <span>Processing...</span>
-                  ) : isPlanActive("ultra_pro") ? (
-                    <>
-                      <Crown size={15} className="fill-slate-950 text-slate-950" />
-                      <span>{currentSubscription?.isTrial ? "Active Trial Plan" : "Current Active Plan"}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Get Ultra Pro Software</span>
-                      <ArrowRight size={15} />
-                    </>
-                  )}
-                </button>
-              </div>
-
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-
 
 
 
