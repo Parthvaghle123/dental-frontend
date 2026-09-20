@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Cookies from "js-cookie";
 import { apiFetch } from "@/lib/api";
 import { toast } from "sonner";
@@ -20,13 +21,13 @@ import {
   CheckCircle2,
   Lock,
   Monitor,
-  ChevronRight,
   Calendar,
   Clock,
   Hourglass,
   CalendarDays,
   AlertCircle,
   Check,
+  Zap,
 } from "lucide-react";
 
 export default function GeneralSettingsPage() {
@@ -43,7 +44,7 @@ export default function GeneralSettingsPage() {
   const [savingCombined, setSavingCombined] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 0);
     const fetchData = async () => {
       try {
         const [meRes, orgRes, subRes] = await Promise.all([
@@ -87,35 +88,32 @@ export default function GeneralSettingsPage() {
       }
     };
     fetchData();
+    return () => clearTimeout(timer);
   }, []);
 
   const formatDateTime = (dateVal) => {
     if (!dateVal) return "";
     const d = new Date(dateVal);
     if (isNaN(d.getTime())) return "";
-    return (
-      d.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }) +
-      " at " +
-      d.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      })
-    );
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = d.getDate() < 10 ? "0" + d.getDate() : d.getDate();
+    let hours = d.getHours();
+    const minutes = d.getMinutes();
+    const ampm = hours >= 12 ? "pm" : "am";
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const hoursStr = hours < 10 ? "0" + hours : hours;
+    const minutesStr = minutes < 10 ? "0" + minutes : minutes;
+    return `${day} ${months[d.getMonth()]} ${d.getFullYear()} at ${hoursStr}:${minutesStr} ${ampm}`;
   };
 
   useEffect(() => {
     if (subscription && subscription.isTrial) {
-      if (subscription.status === "EXPIRED") {
-        setTrialTimeRemaining("Expired");
-        return;
-      }
-
       const updateTimer = () => {
+        if (subscription.status === "EXPIRED") {
+          setTrialTimeRemaining("Expired");
+          return;
+        }
         const rawEnd = subscription.end_date || userProfile?.planExpiresAt;
         const expiresAt = new Date(rawEnd).getTime();
         const now = new Date().getTime();
@@ -187,6 +185,7 @@ export default function GeneralSettingsPage() {
           "20 Custom Social Media Graphics",
           "Google SEO & Business Profile",
           "Monthly Strategy & Analytics",
+          "Priority Support",
         ],
         status: statusVal,
       };
@@ -306,19 +305,19 @@ export default function GeneralSettingsPage() {
     const isExpired = remainingMs <= 0 || subscription?.status === "EXPIRED" || userProfile?.planStatus === "EXPIRED";
 
     const formatDate = (d) => {
-      return d.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
     };
 
     const formatTime = (d) => {
-      return d.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      });
+      let hours = d.getHours();
+      const minutes = d.getMinutes();
+      const ampm = hours >= 12 ? "pm" : "am";
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const hoursStr = hours < 10 ? "0" + hours : hours;
+      const minutesStr = minutes < 10 ? "0" + minutes : minutes;
+      return `${hoursStr}:${minutesStr} ${ampm}`;
     };
 
     return {
@@ -402,22 +401,29 @@ export default function GeneralSettingsPage() {
     <div className="space-y-6 pb-12 max-w-[860px] mx-auto pt-2">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Profile</h1>
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Profile</h1>
         <p className="text-xs text-slate-400 font-medium mt-0.5">
           Manage your personal information, login credentials, and clinic details.
         </p>
       </div>
 
       <div className="space-y-6">
-        {/* 1. ACTIVE SUBSCRIPTION CARD (Matching design screenshot) */}
+        {/* 1. ACTIVE SUBSCRIPTION / PLAN CARD */}
         {mounted && subDetails ? (
           <div
-            className="bg-[#fffdf5] border border-amber-200/90 rounded-2xl p-6 relative overflow-hidden shadow-2xs animate-fade-in-up"
-            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+            className="bg-gradient-to-r from-[#fffbf0] via-[#fffdfa] to-[#ffffff] border border-amber-200/80 rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xs"
           >
             {/* Top Right Ribbon Badge */}
-            <div className={`absolute top-0 right-0 px-3.5 py-1 text-slate-950 font-black text-[10px] uppercase tracking-wider rounded-bl-xl shadow-2xs flex items-center gap-1.5 ${subscription?.isTrial ? (subscription.status === "EXPIRED" ? "bg-rose-600 text-white" : "bg-purple-600 text-white") : (subDetails.status === "Active" ? "bg-[#fbbf24]" : "bg-rose-500 text-white")}`}>
-              <Crown size={12} className={`fill-current ${(!subscription?.isTrial && subDetails.status === "Active") ? "text-slate-950" : "text-white"}`} />
+            <div className={`absolute top-0 right-0 px-4 py-1.5 font-black text-[11px] uppercase tracking-wider rounded-bl-2xl shadow-2xs flex items-center gap-1.5 ${
+              subscription?.isTrial
+                ? subscription.status === "EXPIRED"
+                  ? "bg-rose-600 text-white"
+                  : "bg-[#7c3aed] text-white"
+                : subDetails.status === "Active"
+                ? "bg-[#fbbf24] text-slate-950"
+                : "bg-rose-500 text-white"
+            }`}>
+              <Crown size={13} className={`fill-current ${(!subscription?.isTrial && subDetails.status === "Active") ? "text-slate-950" : "text-white"}`} />
               <span>
                 {subscription?.isTrial
                   ? subscription.status === "EXPIRED"
@@ -430,251 +436,70 @@ export default function GeneralSettingsPage() {
             </div>
 
             {/* Top Title & Price Section */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-full bg-[#fde68a] text-slate-950 flex items-center justify-center shrink-0 font-black shadow-2xs">
-                  <Crown size={22} className="fill-slate-950 text-slate-950" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-[#fde68a] text-slate-950 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Crown size={24} className="fill-slate-950 text-slate-950" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-black text-slate-900 leading-tight">
-                      {subDetails.title}
+                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block mb-0.5">
+                    YOUR PLAN
+                  </span>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                      {subDetails.title.replace(/ Plan$/i, "")}
                     </h2>
                     {subDetails.status === "Active" && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 bg-emerald-100 text-emerald-700 border-emerald-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>✓ Active</span>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200/80">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Active</span>
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  <p className="text-xs font-medium text-slate-500 mt-1">
                     {subDetails.type} • {subDetails.branches}
                   </p>
-
-                  {subscription?.isTrial && subscription.status !== "EXPIRED" && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-purple-50 text-purple-700 border-purple-200 shadow-2xs">
-                        <span className="flex items-center gap-1.5">
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-600"></span>
-                          </span>
-                          <span className="text-purple-950 font-black">Trial Status: Active</span>
-                        </span>
-                        {(subscription?.end_date || userProfile?.planExpiresAt) && (
-                          <>
-                            <span className="text-purple-300 hidden sm:inline">•</span>
-                            <span className="font-semibold text-purple-800 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-purple-600 inline shrink-0" />
-                              <span>Valid Till: {formatDateTime(subscription?.end_date || userProfile?.planExpiresAt)}</span>
-                            </span>
-                          </>
-                        )}
-                        <span className="text-purple-300 hidden sm:inline">•</span>
-                        <span className="bg-purple-200/80 text-purple-950 font-extrabold px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 shadow-2xs">
-                          <Clock className="w-3.5 h-3.5 text-purple-700 shrink-0" />
-                          <span>{trialTimeRemaining}</span>
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
 
-              <div className="text-left sm:text-right bg-white px-4 py-2 rounded-xl border border-amber-100 shadow-2xs shrink-0">
+              {/* Plan Price Box */}
+              <div className="text-left sm:text-right bg-white/90 backdrop-blur-xs px-5 py-3 rounded-2xl border border-amber-100 shadow-2xs shrink-0 self-start sm:self-auto">
                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
                   PLAN PRICE
                 </p>
-                <p className="text-xl font-black text-amber-600">
+                <p className="text-2xl font-black text-[#d97706] tracking-tight mt-0.5">
                   {subDetails.price} <span className="text-xs font-medium text-slate-400">/mo</span>
                 </p>
               </div>
             </div>
 
-            {/* Plan Validity Timeline & Remaining Time Progress Bar */}
-            {timeline && (
-              <div className="bg-white rounded-xl border border-amber-200/90 p-4 sm:p-5 mb-5 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/70 shadow-2xs">
-                      <Calendar className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                        <span>Plan Validity & Timeline</span>
-                      </h3>
-                      <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                        {timeline.isExpired
-                          ? "Validity ended • Please renew to maintain uninterrupted access"
-                          : `Active billing cycle duration: ${timeline.totalDays} Days`}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Remaining Days Badge */}
-                  <div className="self-start sm:self-auto shrink-0">
-                    <div
-                      className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 border shadow-2xs ${
-                        timeline.isExpired
-                          ? "bg-rose-50 text-rose-700 border-rose-200"
-                          : timeline.remainingDays <= 5
-                          ? "bg-amber-50 text-amber-800 border-amber-300 animate-pulse"
-                          : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      }`}
-                    >
-                      {timeline.isExpired ? (
-                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                      ) : (
-                        <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      )}
-                      <span>
-                        {timeline.isExpired
-                          ? "Plan Expired"
-                          : `${timeline.remainingDays} ${timeline.remainingDays === 1 ? "Day" : "Days"} Remaining`}
-                      </span>
-                    </div>
-                  </div>
+            {/* Trial Status Pills Row */}
+            {subscription?.isTrial && subscription.status !== "EXPIRED" && (
+              <div className="flex flex-wrap items-center gap-2.5 mt-3 pt-1">
+                <div className="px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-[#f5f3ff] text-[#7c3aed] border-purple-200/90 flex items-center gap-2 shadow-2xs">
+                  <Clock className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+                  <span>Trial Active</span>
                 </div>
 
-                {/* Progress Bar & Indicators */}
-                <div className="pt-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold flex-wrap gap-2">
-                    <span className="text-slate-600 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
-                      <span>Time Elapsed:</span>
-                      <strong className="text-slate-900 font-extrabold">{timeline.elapsedDays} Days ({timeline.percentElapsed}%)</strong>
-                    </span>
-                    <span className="text-slate-600 flex items-center gap-1.5">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          timeline.isExpired
-                            ? "bg-rose-500"
-                            : timeline.remainingDays <= 5
-                            ? "bg-amber-500"
-                            : "bg-emerald-500"
-                        }`}
-                      ></span>
-                      <span>Remaining:</span>
-                      <strong
-                        className={
-                          timeline.isExpired
-                            ? "text-rose-600 font-black"
-                            : timeline.remainingDays <= 5
-                            ? "text-amber-700 font-black"
-                            : "text-emerald-700 font-black"
-                        }
-                      >
-                        {timeline.isExpired ? "0 Days (0%)" : `${timeline.remainingDays} Days (${timeline.percentRemaining}%)`}
-                      </strong>
-                    </span>
+                {(subscription?.end_date || userProfile?.planExpiresAt) && (
+                  <div className="px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-[#f5f3ff] text-[#7c3aed] border-purple-200/90 flex items-center gap-2 shadow-2xs">
+                    <Calendar className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+                    <span>Valid Till: {formatDateTime(subscription?.end_date || userProfile?.planExpiresAt)}</span>
                   </div>
+                )}
 
-                  {/* Progress Bar Track */}
-                  <div className="relative w-full h-3.5 bg-slate-100/90 rounded-full overflow-hidden p-0.5 border border-slate-200/90 shadow-inner">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ease-out shadow-xs ${
-                        timeline.isExpired
-                          ? "bg-rose-500 w-full"
-                          : timeline.remainingDays <= 5
-                          ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400"
-                          : "bg-gradient-to-r from-emerald-400 via-teal-400 to-blue-600"
-                      }`}
-                      style={{ width: `${Math.max(timeline.percentElapsed, 3)}%` }}
-                    />
+                {trialTimeRemaining && (
+                  <div className="px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-[#f5f3ff] text-[#7c3aed] border-purple-200/90 flex items-center gap-2 shadow-2xs">
+                    <Hourglass className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+                    <span>{trialTimeRemaining}</span>
                   </div>
-
-                  {/* Connected Timeline Milestones */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
-                    {/* Start Point */}
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200 mt-0.5 shadow-2xs">
-                        <Check size={12} className="stroke-[3]" />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Purchased / Started
-                        </span>
-                        <span className="font-black text-slate-800 text-xs sm:text-[13px] mt-0.5">
-                          {timeline.formattedStart}
-                        </span>
-                        {timeline.startTime && (
-                          <span className="text-[10px] font-semibold text-slate-400">
-                            {timeline.startTime}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Middle Indicator */}
-                    <div className="hidden sm:flex flex-col items-center justify-center text-center bg-slate-50/80 px-3 py-1.5 rounded-lg border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        Cycle Progress
-                      </span>
-                      <span className="text-xs font-black text-slate-700 mt-0.5">
-                        {timeline.isExpired ? "100% Completed" : `${timeline.percentElapsed}% Elapsed`}
-                      </span>
-                    </div>
-
-                    {/* End Point */}
-                    <div className="flex items-start justify-end gap-2.5 text-right">
-                      <div className="flex flex-col items-end">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Expiry / Renewal
-                        </span>
-                        <span className={`font-black text-xs sm:text-[13px] mt-0.5 ${timeline.isExpired ? "text-rose-600" : "text-slate-800"}`}>
-                          {timeline.formattedEnd}
-                        </span>
-                        {timeline.endTime && (
-                          <span className="text-[10px] font-semibold text-slate-400">
-                            {timeline.endTime}
-                          </span>
-                        )}
-                      </div>
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border mt-0.5 shadow-2xs ${timeline.isExpired ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-blue-100 text-blue-700 border-blue-200"}`}>
-                        <CalendarDays size={12} className="stroke-[2.5]" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             )}
-
-            {/* Features Box */}
-            <div className="bg-white rounded-xl border border-amber-100/90 p-4 mb-5 shadow-2xs">
-              <p className="text-[11px] font-black tracking-wider text-slate-700 uppercase flex items-center gap-1.5 mb-3">
-                <Sparkles size={13} className="text-amber-500 fill-amber-500" />
-                <span>INCLUDED FEATURES & LIMITS</span>
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-semibold text-slate-700">
-                {subDetails.features.map((feat, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                      <CheckCircle2 size={12} className="text-emerald-600" />
-                    </div>
-                    <span>{feat}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Action Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-              <p className="text-xs text-slate-500 font-medium">
-                Want to unlock more branches, website features, or AI event poster credits?
-              </p>
-              <Link
-                href="/pricing"
-                className="px-5 py-2.5 bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black text-xs rounded-xl transition-all shadow-2xs flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <span>Upgrade / Change Plan</span>
-                <ArrowRight size={14} />
-              </Link>
-            </div>
           </div>
         ) : (
           <div
-            className="bg-white rounded-2xl p-6 mb-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden animate-fade-in-up"
-            style={{ animationFillMode: 'both', animationDelay: '0ms' }}
+            className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
@@ -695,19 +520,247 @@ export default function GeneralSettingsPage() {
           </div>
         )}
 
-        {/* 2. PERSONAL DETAILS CARD */}
+        {/* 2. PLAN VALIDITY & TIMELINE CARD */}
+        {mounted && timeline && (
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-2xs space-y-5">
+            {/* Timeline Header Row */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/60 shadow-2xs">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 leading-tight">
+                    Plan Validity & Timeline
+                  </h3>
+                  <p className="text-xs font-medium text-slate-400 mt-0.5">
+                    {timeline.isExpired
+                      ? "Validity ended • Please renew to maintain uninterrupted access"
+                      : `Active billing cycle duration: ${timeline.totalDays} Days`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Remaining Days Badge */}
+              <div className="self-start sm:self-auto shrink-0">
+                <div
+                  className={`px-3.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border shadow-2xs ${
+                    timeline.isExpired
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : timeline.remainingDays <= 5
+                      ? "bg-amber-50 text-amber-800 border-amber-300 animate-pulse"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+                  }`}
+                >
+                  {timeline.isExpired ? (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  ) : (
+                    <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  )}
+                  <span>
+                    {timeline.isExpired
+                      ? "Plan Expired"
+                      : `${timeline.remainingDays} ${timeline.remainingDays === 1 ? "Day" : "Days"} Remaining`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Progress Indicators & Track */}
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between text-xs font-semibold flex-wrap gap-2">
+                <span className="text-slate-600 flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+                  <span>Time Elapsed:</span>
+                  <strong className="text-slate-900 font-extrabold">{timeline.elapsedDays} Days ({timeline.percentElapsed}%)</strong>
+                </span>
+                <span className="text-slate-600 flex items-center gap-2">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      timeline.isExpired
+                        ? "bg-rose-500"
+                        : timeline.remainingDays <= 5
+                        ? "bg-amber-500"
+                        : "bg-emerald-500"
+                    }`}
+                  ></span>
+                  <span>Remaining:</span>
+                  <strong
+                    className={
+                      timeline.isExpired
+                        ? "text-rose-600 font-black"
+                        : timeline.remainingDays <= 5
+                        ? "text-amber-700 font-black"
+                        : "text-slate-900 font-extrabold"
+                    }
+                  >
+                    {timeline.isExpired ? "0 Days (0%)" : `${timeline.remainingDays} Days (${timeline.percentRemaining}%)`}
+                  </strong>
+                </span>
+              </div>
+
+              {/* Progress Bar Track with % at right */}
+              <div className="flex items-center gap-3">
+                <div className="relative flex-1 h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ease-out ${
+                      timeline.isExpired
+                        ? "bg-rose-500 w-full"
+                        : timeline.remainingDays <= 5
+                        ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400"
+                        : "bg-gradient-to-r from-[#10b981] via-[#06b6d4] to-[#2563eb]"
+                    }`}
+                    style={{ width: `${Math.max(timeline.percentElapsed, 2)}%` }}
+                  />
+                </div>
+                <span className="text-xs font-black text-slate-700 shrink-0">
+                  {timeline.percentElapsed}%
+                </span>
+              </div>
+            </div>
+
+            {/* 3 Milestone Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+              {/* Box 1: Purchased / Started */}
+              <div className="bg-[#fcfdfe] border border-slate-100 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    PURCHASED / STARTED
+                  </span>
+                  <span className="text-sm font-black text-slate-800 block mt-0.5">
+                    {timeline.formattedStart}
+                  </span>
+                  {timeline.startTime && (
+                    <span className="text-[11px] font-medium text-slate-400 block">
+                      {timeline.startTime}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Box 2: Cycle Progress */}
+              <div className="bg-[#fcfdfe] border border-slate-100 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 border border-purple-100">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    CYCLE PROGRESS
+                  </span>
+                  <span className="text-sm font-black text-slate-800 block mt-0.5">
+                    {timeline.percentElapsed}% Elapsed
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400 block">
+                    {timeline.elapsedDays} of {timeline.totalDays} days
+                  </span>
+                </div>
+              </div>
+
+              {/* Box 3: Expiry / Renewal */}
+              <div className="bg-[#fcfdfe] border border-slate-100 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    EXPIRY / RENEWAL
+                  </span>
+                  <span className={`text-sm font-black block mt-0.5 ${timeline.isExpired ? "text-rose-600" : "text-slate-800"}`}>
+                    {timeline.formattedEnd}
+                  </span>
+                  {timeline.endTime && (
+                    <span className="text-[11px] font-medium text-slate-400 block">
+                      {timeline.endTime}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 3. INCLUDED FEATURES & LIMITS CARD (Featuring public/profile.png) */}
+        {mounted && subDetails && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-2xs">
+              {/* Header */}
+              <div className="flex items-center justify-between gap-3 mb-5 pb-1">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
+                    Included Features & Limits
+                  </h3>
+                </div>
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/70 flex items-center gap-1.5 shadow-2xs">
+                  ⭐ Everything you need to grow
+                </span>
+              </div>
+
+              {/* Features List + Profile Illustration Graphic */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                {/* Features 2 columns */}
+                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-y-3.5 gap-x-6 text-xs font-semibold text-slate-700">
+                  {subDetails.features.map((feat, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200">
+                        <Check size={11} className="stroke-[3]" />
+                      </div>
+                      <span>{feat}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Right: profile.png graphic from public folder */}
+                <div className="lg:col-span-4 flex justify-center lg:justify-end">
+                  <Image
+                    src="/profile.png"
+                    alt="Grow Your Practice"
+                    width={560}
+                    height={300}
+                    priority
+                    className="w-full max-w-[260px] sm:max-w-[280px] h-auto object-contain rounded-2xl drop-shadow-xs hover:scale-[1.02] transition-transform duration-200"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Upgrade Banner Bar */}
+            <div className="bg-[#fffdf5] border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <div className="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                  i
+                </div>
+                <p className="text-xs font-semibold text-slate-600">
+                  Want to unlock more branches, website features, or AI event poster credits?
+                </p>
+              </div>
+              <Link
+                href="/pricing"
+                className="px-5 py-2.5 bg-[#fbbf24] hover:bg-[#f59e0b] text-slate-950 font-black text-xs rounded-xl transition-all shadow-2xs flex items-center gap-2 shrink-0 cursor-pointer"
+              >
+                <Zap size={14} className="fill-slate-950 text-slate-950" />
+                <span>Upgrade / Change Plan</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* 4. PERSONAL DETAILS CARD */}
         <div
-          className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs animate-fade-in-up"
-          style={{ animationFillMode: 'both', animationDelay: '100ms' }}
+          className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs"
         >
           <form onSubmit={handleCombinedSubmit} className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2">
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                   <User size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900 leading-tight">
+                  <h2 className="text-lg font-black text-slate-900 leading-tight">
                     Personal Details
                   </h2>
                   <p className="text-xs font-medium text-slate-400 mt-0.5">
@@ -715,8 +768,9 @@ export default function GeneralSettingsPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
-                <ShieldCheck size={14} /> Your information is secure
+              <div className="flex items-center gap-1.5 px-3.5 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0 self-start sm:self-auto">
+                <ShieldCheck size={14} className="text-emerald-600" />
+                <span>Your information is secure</span>
               </div>
             </div>
 
@@ -727,7 +781,7 @@ export default function GeneralSettingsPage() {
                   <User className="absolute left-3.5 text-slate-400 w-4 h-4" />
                   <input
                     type="text"
-                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
                     value={personalForm.first_name}
                     onChange={(e) =>
                       setPersonalForm({ ...personalForm, first_name: e.target.value })
@@ -743,7 +797,7 @@ export default function GeneralSettingsPage() {
                   <User className="absolute left-3.5 text-slate-400 w-4 h-4" />
                   <input
                     type="text"
-                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
                     value={personalForm.last_name}
                     onChange={(e) =>
                       setPersonalForm({ ...personalForm, last_name: e.target.value })
@@ -762,7 +816,7 @@ export default function GeneralSettingsPage() {
                   <input
                     type="text"
                     maxLength={10}
-                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
                     value={personalForm.phone}
                     onChange={(e) =>
                       setPersonalForm({
@@ -770,7 +824,7 @@ export default function GeneralSettingsPage() {
                         phone: e.target.value.replace(/\D/g, ""),
                       })
                     }
-                    placeholder="9632587410"
+                    placeholder="8735035021"
                   />
                 </div>
               </div>
@@ -781,7 +835,7 @@ export default function GeneralSettingsPage() {
                   <Mail className="absolute left-3.5 text-slate-400 w-4 h-4" />
                   <input
                     type="email"
-                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
                     value={emailForm.email}
                     onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
                     placeholder="parthvaghela1407@gmail.com"
@@ -798,10 +852,10 @@ export default function GeneralSettingsPage() {
                 <Building2 className="absolute left-3.5 text-slate-400 w-4 h-4" />
                 <input
                   type="text"
-                  className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
                   value={orgForm.name}
                   onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
-                  placeholder="Parth Dental Clinic"
+                  placeholder="Parth Smile Clinic"
                 />
               </div>
             </div>
@@ -810,7 +864,7 @@ export default function GeneralSettingsPage() {
               <button
                 type="submit"
                 disabled={savingCombined || isReadOnly}
-                className="px-6 py-2.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-extrabold text-xs rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-black text-xs rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 {savingCombined ? (
                   <Loader2 size={15} className="animate-spin" />
