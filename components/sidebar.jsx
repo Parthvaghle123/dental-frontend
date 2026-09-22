@@ -29,7 +29,8 @@ import {
   Globe,
   User,
   MessageSquare,
-  Zap
+  Zap,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -266,6 +267,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     { href: "/dashboard/finance", icon: DollarSign, label: "Finance", feature: "finance_mgmt" },
     { href: "/dashboard/internships", icon: GraduationCap, label: "Hiring", feature: "staff_mgmt" },
     { href: "/dashboard/website", icon: Globe, label: "Website", feature: "website" },
+    { href: "/dashboard/festival-posters", icon: Sparkles, label: "Festival Posters" },
   ];
 
   const settingsItems = [
