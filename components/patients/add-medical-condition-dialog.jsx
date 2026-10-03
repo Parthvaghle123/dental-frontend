@@ -13,7 +13,7 @@ import {
   Info
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 export default function AddMedicalConditionDialog({ isOpen, onClose, onSuccess, patientId, editRecord }) {
@@ -68,19 +68,26 @@ export default function AddMedicalConditionDialog({ isOpen, onClose, onSuccess, 
         : `/patients/${patientId}/medical-conditions`;
       const method = editRecord ? "PUT" : "POST";
 
+      const payload = {
+        condition_id: formData.condition_id,
+        notes: formData.notes?.trim() || null,
+      };
+
       const res = await apiFetch(url, {
         method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
 
       if (res.ok) {
         toast.success(`Medical condition ${editRecord ? "updated" : "added"} successfully!`);
-        if (onSuccess) onSuccess();
+        globalApiCache.invalidate(`/patients/${patientId}/medical-conditions`);
+        globalApiCache.invalidate(`/patients/${patientId}`);
+        if (onSuccess) await onSuccess();
         onClose();
       } else {
         toast.error(data.message || `Failed to ${editRecord ? "update" : "add"} medical condition.`);

@@ -20,7 +20,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
@@ -346,6 +346,11 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
       if (res.ok) {
         const data = await res.json();
         toast.success("Patient updated successfully!");
+        if (patientData?.id) {
+          globalApiCache.invalidate(`/patients/${patientData.id}`);
+          globalApiCache.invalidate(`/patients/${patientData.id}/medical-conditions`);
+        }
+        globalApiCache.invalidate("/patients");
         onSuccess?.(data.data || data);
         onClose();
       } else {

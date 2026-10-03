@@ -6,7 +6,7 @@ import {
   ShieldAlert, Plus, Loader2, Trash2, FileText, AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import AddMedicalConditionDialog from "@/components/patients/add-medical-condition-dialog";
 import { formatDate } from "@/lib/consultation-constants";
@@ -26,7 +26,9 @@ export default function MedicalHistoryTab({ patientId, conditions = [], onRefres
       });
       if (res.ok) {
         toast.success("Medical condition removed.");
-        if (onRefresh) onRefresh();
+        globalApiCache.invalidate(`/patients/${patientId}/medical-conditions`);
+        globalApiCache.invalidate(`/patients/${patientId}`);
+        if (onRefresh) await onRefresh();
       } else {
         const data = await res.json();
         toast.error(data.message || "Failed to remove condition.");

@@ -267,7 +267,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     { href: "/dashboard/finance", icon: DollarSign, label: "Finance", feature: "finance_mgmt" },
     { href: "/dashboard/internships", icon: GraduationCap, label: "Hiring", feature: "staff_mgmt" },
     { href: "/dashboard/website", icon: Globe, label: "Website", feature: "website" },
-    // { href: "/dashboard/festival-posters", icon: Sparkles, label: "Festival Posters" },
+    { href: "/dashboard/festival-posters", icon: Sparkles, label: "Festival Posters" },
   ];
 
   const settingsItems = [
@@ -333,7 +333,11 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   });
 
 
-  const SidebarContent = () => (
+  React.useEffect(() => {
+    setIsMobileOpen(false);
+  }, [pathname]);
+
+  const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-white border-r border-gray-200">
       {/* Logo */}
       <div className={cn("px-6 border-b border-gray-200 h-[68px] flex items-center justify-between", isCollapsed && "px-0 justify-center")}>
@@ -609,12 +613,12 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
               <X size={24} />
             </Button>
           </div>
-          <SidebarContent />
+          {renderSidebarContent()}
         </div>
 
         {/* Desktop Sidebar */}
         <div className={cn("hidden lg:block shrink-0 transition-all duration-300 relative z-20", isCollapsed ? "w-20" : "w-72")}>
-          <SidebarContent />
+          {renderSidebarContent()}
         </div>
 
         {/* Main Content */}

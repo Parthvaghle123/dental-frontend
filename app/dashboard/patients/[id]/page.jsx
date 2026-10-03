@@ -218,6 +218,7 @@ export default function PatientHubPage() {
   const [showBookAppointmentModal, setShowBookAppointmentModal] = useState(false);
   const [showCreateInvoiceModal, setShowCreateInvoiceModal] = useState(false);
   const [showEditPatientModal, setShowEditPatientModal] = useState(false);
+  const [activeBranchId, setActiveBranchId] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') || '' : ''));
 
   // Form states for new consultation
   const [branches, setBranches] = useState([]);
@@ -271,15 +272,58 @@ export default function PatientHubPage() {
     }
   };
 
+  // Listen to branch change events from sidebar / header in real time
   useEffect(() => {
-    if (showNewConsultationModal && branches.length > 0 && !consultationForm.branch_id) {
-      const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+    const handleBranchChanged = () => {
+      if (typeof window !== "undefined") {
+        const storedId = localStorage.getItem("active_branch_id") || "";
+        setActiveBranchId(storedId);
+
+        // Update consultation form branch to the new active branch
+        if (storedId && storedId !== "all") {
+          setConsultationForm(prev => ({
+            ...prev,
+            branch_id: storedId,
+            doctor_id: ""
+          }));
+        } else if (branches.length > 0) {
+          const patientBranchId = patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
+          const defaultBranch = (patientBranchId && branches.find(b => b.id === patientBranchId))
+            ? patientBranchId
+            : branches[0]?.id || "";
+          setConsultationForm(prev => ({
+            ...prev,
+            branch_id: defaultBranch,
+            doctor_id: ""
+          }));
+        }
+
+        // Dynamically reload all tab data for this patient with fresh content
+        loadAllData(true);
+      }
+    };
+
+    window.addEventListener("branchChanged", handleBranchChanged);
+    return () => {
+      window.removeEventListener("branchChanged", handleBranchChanged);
+    };
+  }, [branches, patient]);
+
+  // Sync consultationForm.branch_id when consultation modal opens
+  useEffect(() => {
+    if (showNewConsultationModal && branches.length > 0) {
+      const storedId = (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null) || activeBranchId;
       const patientBranchId = patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
-      const defaultBranch = (storedId && storedId !== "all" && branches.find(b => b.id === storedId)) ? storedId : 
-                           (patientBranchId && branches.find(b => b.id === patientBranchId) ? patientBranchId : branches[0].id);
-      setConsultationForm(prev => ({ ...prev, branch_id: defaultBranch }));
+      const defaultBranch = (storedId && storedId !== "all" && branches.find(b => b.id === storedId))
+        ? storedId
+        : (patientBranchId && branches.find(b => b.id === patientBranchId) ? patientBranchId : branches[0]?.id || "");
+      
+      setConsultationForm(prev => ({
+        ...prev,
+        branch_id: defaultBranch
+      }));
     }
-  }, [showNewConsultationModal, branches, patient]);
+  }, [showNewConsultationModal, branches, patient, activeBranchId]);
 
   // Automatically adjust selected doctor when the branch changes to ensure only doctors of the selected branch are selected
   useEffect(() => {
@@ -588,6 +632,9 @@ export default function PatientHubPage() {
 
   const fetchMedicalConditions = async (skipCache = false) => {
     try {
+      if (skipCache) {
+        globalApiCache.invalidate(`/patients/${patientId}/medical-conditions`);
+      }
       const res = await apiFetch(`/patients/${patientId}/medical-conditions`, { skipCache });
       if (res.ok) {
         const data = await res.json();
@@ -743,51 +790,117 @@ export default function PatientHubPage() {
   return (
     <div className="space-y-6 pb-8 font-sans">
       {/* Header Card */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 md:p-6">
-        <div className="flex flex-col md:flex-row items-center gap-4">
-          <div className="flex flex-col md:flex-row items-center gap-4 flex-1 w-full">
-            <div className="w-20 h-20 md:w-24 md:h-24 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center shrink-0">
-              <User size={40} strokeWidth={1.5} className="md:w-12 md:h-12 w-10 h-10" />
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 md:p-6 relative overflow-hidden">
+        {/* Subtle decorative background glow */}
+        <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-blue-50/60 via-indigo-50/30 to-transparent rounded-full blur-2xl pointer-events-none -mr-20 -mt-20" />
+
+        <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6 relative z-10">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 flex-1 w-full text-center sm:text-left">
+            {/* Avatar with Initials & Status Dot */}
+            <div className="relative shrink-0">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 text-white font-bold text-xl sm:text-2xl rounded-2xl flex items-center justify-center shadow-md shadow-blue-500/20 ring-4 ring-blue-50/80 tracking-wider">
+                {((patient.first_name?.[0] || "") + (patient.last_name?.[0] || "")).toUpperCase() || (
+                  <User size={32} strokeWidth={2} />
+                )}
+              </div>
+              <div
+                className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center ${
+                  patient.is_active ? "bg-emerald-500 shadow-xs shadow-emerald-500/40" : "bg-slate-400"
+                }`}
+                title={patient.is_active ? "Active Patient" : "Inactive Patient"}
+              >
+                <div className="w-1.5 h-1.5 rounded-full bg-white" />
+              </div>
             </div>
-            <div className="text-center md:text-left">
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight flex items-center justify-center md:justify-start gap-2">
-                {patient.first_name} {patient.last_name}
-              </h1>
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-3 mt-2 text-sm text-gray-500">
-                <span className="font-mono font-bold text-gray-700">
-                  #{patient.file_number || "N/A"}
+
+            <div className="space-y-2.5 flex-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 justify-center sm:justify-start">
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                  {patient.first_name} {patient.last_name}
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold w-fit mx-auto sm:mx-0 ${
+                    patient.is_active
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                      : "bg-slate-100 text-slate-600 border border-slate-200"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      patient.is_active ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                    }`}
+                  />
+                  {patient.is_active ? "Active Patient" : "Inactive Patient"}
                 </span>
-                <span className="text-gray-300 hidden sm:inline">•</span>
-                {patient.age && <span>{patient.age} yrs</span>}
-                <span className="text-gray-300 hidden sm:inline">•</span>
-                {patient.gender && <span>{patient.gender}</span>}
-                <span className="text-gray-300 hidden sm:inline">•</span>
+              </div>
+
+              {/* Patient Meta Badges Strip */}
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                {/* File Number */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200/80">
+                  <span className="text-slate-400 font-medium">ID</span>
+                  <span className="font-mono">#{patient.file_number || "N/A"}</span>
+                </div>
+
+                {/* Age */}
+                {patient.age && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-blue-50/90 text-blue-700 border border-blue-100/90">
+                    <Calendar size={13} className="text-blue-500" />
+                    <span>{patient.age} Yrs</span>
+                  </div>
+                )}
+
+                {/* Gender */}
+                {patient.gender && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-purple-50/90 text-purple-700 border border-purple-100/90 capitalize">
+                    <User size={13} className="text-purple-500" />
+                    <span>{patient.gender}</span>
+                  </div>
+                )}
+
+                {/* Mobile Phone */}
                 {patient.mobile && (
-                  <span className="flex items-center gap-1 w-full sm:w-auto justify-center md:justify-start mt-1 sm:mt-0">
-                    <Phone size={14} />
-                    {patient.mobile}
-                  </span>
+                  <a
+                    href={`tel:${patient.mobile}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-emerald-50/90 text-emerald-700 border border-emerald-100/90 hover:bg-emerald-100 hover:border-emerald-200 transition-all group"
+                  >
+                    <Phone size={13} className="text-emerald-600 group-hover:scale-110 transition-transform" />
+                    <span>{patient.mobile}</span>
+                  </a>
+                )}
+
+                {/* City */}
+                {patient.city && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-amber-50/90 text-amber-800 border border-amber-100/90">
+                    <MapPin size={13} className="text-amber-500" />
+                    <span>{patient.city}</span>
+                  </div>
                 )}
               </div>
             </div>
           </div>
-          <div className="shrink-0 flex flex-col items-center justify-center mt-4 md:mt-0 gap-2">
+
+          {/* Action Buttons */}
+          <div className="shrink-0 flex sm:flex-row md:flex-col items-center justify-center w-full md:w-auto gap-2">
             <Button
               disabled={isReadOnly}
-              variant="outline"
-              onClick={handleToggleStatus}
-              className={`w-full font-semibold rounded-xl px-5 py-2.5 h-auto text-sm border-2 ${patient.is_active ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-600 hover:bg-green-50'} disabled:opacity-50 disabled:cursor-not-allowed`}
+              onClick={() => setShowEditPatientModal(true)}
+              className="w-full sm:w-auto md:w-full font-semibold rounded-xl px-4 py-2.5 h-auto text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {patient.is_active ? 'Inactive Patient' : 'Active Patient'}
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Patient
             </Button>
             <Button
               disabled={isReadOnly}
               variant="outline"
-              onClick={() => setShowEditPatientModal(true)}
-              className="w-full font-semibold rounded-xl px-5 py-2.5 h-auto text-sm border-2 border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={handleToggleStatus}
+              className={`w-full sm:w-auto md:w-full font-semibold rounded-xl px-4 py-2.5 h-auto text-xs border transition-all ${
+                patient.is_active
+                  ? "border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200"
+                  : "border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300"
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
             >
-              <Edit3 className="h-4 w-4" />
-              Edit Patient
+              {patient.is_active ? "Mark Inactive" : "Mark Active"}
             </Button>
           </div>
         </div>
@@ -1082,7 +1195,7 @@ export default function PatientHubPage() {
             onClose={() => setShowCreateTreatmentPlanModal(false)}
             patientId={patientId}
             branchId={(() => {
-              const activeBranch = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
+              const activeBranch = (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null) || activeBranchId;
               if (activeBranch && activeBranch !== "all") return activeBranch;
               return patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
             })()}
@@ -1100,6 +1213,11 @@ export default function PatientHubPage() {
             isOpen={showBookAppointmentModal}
             onClose={() => setShowBookAppointmentModal(false)}
             prefilledPatientId={patientId}
+            prefilledBranchId={(() => {
+              const activeBranch = (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null) || activeBranchId;
+              if (activeBranch && activeBranch !== "all") return activeBranch;
+              return patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
+            })()}
             onSuccess={async () => {
               await fetchAppointments(true);
               setActiveTab("appointments");
@@ -1128,7 +1246,11 @@ export default function PatientHubPage() {
             isOpen={showCreateInvoiceModal}
             onClose={() => setShowCreateInvoiceModal(false)}
             patientId={patientId}
-            patientBranchId={patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id}
+            patientBranchId={(() => {
+              const activeBranch = (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null) || activeBranchId;
+              if (activeBranch && activeBranch !== "all") return activeBranch;
+              return patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
+            })()}
             onSuccess={async (newInvoice) => {
               setShowCreateInvoiceModal(false);
               await fetchInvoices(true);
@@ -1149,7 +1271,10 @@ export default function PatientHubPage() {
             branches={branches}
             onSuccess={async () => {
               setShowEditPatientModal(false);
-              await fetchPatient(true);
+              await Promise.all([
+                fetchPatient(true),
+                fetchMedicalConditions(true),
+              ]);
             }}
           />
         )}
