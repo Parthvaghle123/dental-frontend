@@ -121,10 +121,13 @@ export default function TreatmentPlanDetailPage() {
         const planData = data.data || data;
         setPlan(planData);
         if (typeof window !== 'undefined') {
-          const planTitle = planData.title || "Treatment Plan";
-          sessionStorage.setItem(`breadcrumb_${planData.id}`, planTitle);
+          const patientName = planData.patient 
+            ? `${planData.patient.first_name || ''} ${planData.patient.last_name || ''}`.trim()
+            : (planData.patient_name || "");
+          const planLabel = patientName ? `Treatment Plan: ${patientName}` : (planData.title || "Treatment Plan");
+          sessionStorage.setItem(`breadcrumb_${planData.id}`, planLabel);
           window.dispatchEvent(new CustomEvent('breadcrumb-update', {
-            detail: { segment: planData.id, label: planTitle }
+            detail: { segment: planData.id, label: planLabel }
           }));
         }
 

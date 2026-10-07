@@ -158,8 +158,8 @@ export default function ConsultationDetailPage() {
         setConsultation(consultationData);
         if (typeof window !== 'undefined') {
           const patientName = consultationData.patient 
-            ? `${consultationData.patient.first_name} ${consultationData.patient.last_name}`
-            : "";
+            ? `${consultationData.patient.first_name || ''} ${consultationData.patient.last_name || ''}`.trim()
+            : (consultationData.patient_name || "");
           const labelText = patientName ? `Consultation: ${patientName}` : "Consultation";
           sessionStorage.setItem(`breadcrumb_${consultationData.id}`, labelText);
           window.dispatchEvent(new CustomEvent('breadcrumb-update', { 

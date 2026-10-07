@@ -676,19 +676,37 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                     // Don't show dashboard twice
                     if (segment === 'dashboard') return;
 
-                    // Skip plural sections if followed by an ID
+                    // For consultation, treatment plan, or invoice detail pages, inject 'Patients' breadcrumb first
                     if (['consultations', 'treatment-plans', 'invoices'].includes(segment) && index < segments.length - 1) {
+                      breadcrumbs.push(
+                        <React.Fragment key="/dashboard/patients">
+                          <span className="text-gray-300 font-light">/</span>
+                          <Link href="/dashboard/patients" className="hover:text-blue-600 transition-colors">
+                            Patients
+                          </Link>
+                        </React.Fragment>
+                      );
                       return;
                     }
 
                     const isLast = index === segments.length - 1;
-                    let label = pathLabels[segment] || dynamicLabels[segment] || segment;
+                    let label = pathLabels[segment] || dynamicLabels[segment];
+                    if (!label) {
+                      if (pathname.includes('/consultations/')) label = "Consultation";
+                      else if (pathname.includes('/treatment-plans/')) label = "Treatment Plan";
+                      else if (pathname.includes('/invoices/')) label = "Invoice";
+                      else if (pathname.includes('/patients/')) label = "Patient";
+                      else label = segment;
+                    }
 
                     breadcrumbs.push(
                       <React.Fragment key={href}>
                         <span className="text-gray-300 font-light">/</span>
                         {isLast ? (
-                          <span className="text-gray-900 font-semibold truncate max-w-[200px]">
+                          <span 
+                            className="text-gray-900 font-semibold truncate max-w-[220px] sm:max-w-[320px] md:max-w-[450px]"
+                            title={typeof label === 'string' ? label : undefined}
+                          >
                             {label}
                           </span>
                         ) : (
