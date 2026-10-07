@@ -1756,7 +1756,7 @@ export default function DashboardContent() {
   });
   const [branchFilter, setBranchFilter] = useState("all");
   const [doctorFilter, setDoctorFilter] = useState("all");
-  const [timeFilter, setTimeFilter] = useState("today");
+  const [timeFilter, setTimeFilter] = useState("week");
   const [doctorSchedules, setDoctorSchedules] = useState({});
 
   const [selectedDate, setSelectedDate] = useState(() => {
