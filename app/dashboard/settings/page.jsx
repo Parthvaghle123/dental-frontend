@@ -28,6 +28,14 @@ import {
   AlertCircle,
   Check,
   Zap,
+  Gift,
+  Copy,
+  Share2,
+  Coins,
+  Award,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 export default function GeneralSettingsPage() {
@@ -40,8 +48,67 @@ export default function GeneralSettingsPage() {
   const [mounted, setMounted] = useState(false);
   const [trialTimeRemaining, setTrialTimeRemaining] = useState("");
 
+  const [referralData, setReferralData] = useState(null);
+  const [loadingReferral, setLoadingReferral] = useState(true);
+  const [generatingCode, setGeneratingCode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(null);
+  const [activeCodeIndex, setActiveCodeIndex] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [savingCombined, setSavingCombined] = useState(false);
+
+  const fetchReferralData = async (silent = false) => {
+    try {
+      if (!silent) setLoadingReferral(true);
+      const res = await apiFetch("/referrals/me", { requireAuth: true, skipCache: true });
+      if (res && res.ok) {
+        const json = await res.json();
+        setReferralData(json.data || json);
+      }
+    } catch (err) {
+      console.error("Failed to load referral data:", err);
+    } finally {
+      if (!silent) setLoadingReferral(false);
+    }
+  };
+
+  const handleGenerateCode = async () => {
+    try {
+      setGeneratingCode(true);
+      const res = await apiFetch("/referrals/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        requireAuth: true,
+        skipCache: true,
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || "Failed to generate referral code.");
+      }
+
+      const json = await res.json();
+      toast.success(json.message || "Referral code generated successfully!");
+      await fetchReferralData(true);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("creditsUpdated"));
+      }
+    } catch (err) {
+      toast.error(err.message || "Error generating referral code.");
+    } finally {
+      setGeneratingCode(false);
+    }
+  };
+
+  const handleCopyCode = (code) => {
+    if (!code) return;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      toast.success("Referral code copied to clipboard!");
+      setTimeout(() => setCopiedCode(false), 2500);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 0);
@@ -81,6 +148,8 @@ export default function GeneralSettingsPage() {
             setSubscription(data.data || data);
           }
         }
+
+        await fetchReferralData();
       } catch (err) {
         toast.error("Failed to load settings data.");
       } finally {
@@ -88,7 +157,30 @@ export default function GeneralSettingsPage() {
       }
     };
     fetchData();
-    return () => clearTimeout(timer);
+
+    // Setup real-time credit updates and live background sync
+    const handleUpdate = () => fetchReferralData(true);
+    const handleFocus = () => fetchReferralData(true);
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("creditsUpdated", handleUpdate);
+      window.addEventListener("focus", handleFocus);
+      document.addEventListener("visibilitychange", handleFocus);
+    }
+
+    const pollInterval = setInterval(() => {
+      fetchReferralData(true);
+    }, 8000);
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(pollInterval);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("creditsUpdated", handleUpdate);
+        window.removeEventListener("focus", handleFocus);
+        document.removeEventListener("visibilitychange", handleFocus);
+      }
+    };
   }, []);
 
   const formatDateTime = (dateVal) => {
@@ -875,6 +967,338 @@ export default function GeneralSettingsPage() {
               </button>
             </div>
           </form>
+        </div>
+
+        {/* 5. MY REFERRAL CODE & REFERRAL CREDIT REWARDS */}
+        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
+                <Gift size={22} className="stroke-[2.5]" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                  My Referral Code & Credits
+                </h2>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  Share your referral code with fellow dentists and earn ₹2,000 credit for your next subscription.
+                </p>
+              </div>
+            </div>
+
+            {/* Credit Balance Badge */}
+            <div className="bg-amber-50/90 border border-amber-200/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 shrink-0 self-start sm:self-auto shadow-2xs">
+              <div className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xs">
+                <Coins size={16} />
+              </div>
+              <div>
+                <span className="text-[10px] font-black uppercase text-amber-900/70 tracking-wider block">
+                  Available Credits
+                </span>
+                <span className="text-base font-black text-amber-900 block leading-tight">
+                  {(referralData?.available_credits || 0).toLocaleString()} <span className="text-xs font-bold text-amber-700">(₹{(referralData?.credit_value_inr || 0).toLocaleString()})</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Referral Code Generation & Display Box */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-gradient-to-br from-slate-50 via-white to-blue-50/50 p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
+            {/* Subtle background glow element */}
+            <div className="absolute top-0 right-1/3 -mt-12 w-48 h-48 bg-blue-400/10 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div className="md:col-span-7 space-y-4 relative z-10">
+              {/* Pill Tag */}
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 border border-blue-200/90 text-blue-700 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
+                <Gift size={13} className="text-blue-600" />
+                <span>Doctor Referral Rewards</span>
+              </div>
+
+              {/* Main Headline */}
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                  Invite a Clinic & Get <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">₹2,000 Off</span>
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium mt-1 leading-relaxed">
+                  Help fellow dentists streamline their clinic and earn credits toward your subscription renewals.
+                </p>
+              </div>
+
+              {/* Step by Step Breakdown */}
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-[11px] shrink-0 mt-0.5 shadow-2xs">
+                    1
+                  </div>
+                  <div className="text-xs">
+                    <span className="font-bold text-slate-800">Share your unique code:</span>{" "}
+                    <span className="text-slate-500 font-medium">Send the code on the right to any new dentist or clinic.</span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-[11px] shrink-0 mt-0.5 shadow-2xs">
+                    2
+                  </div>
+                  <div className="text-xs">
+                    <span className="font-bold text-slate-800">Get ₹2,000 Wallet Credits:</span>{" "}
+                    <span className="text-slate-500 font-medium">Once they subscribe, 2,000 credits (₹2,000) are automatically added to your wallet!</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Badges Bar */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold">
+                  <Coins size={11} className="text-amber-600" />
+                  1 Credit = ₹1.00 INR
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
+                  <CheckCircle2 size={11} className="text-emerald-600" />
+                  100% Usable on Plan Renewals
+                </span>
+              </div>
+            </div>
+
+            <div className="md:col-span-5 flex flex-col items-center justify-center">
+              {loadingReferral ? (
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 py-6">
+                  <Loader2 size={16} className="animate-spin text-blue-600" />
+                  <span>Loading referral codes...</span>
+                </div>
+              ) : (() => {
+                const activeCodes = referralData?.active_codes || (referralData?.referral_code ? [referralData.referral_code] : []);
+                const totalActive = activeCodes.length;
+                const safeIndex = totalActive > 0 ? Math.min(Math.max(0, activeCodeIndex), totalActive - 1) : 0;
+                const currentCode = totalActive > 0 ? activeCodes[safeIndex] : null;
+                const canGenerateMore = totalActive < 5 && referralData?.can_generate_more !== false;
+
+                if (totalActive > 0 && currentCode) {
+                  return (
+                    <div className="w-full space-y-3">
+                      {/* Carousel Header / Controls */}
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                          <span>Active Codes:</span>
+                          <strong className="text-slate-900 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md text-xs font-mono">
+                            {totalActive} / 5
+                          </strong>
+                        </span>
+
+                        {totalActive > 1 && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setActiveCodeIndex((prev) => Math.max(0, prev - 1))}
+                              disabled={safeIndex === 0}
+                              aria-label="Previous code"
+                              className="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-700 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <ChevronLeft size={14} />
+                            </button>
+                            <span className="text-[10px] font-extrabold text-slate-600 px-1 font-mono">
+                              {safeIndex + 1} of {totalActive}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setActiveCodeIndex((prev) => Math.min(totalActive - 1, prev + 1))}
+                              disabled={safeIndex >= totalActive - 1}
+                              aria-label="Next code"
+                              className="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-700 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <ChevronRight size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Individual Code Box */}
+                      <div className="p-3 bg-white border-2 border-blue-200 rounded-2xl shadow-sm space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="pl-2">
+                            <span className="text-[9px] font-black text-slate-400 block uppercase tracking-wider">
+                              REFERRAL CODE {totalActive > 1 ? `#${safeIndex + 1}` : ""}
+                            </span>
+                            <span className="font-mono text-lg font-black tracking-widest text-blue-700 select-all block mt-0.5">
+                              {currentCode}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(currentCode)}
+                            className={`px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs shrink-0 ${
+                              copiedCode === currentCode
+                                ? "bg-emerald-600 text-white"
+                                : "bg-blue-600 hover:bg-blue-700 text-white"
+                            }`}
+                          >
+                            {copiedCode === currentCode ? (
+                              <>
+                                <Check size={14} className="stroke-[3]" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={14} />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Dots indicator for carousel navigation if multiple codes */}
+                        {totalActive > 1 && (
+                          <div className="flex items-center justify-center gap-1 pt-1.5 border-t border-slate-100">
+                            {activeCodes.map((_, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setActiveCodeIndex(idx)}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  idx === safeIndex ? "w-4 bg-blue-600" : "w-1.5 bg-slate-200 hover:bg-slate-300"
+                                }`}
+                                aria-label={`Go to code ${idx + 1}`}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Status indicator row */}
+                      <div className="flex items-center justify-between gap-2 text-[11px] px-1 pt-0.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                          <span>Active & Unused</span>
+                        </span>
+
+                        {totalActive >= 5 ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-purple-50 text-purple-700 border border-purple-200 shrink-0">
+                            Max 5 Codes Active
+                          </span>
+                        ) : (
+                          <span className="text-slate-500 font-medium text-[10px] shrink-0">
+                            {5 - totalActive} more can be created
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Generate New Referral Code Button (Visible ONLY if active codes < 5) */}
+                      {canGenerateMore && (
+                        <div className="pt-1 border-t border-slate-100">
+                          <button
+                            type="button"
+                            disabled={generatingCode || isReadOnly}
+                            onClick={handleGenerateCode}
+                            className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                          >
+                            {generatingCode ? (
+                              <>
+                                <Loader2 size={14} className="animate-spin" />
+                                <span>Generating New Code...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles size={14} />
+                                <span>Generate New Referral Code ({totalActive}/5)</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                // 0 Active codes state: Show primary generate button
+                return (
+                  <button
+                    type="button"
+                    disabled={generatingCode || isReadOnly}
+                    onClick={handleGenerateCode}
+                    className="w-full py-3.5 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs sm:text-sm rounded-2xl transition-all shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {generatingCode ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        <span>Generating Code...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={16} />
+                        <span>Generate Referral Code (0/5)</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* Referral History / Redemptions List */}
+          <div className="space-y-3 pt-2">
+            <h4 className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+              <Award size={14} className="text-amber-500" />
+              <span>Referral History & Rewards</span>
+            </h4>
+
+            {referralData?.referrals && referralData.referrals.length > 0 ? (
+              <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                      <tr>
+                        <th className="px-4 py-3 text-left">Doctor / Clinic</th>
+                        <th className="px-4 py-3 text-center">Code Used</th>
+                        <th className="px-4 py-3 text-center">Reward</th>
+                        <th className="px-4 py-3 text-center">Status</th>
+                        <th className="px-4 py-3 text-center">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
+                      {referralData.referrals.map((ref) => (
+                        <tr key={ref.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="px-4 py-3.5 text-left">
+                            <span className="font-bold text-slate-900 block">{ref.referee_name}</span>
+                            <span className="text-[11px] text-slate-400 font-mono block">{ref.referee_masked_email}</span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center font-mono text-blue-600 font-bold">
+                            {ref.referral_code}
+                          </td>
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center justify-center gap-1 text-emerald-600 font-black">
+                              +{ref.reward_credits.toLocaleString()} Credits (₹{ref.reward_credits.toLocaleString()})
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center">
+                            <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              ref.status === "COMPLETED"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}>
+                              {ref.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center text-slate-500 font-medium text-[11px]">
+                            {ref.completed_at ? new Date(ref.completed_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }) : new Date(ref.created_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-slate-50/60 border border-dashed border-slate-200 rounded-2xl p-6 text-center">
+                <Gift size={28} className="text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-bold text-slate-700">No Referrals Yet</p>
+                <p className="text-[11px] font-medium text-slate-400 mt-0.5 max-w-sm mx-auto">
+                  Generate your unique code and share it with other dentists. Once they purchase a subscription, you will see your reward here!
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

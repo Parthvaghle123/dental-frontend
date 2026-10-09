@@ -1,11 +1,13 @@
 "use client";
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import {
   Check, Star, Rocket, TrendingUp, BarChart3, Crown,
   Laptop, Gift, ArrowRight, ShieldCheck, PhoneCall,
-  Shield, Laptop2, Trophy, Eye, Video, Camera, Sparkles, CheckCircle2, Info, X
+  Shield, Laptop2, Trophy, Eye, Video, Camera, Sparkles, CheckCircle2, Info, X,
+  Coins, Tag, Loader2, AlertCircle
 } from 'lucide-react';
 
 import Cookies from 'js-cookie';
@@ -73,6 +75,32 @@ export default function PricingPage() {
   const [activePlanKey, setActivePlanKey] = React.useState(null);
   const [currentSubscription, setCurrentSubscription] = React.useState(null);
 
+  // Referral Modal States
+  const [referralModal, setReferralModal] = React.useState(null);
+  const [referralCodeInput, setReferralCodeInput] = React.useState("");
+  const [validatingCode, setValidatingCode] = React.useState(false);
+  const [appliedCode, setAppliedCode] = React.useState(null);
+  const [validationError, setValidationError] = React.useState(null);
+  const [validationSuccess, setValidationSuccess] = React.useState(null);
+  const [availableCredits, setAvailableCredits] = React.useState(0);
+  const [useCredits, setUseCredits] = React.useState(true);
+  const [isProcessingCheckout, setIsProcessingCheckout] = React.useState(false);
+
+  const fetchUserCredits = async () => {
+    try {
+      const res = await apiFetch("/credits/balance", { requireAuth: true, skipCache: true });
+      if (res.ok) {
+        const json = await res.json();
+        const bal = json?.data?.balance ?? json?.balance ?? 0;
+        setAvailableCredits(bal);
+        return bal;
+      }
+    } catch (e) {
+      console.warn("Failed to fetch credits on pricing page:", e);
+    }
+    return 0;
+  };
+
 
   React.useEffect(() => {
     fetchSubscriptionPlans().then((plans) => {
@@ -111,6 +139,8 @@ export default function PricingPage() {
 
     const hasToken = Cookies.get("access_token") || Cookies.get("refresh_token");
     if (hasToken) {
+      fetchUserCredits();
+
       apiFetch("/subscription/current", { requireAuth: true, skipCache: true })
         .then((res) => {
           if (res.ok) {
@@ -152,6 +182,31 @@ export default function PricingPage() {
     } else {
       clearActivePlan();
     }
+
+    const handleCreditsChange = () => {
+      fetchUserCredits();
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("creditsUpdated", handleCreditsChange);
+      window.addEventListener("focus", handleCreditsChange);
+      document.addEventListener("visibilitychange", handleCreditsChange);
+    }
+
+    const interval = setInterval(() => {
+      if (Cookies.get("access_token") || Cookies.get("refresh_token")) {
+        fetchUserCredits();
+      }
+    }, 8000);
+
+    return () => {
+      clearInterval(interval);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("creditsUpdated", handleCreditsChange);
+        window.removeEventListener("focus", handleCreditsChange);
+        document.removeEventListener("visibilitychange", handleCreditsChange);
+      }
+    };
   }, []);
 
   const isPlanActive = (planKey) => {
@@ -228,19 +283,75 @@ export default function PricingPage() {
     }
 
     if (!matchedPlan || !matchedPlan.id) {
-      toast.error("Selected plan UUID not found on server. Please try refreshing.");
+      toast.error("Selected plan not found on server. Please try refreshing.");
       return;
     }
 
-    // CRITICAL: plan_id MUST be the exact UUID string retrieved from backend
+    // Fetch credits and open Referral Code Popup Modal
+    await fetchUserCredits();
+    setReferralCodeInput("");
+    setAppliedCode(null);
+    setValidationError(null);
+    setValidationSuccess(null);
+    setUseCredits(true);
+    setReferralModal({
+      planKey,
+      planDisplayName,
+      matchedPlan,
+    });
+  };
+
+  const handleApplyReferralCode = async () => {
+    if (!referralCodeInput || !referralCodeInput.trim()) {
+      setValidationError("Please enter a referral code.");
+      return;
+    }
+
+    const normalized = referralCodeInput.trim().toUpperCase();
+    setValidatingCode(true);
+    setValidationError(null);
+    setValidationSuccess(null);
+
+    try {
+      const res = await apiFetch("/referrals/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: normalized }),
+        requireAuth: true,
+        skipCache: true,
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || "Invalid referral code.");
+      }
+
+      const json = await res.json();
+      setAppliedCode(normalized);
+      setValidationSuccess(json.message || `Referral code applied! Verified by ${json.data?.referrer_name || "Doctor"}`);
+      toast.success("Referral code applied successfully!");
+    } catch (err) {
+      setAppliedCode(null);
+      setValidationError(err.message || "Invalid or already used referral code.");
+    } finally {
+      setValidatingCode(false);
+    }
+  };
+
+  const executeCheckout = async ({ planKey, planDisplayName, matchedPlan, referralCode, shouldApplyCredits }) => {
     const planUuid = matchedPlan.id;
+    setIsProcessingCheckout(true);
     setLoadingPlanId(planKey);
 
     await initiateSubscriptionCheckout({
       planId: planUuid,
       planName: matchedPlan.name || planDisplayName,
+      referralCode: referralCode || undefined,
+      useCredits: shouldApplyCredits,
       onSuccess: async (result) => {
+        setIsProcessingCheckout(false);
         setLoadingPlanId(null);
+        setReferralModal(null);
         setActivePlanKey(planKey);
         
         // 1. Clear the frontend API cache immediately
@@ -253,7 +364,6 @@ export default function PricingPage() {
             const profileData = await profileRes.json();
             const me = profileData.data || profileData;
             
-            // 3. Immediately set the cookies and local storage items with the latest backend state
             if (me) {
               const cookieOpts = { expires: 7, secure: typeof window !== "undefined" && window.location.protocol === "https:", sameSite: "strict" };
               Cookies.set("is_read_only", me.isReadOnly ? "true" : "false", cookieOpts);
@@ -273,7 +383,7 @@ export default function PricingPage() {
           console.error("Failed to refresh user profile on checkout success:", e);
         }
 
-        // 4. Update the active plan IDs/names
+        // 3. Update the active plan IDs/names
         if (matchedPlan) {
           setActivePlanId(matchedPlan.id);
           setActivePlanName(matchedPlan.name);
@@ -290,10 +400,12 @@ export default function PricingPage() {
         toast.success("Subscription Activated!");
       },
       onError: (err) => {
+        setIsProcessingCheckout(false);
         setLoadingPlanId(null);
         toast.error(err.message || "Checkout failed. Please try again.");
       },
       onDismiss: () => {
+        setIsProcessingCheckout(false);
         setLoadingPlanId(null);
       },
     });
@@ -318,16 +430,25 @@ export default function PricingPage() {
         {/* Main Title & Graphics Row */}
         <div className="relative flex flex-col md:flex-row items-center justify-between gap-6 max-w-6xl mx-auto">
 
-          {/* Left Decorative Logo Image */}
-          <div className="hidden lg:flex items-center justify-center w-44 h-44 relative">
-            <div className="w-36 h-36 bg-gradient-to-br from-blue-100 via-sky-50 to-white rounded-3xl shadow-xl border border-blue-100/80 flex items-center justify-center p-1.5 transform -rotate-6 transition-transform hover:rotate-0">
-              <img
-                src="/main-page/logo.png"
-                alt="DentCare360 Logo"
-                className="w-full h-full object-contain drop-shadow-md"
-              />
-            </div>
-          </div>
+          {/* Left Tooth Graphic with Floating Animation */}
+          <motion.div
+            animate={{ y: [-8, 8, -8] }}
+            transition={{
+              duration: 4,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="hidden lg:flex items-center justify-center w-48 h-48 relative shrink-0"
+          >
+            <Image
+              src="/pricing/tooth_image.png"
+              alt="DentCare360 Tooth"
+              width={200}
+              height={200}
+              priority
+              className="w-full h-full object-contain drop-shadow-xl transform -rotate-6 hover:rotate-0 hover:scale-105 transition-all duration-300 pointer-events-none select-none"
+            />
+          </motion.div>
 
           {/* Middle Main Text */}
           <div className="flex-1 text-center">
@@ -345,29 +466,25 @@ export default function PricingPage() {
             </p>
           </div>
 
-          {/* Right Phone Mockup graphic */}
-          <div className="hidden lg:flex items-center justify-center w-44 relative">
-            <div className="w-36 bg-slate-900 text-white rounded-2xl p-2.5 shadow-2xl border-4 border-slate-800 transform rotate-3 hover:rotate-0 transition-transform">
-              <div className="flex justify-between items-center text-[9px] text-slate-400 border-b border-slate-800 pb-1 mb-2">
-                <span className="font-bold text-white text-[10px]">DentCare360</span>
-                <span className="text-[8px] bg-blue-600 text-white px-1 rounded">PRO</span>
-              </div>
-              <div className="space-y-1.5 text-left">
-                <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                  <p className="text-[7px] text-slate-400">Today's Appointments</p>
-                  <p className="text-xs font-black text-blue-400">12</p>
-                </div>
-                <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                  <p className="text-[7px] text-slate-400">New Patients</p>
-                  <p className="text-xs font-black text-emerald-400">8</p>
-                </div>
-                <div className="bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                  <p className="text-[7px] text-slate-400">Monthly Revenue</p>
-                  <p className="text-xs font-black text-white">₹2,45,000 <span className="text-[7px] text-emerald-400">📈 18.6%</span></p>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Right Phone Mockup Graphic with Floating Animation */}
+          <motion.div
+            animate={{ y: [8, -8, 8] }}
+            transition={{
+              duration: 4.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="hidden lg:flex items-center justify-center w-56 h-60 xl:w-64 xl:h-68 relative shrink-0"
+          >
+            <Image
+              src="/pricing/phone.png"
+              alt="DentCare360 Mobile Dashboard"
+              width={280}
+              height={320}
+              priority
+              className="w-full h-full object-contain drop-shadow-2xl transform rotate-6 hover:rotate-0 hover:scale-105 transition-all duration-300 pointer-events-none select-none"
+            />
+          </motion.div>
 
         </div>
       </header>
@@ -747,6 +864,244 @@ export default function PricingPage() {
       </section>
 
 
+
+      {/* -------------------- REFERRAL CODE & CREDIT REDEMPTION MODAL -------------------- */}
+      {referralModal && (
+        <div className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 relative overflow-hidden">
+            {/* Top Close Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (!isProcessingCheckout) {
+                  setReferralModal(null);
+                }
+              }}
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            {/* Modal Header */}
+            <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-slate-100">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25">
+                <Gift size={24} className="stroke-[2.5]" />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-slate-900 tracking-tight leading-tight">
+                  Have a Referral Code?
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Enter a code or use your referral credits before proceeding to checkout.
+                </p>
+              </div>
+            </div>
+
+            {/* Selected Plan Summary Banner */}
+            {(() => {
+              const originalPrice = Math.round(parseFloat(referralModal.matchedPlan?.price_monthly || 0));
+              const maxDiscount = useCredits ? Math.min(availableCredits, originalPrice) : 0;
+              const finalAmount = Math.max(0, originalPrice - maxDiscount);
+
+              return (
+                <div className="space-y-4">
+                  <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                        SELECTED PLAN
+                      </span>
+                      <span className="text-sm font-black text-slate-900">
+                        {referralModal.matchedPlan?.name || referralModal.planDisplayName}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-bold text-slate-400 block">PLAN PRICE</span>
+                      <span className="text-sm font-black text-blue-700">
+                        ₹{originalPrice.toLocaleString()} <span className="text-[10px] text-slate-400 font-medium">/mo</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Referral Code Input */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Enter Referral Code
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                        <input
+                          type="text"
+                          disabled={validatingCode || isProcessingCheckout || !!appliedCode}
+                          value={appliedCode || referralCodeInput}
+                          onChange={(e) => {
+                            setReferralCodeInput(e.target.value.toUpperCase());
+                            setValidationError(null);
+                          }}
+                          placeholder="e.g. DENT7K9X2P"
+                          className={`w-full pl-10 pr-4 py-2.5 border rounded-xl text-xs sm:text-sm font-mono font-bold uppercase transition-all ${
+                            appliedCode
+                              ? "bg-emerald-50 text-emerald-900 border-emerald-300"
+                              : "bg-white text-slate-900 border-slate-200 focus:border-blue-500 focus:outline-none"
+                          }`}
+                        />
+                      </div>
+
+                      {appliedCode ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCode(null);
+                            setReferralCodeInput("");
+                            setValidationSuccess(null);
+                          }}
+                          disabled={isProcessingCheckout}
+                          className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                        >
+                          Change
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={validatingCode || isProcessingCheckout || !referralCodeInput.trim()}
+                          onClick={handleApplyReferralCode}
+                          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shrink-0"
+                        >
+                          {validatingCode ? (
+                            <>
+                              <Loader2 size={14} className="animate-spin" />
+                              <span>Checking</span>
+                            </>
+                          ) : (
+                            <span>Apply</span>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Validation Feedback */}
+                    {validationError && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+                        <AlertCircle size={14} className="shrink-0 text-rose-600" />
+                        <span>{validationError}</span>
+                      </div>
+                    )}
+
+                    {validationSuccess && (
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+                        <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
+                        <span>{validationSuccess}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Available Referral Credits Section */}
+                  {availableCredits > 0 && (
+                    <div className="bg-gradient-to-r from-amber-50/90 to-amber-100/40 border border-amber-200/90 rounded-2xl p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-xs font-black text-amber-950">
+                          <Coins size={15} className="text-amber-600 stroke-[2.5]" />
+                          <span>Referral Credits Available:</span>
+                        </div>
+                        <span className="text-xs font-black text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md">
+                          {availableCredits.toLocaleString()} Credits (₹{availableCredits.toLocaleString()})
+                        </span>
+                      </div>
+
+                      <label className="flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={useCredits}
+                          onChange={(e) => setUseCredits(e.target.checked)}
+                          className="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
+                        />
+                        <span>Apply referral credits to this subscription</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Pricing Breakdown */}
+                  <div className="bg-slate-50 rounded-2xl p-3.5 space-y-1.5 border border-slate-100 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Plan Price:</span>
+                      <span className="font-bold text-slate-800">₹{originalPrice.toLocaleString()}</span>
+                    </div>
+
+                    {useCredits && maxDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-700 font-bold">
+                        <span>Referral Credits Discount:</span>
+                        <span>-₹{maxDiscount.toLocaleString()}</span>
+                      </div>
+                    )}
+
+                    <div className="border-t border-slate-200 pt-1.5 flex justify-between items-baseline font-black text-sm">
+                      <span className="text-slate-900">Total Payable Now:</span>
+                      <span className={finalAmount === 0 ? "text-emerald-600 text-base" : "text-blue-700 text-base"}>
+                        {finalAmount === 0 ? "₹0.00 (Free with Credits!)" : `₹${finalAmount.toLocaleString()}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isProcessingCheckout}
+                      onClick={() =>
+                        executeCheckout({
+                          planKey: referralModal.planKey,
+                          planDisplayName: referralModal.planDisplayName,
+                          matchedPlan: referralModal.matchedPlan,
+                          referralCode: appliedCode,
+                          shouldApplyCredits: useCredits,
+                        })
+                      }
+                      className="w-full sm:flex-1 py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {isProcessingCheckout ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" />
+                          <span>Processing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {finalAmount === 0
+                              ? "Activate Plan with Credits"
+                              : appliedCode
+                              ? "Proceed to Payment"
+                              : "Proceed with Selected Plan"}
+                          </span>
+                          <ArrowRight size={15} />
+                        </>
+                      )}
+                    </button>
+
+                    {!appliedCode && (
+                      <button
+                        type="button"
+                        disabled={isProcessingCheckout}
+                        onClick={() =>
+                          executeCheckout({
+                            planKey: referralModal.planKey,
+                            planDisplayName: referralModal.planDisplayName,
+                            matchedPlan: referralModal.matchedPlan,
+                            referralCode: null,
+                            shouldApplyCredits: useCredits,
+                          })
+                        }
+                        className="w-full sm:w-auto py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                      >
+                        Skip Referral Code
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
 
       {/* Payment Success Modal */}
       {paymentSuccessModal && (

@@ -32,6 +32,8 @@ import {
   Zap,
   Sparkles,
   FileText,
+  Coins,
+  Gift,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -45,9 +47,51 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   const { hasAccess } = useFeatureAccess();
 
   const [mounted, setMounted] = React.useState(false);
+  const [creditsBalance, setCreditsBalance] = React.useState(0);
+
+  const fetchCredits = React.useCallback(async () => {
+    try {
+      const res = await apiFetch("/credits/balance", { requireAuth: true, skipCache: true });
+      if (res.ok) {
+        const data = await res.json();
+        const bal = data?.data?.balance ?? data?.balance ?? 0;
+        setCreditsBalance(bal);
+      }
+    } catch (e) {
+      console.warn("Failed to fetch credits in sidebar:", e);
+    }
+  }, []);
+
   React.useEffect(() => {
     setMounted(true);
-  }, []);
+    fetchCredits();
+
+    if (typeof window !== "undefined") {
+      const handleCreditsUpdated = () => {
+        fetchCredits();
+      };
+
+      const handleFocus = () => {
+        fetchCredits();
+      };
+
+      window.addEventListener("creditsUpdated", handleCreditsUpdated);
+      window.addEventListener("focus", handleFocus);
+      document.addEventListener("visibilitychange", handleFocus);
+
+      // Auto-poll every 8 seconds so credits update in real-time without page refresh
+      const interval = setInterval(() => {
+        fetchCredits();
+      }, 8000);
+
+      return () => {
+        window.removeEventListener("creditsUpdated", handleCreditsUpdated);
+        window.removeEventListener("focus", handleFocus);
+        document.removeEventListener("visibilitychange", handleFocus);
+        clearInterval(interval);
+      };
+    }
+  }, [fetchCredits]);
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const pathname = usePathname();
@@ -574,19 +618,31 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         {/* Mobile Header */}
         <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-12 h-12 flex items-center justify-center">
+            <div className="w-10 h-10 flex items-center justify-center">
               <img src="/main-page/logo.png" alt="DentCare Logo" className="w-full h-full object-contain scale-110" />
             </div>
             <span className="text-base font-bold text-gray-900">DentCare360</span>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsMobileOpen(true)}
-            className="text-gray-600"
-          >
-            <Menu size={24} />
-          </Button>
+          <div className="flex items-center gap-2">
+            {mounted && userProfile.role !== "MAIN_ADMIN" && (
+              <Link
+                href="/dashboard/settings"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold shadow-2xs"
+                title="Available Referral Credits"
+              >
+                <Coins size={13} className="text-amber-600 stroke-[2.5]" />
+                <span>{(creditsBalance || 0).toLocaleString()}</span>
+              </Link>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsMobileOpen(true)}
+              className="text-gray-600"
+            >
+              <Menu size={24} />
+            </Button>
+          </div>
         </div>
 
         {/* Mobile Sidebar Overlay */}
@@ -725,6 +781,24 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-4">
                 {mounted && userProfile.role !== "MAIN_ADMIN" && (
+                  <Link
+                    href="/dashboard/settings"
+                    className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/60 hover:from-amber-100 hover:to-amber-200/70 border border-amber-200 text-amber-950 transition-all text-xs font-bold shadow-2xs group"
+                    title="Available Referral Credits"
+                  >
+                    <div className="w-6 h-6 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
+                      <Coins size={13} className="stroke-[2.5]" />
+                    </div>
+                    <div className="flex flex-col text-left">
+                      <span className="text-[9px] font-black uppercase text-amber-800 tracking-wider leading-none">Credits</span>
+                      <span className="text-xs font-black text-amber-950 leading-tight">
+                        {(creditsBalance || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  </Link>
+                )}
+
+                {mounted && userProfile.role !== "MAIN_ADMIN" && (
                   <div className="relative mr-2" ref={dropdownRef}>
                     <button
                       onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
@@ -800,6 +874,15 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                         <div className="px-5 py-4 border-b border-slate-100">
                           <p className="text-[15px] font-bold text-slate-900 leading-tight tracking-tight">{userProfile.name}</p>
                           <p className="text-[13px] text-slate-500 mt-1 truncate">{userProfile.email || 'parthvaghela1407@gmail.com'}</p>
+                        </div>
+                        <div className="px-5 py-2.5 bg-amber-50/70 border-b border-slate-100 flex items-center justify-between">
+                          <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                            <Coins size={14} className="text-amber-600" />
+                            Credits Balance
+                          </span>
+                          <span className="text-xs font-black text-amber-950">
+                            {(creditsBalance || 0).toLocaleString()}
+                          </span>
                         </div>
                         <div className="py-1.5 flex flex-col">
                           <Link href="/dashboard/settings" onClick={() => setIsUserDropdownOpen(false)} className="flex items-center gap-3 px-5 py-2.5 text-[14px] text-slate-700 hover:bg-slate-50 transition-colors">
