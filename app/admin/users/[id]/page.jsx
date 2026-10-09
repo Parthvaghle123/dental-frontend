@@ -155,7 +155,7 @@ export default function UserDetailPage({ params }) {
     if (!userId) return;
 
     // Retrieve cached data on mount (client-side only) to avoid hydration mismatch
-    const uCache = globalApiCache.get(`/staff/${userId}`);
+    const uCache = globalApiCache.get(`/admin/users/${userId}`) || globalApiCache.get(`/staff/${userId}`);
     const dCache = globalApiCache.get(`/admin/dashboard?user_id=${userId}`);
 
     let hasCachedUser = false;
@@ -187,7 +187,7 @@ export default function UserDetailPage({ params }) {
         }
 
         const [userRes, dashboardRes] = await Promise.all([
-          apiFetch(`/staff/${userId}`, { skipCache: false }),
+          apiFetch(`/admin/users/${userId}`, { skipCache: false }),
           apiFetch(`/admin/dashboard?user_id=${userId}`, { skipCache: false })
         ]);
 
@@ -209,7 +209,7 @@ export default function UserDetailPage({ params }) {
         const isFromCache = userRes.fromCache || dashboardRes.fromCache;
         if (isFromCache && isMounted) {
           const [freshUserRes, freshDashboardRes] = await Promise.all([
-            apiFetch(`/staff/${userId}`, { skipCache: true }),
+            apiFetch(`/admin/users/${userId}`, { skipCache: true }),
             apiFetch(`/admin/dashboard?user_id=${userId}`, { skipCache: true })
           ]);
 
@@ -236,7 +236,7 @@ export default function UserDetailPage({ params }) {
   const refreshUserData = async () => {
     try {
       const [userRes, dashboardRes] = await Promise.all([
-        apiFetch(`/staff/${userId}`, { skipCache: true }),
+        apiFetch(`/admin/users/${userId}`, { skipCache: true }),
         apiFetch(`/admin/dashboard?user_id=${userId}`, { skipCache: true }),
       ]);
       if (userRes.ok) {

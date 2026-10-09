@@ -624,16 +624,6 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
             <span className="text-base font-bold text-gray-900">DentCare360</span>
           </div>
           <div className="flex items-center gap-2">
-            {mounted && userProfile.role !== "MAIN_ADMIN" && (
-              <Link
-                href="/dashboard/settings"
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold shadow-2xs"
-                title="Available Referral Credits"
-              >
-                <Coins size={13} className="text-amber-600 stroke-[2.5]" />
-                <span>{(creditsBalance || 0).toLocaleString()}</span>
-              </Link>
-            )}
             <Button
               variant="ghost"
               size="icon"
@@ -780,24 +770,6 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-4">
-                {mounted && userProfile.role !== "MAIN_ADMIN" && (
-                  <Link
-                    href="/dashboard/settings"
-                    className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/60 hover:from-amber-100 hover:to-amber-200/70 border border-amber-200 text-amber-950 transition-all text-xs font-bold shadow-2xs group"
-                    title="Available Referral Credits"
-                  >
-                    <div className="w-6 h-6 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
-                      <Coins size={13} className="stroke-[2.5]" />
-                    </div>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[9px] font-black uppercase text-amber-800 tracking-wider leading-none">Credits</span>
-                      <span className="text-xs font-black text-amber-950 leading-tight">
-                        {(creditsBalance || 0).toLocaleString()}
-                      </span>
-                    </div>
-                  </Link>
-                )}
-
                 {mounted && userProfile.role !== "MAIN_ADMIN" && (
                   <div className="relative mr-2" ref={dropdownRef}>
                     <button
