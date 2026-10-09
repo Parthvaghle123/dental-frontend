@@ -7,7 +7,7 @@ import {
   Check, Star, Rocket, TrendingUp, BarChart3, Crown,
   Laptop, Gift, ArrowRight, ShieldCheck, PhoneCall,
   Shield, Laptop2, Trophy, Eye, Video, Camera, Sparkles, CheckCircle2, Info, X,
-  Coins, Tag, Loader2, AlertCircle
+  Coins, Tag, Loader2, AlertCircle, Users, Calendar, Globe, Headphones, RefreshCw, Lock
 } from 'lucide-react';
 
 import Cookies from 'js-cookie';
@@ -16,27 +16,21 @@ import { apiFetch, globalApiCache } from '@/lib/api';
 import { fetchSubscriptionPlans, initiateSubscriptionCheckout } from '@/lib/subscription';
 
 // Color Checkmarks
-const GreenCheck = () => (
-  <div className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs">
-    <Check size={11} strokeWidth={3.5} />
-  </div>
-);
-
 const BlueCheck = () => (
-  <div className="w-4 h-4 rounded-full bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-    <Check size={11} strokeWidth={3.5} />
+  <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-white shrink-0 shadow-2xs">
+    <Check size={12} strokeWidth={3.5} />
   </div>
 );
 
 const PurpleCheck = () => (
-  <div className="w-4 h-4 rounded-full bg-purple-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-    <Check size={11} strokeWidth={3.5} />
+  <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center text-white shrink-0 shadow-2xs">
+    <Check size={12} strokeWidth={3.5} />
   </div>
 );
 
-const RedCheck = () => (
-  <div className="w-4 h-4 rounded-full bg-rose-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-    <Check size={11} strokeWidth={3.5} />
+const OrangeCheck = () => (
+  <div className="w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center text-white shrink-0 shadow-2xs">
+    <Check size={12} strokeWidth={3.5} />
   </div>
 );
 
@@ -353,7 +347,7 @@ export default function PricingPage() {
         setLoadingPlanId(null);
         setReferralModal(null);
         setActivePlanKey(planKey);
-        
+
         // 1. Clear the frontend API cache immediately
         globalApiCache.clear();
 
@@ -363,7 +357,7 @@ export default function PricingPage() {
           if (profileRes.ok) {
             const profileData = await profileRes.json();
             const me = profileData.data || profileData;
-            
+
             if (me) {
               const cookieOpts = { expires: 7, secure: typeof window !== "undefined" && window.location.protocol === "https:", sameSite: "strict" };
               Cookies.set("is_read_only", me.isReadOnly ? "true" : "false", cookieOpts);
@@ -412,23 +406,30 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] font-sans selection:bg-blue-100 selection:text-blue-900 pb-4">
+    <div className="min-h-screen bg-gradient-to-b from-[#eaf3fe] via-[#f6f9ff] to-[#f8fafc] font-sans selection:bg-blue-100 selection:text-blue-900 pb-16 relative overflow-hidden">
+
+      {/* Subtle Background Glows */}
+      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-blue-200/35 rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3" />
+      <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-purple-200/30 rounded-full blur-3xl pointer-events-none translate-x-1/4" />
+      <div className="absolute bottom-1/4 left-1/3 w-[400px] h-[400px] bg-sky-200/25 rounded-full blur-3xl pointer-events-none" />
 
       {/* -------------------- 1. HERO HEADER -------------------- */}
-      <header className="pt-10 pb-8 px-4 sm:px-6 max-w-7xl mx-auto text-center relative overflow-hidden">
+      <header className="pt-12 pb-6 px-4 sm:px-6 max-w-7xl mx-auto text-center relative z-10">
 
         {/* Top Pill Badge */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50/90 border border-blue-200 text-blue-600 text-xs sm:text-sm font-semibold shadow-xs mb-4"
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 border border-blue-200 shadow-2xs mb-5 backdrop-blur-md"
         >
-          <span className="text-amber-500">☆</span>
-          <span>India's First All-in-One Platform for Dental Clinics</span>
+          <span className="text-base">🦷</span>
+          <span className="text-xs sm:text-sm font-semibold text-slate-700">
+            India's First All-in-One Platform for <span className="text-blue-600 font-bold">Dental Clinics</span>
+          </span>
         </motion.div>
 
         {/* Main Title & Graphics Row */}
-        <div className="relative flex flex-col md:flex-row items-center justify-between gap-6 max-w-6xl mx-auto">
+        <div className="relative flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-8 max-w-6xl mx-auto">
 
           {/* Left Tooth Graphic with Floating Animation */}
           <motion.div
@@ -438,31 +439,28 @@ export default function PricingPage() {
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="hidden lg:flex items-center justify-center w-48 h-48 relative shrink-0"
+            className="hidden lg:flex items-center justify-center w-52 h-52 xl:w-60 xl:h-60 relative shrink-0"
           >
             <Image
               src="/pricing/tooth_image.png"
               alt="DentCare360 Tooth"
-              width={200}
-              height={200}
+              width={240}
+              height={240}
               priority
               className="w-full h-full object-contain drop-shadow-xl transform -rotate-6 hover:rotate-0 hover:scale-105 transition-all duration-300 pointer-events-none select-none"
             />
           </motion.div>
 
           {/* Middle Main Text */}
-          <div className="flex-1 text-center">
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+          <div className="flex-1 text-center max-w-2xl mx-auto">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-[1.15]">
               More Visibility. More Patients.<br />
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                 Smarter Practice.
               </span>
             </h1>
-            <p className="mt-3 text-slate-700 font-bold text-sm sm:text-base md:text-lg">
-              Digital Marketing + Website + Clinic Management Software
-            </p>
-            <p className="text-slate-500 font-medium text-xs sm:text-sm mt-0.5">
-              Everything Your Clinic Needs to Grow.
+            <p className="mt-3.5 text-slate-600 font-medium text-xs sm:text-sm md:text-base max-w-xl mx-auto leading-relaxed">
+              Everything your dental clinic needs — digital marketing, website, clinic management and more, in one powerful platform.
             </p>
           </div>
 
@@ -474,7 +472,7 @@ export default function PricingPage() {
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="hidden lg:flex items-center justify-center w-56 h-60 xl:w-64 xl:h-68 relative shrink-0"
+            className="hidden lg:flex items-center justify-center w-56 h-60 xl:w-68 xl:h-72 relative shrink-0"
           >
             <Image
               src="/pricing/phone.png"
@@ -487,44 +485,71 @@ export default function PricingPage() {
           </motion.div>
 
         </div>
+
+        {/* 5 Feature Highlights Underneath Headline */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 md:gap-4 max-w-5xl mx-auto">
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs backdrop-blur-md hover:border-purple-200 hover:shadow-xs transition-all">
+            <div className="w-5 h-5 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 shrink-0">
+              <BarChart3 size={12} className="stroke-[2.5]" />
+            </div>
+            <span className="text-xs font-bold text-slate-800">Grow Your Practice</span>
+          </div>
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs backdrop-blur-md hover:border-emerald-200 hover:shadow-xs transition-all">
+            <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <Users size={12} className="stroke-[2.5]" />
+            </div>
+            <span className="text-xs font-bold text-slate-800">Manage Patients Easily</span>
+          </div>
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs backdrop-blur-md hover:border-amber-200 hover:shadow-xs transition-all">
+            <div className="w-5 h-5 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <Calendar size={12} className="stroke-[2.5]" />
+            </div>
+            <span className="text-xs font-bold text-slate-800">Automate Appointments</span>
+          </div>
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs backdrop-blur-md hover:border-sky-200 hover:shadow-xs transition-all">
+            <div className="w-5 h-5 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 shrink-0">
+              <Globe size={12} className="stroke-[2.5]" />
+            </div>
+            <span className="text-xs font-bold text-slate-800">Get Online Visibility</span>
+          </div>
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs backdrop-blur-md hover:border-rose-200 hover:shadow-xs transition-all">
+            <div className="w-5 h-5 rounded-full bg-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+              <ShieldCheck size={12} className="stroke-[2.5]" />
+            </div>
+            <span className="text-xs font-bold text-slate-800">Secure & Reliable</span>
+          </div>
+        </div>
+
       </header>
 
       {/* -------------------- 2. MAIN PRICING PLANS -------------------- */}
-      <section className="px-4 sm:px-6 max-w-7xl mx-auto pt-4 pb-16">
+      <section className="px-4 sm:px-6 max-w-7xl mx-auto pt-8 pb-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
 
           {/* ----------------- PRO PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-blue-50/50 via-white to-blue-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
-              isPlanActive("pro")
-                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
-                : "border-blue-200 shadow-md hover:shadow-xl"
-            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
+            className="bg-gradient-to-b from-[#edf6ff] via-white to-[#f4f9ff] rounded-[28px] p-6 sm:p-7 border-2 border-sky-200 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden group"
           >
-            {isPlanActive("pro") && (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>YOUR ACTIVE PLAN</span>
-              </div>
-            )}
-
-            <div className={isPlanActive("pro") ? "pt-4" : ""}>
+            <div>
               {/* Badges */}
               <div className="flex items-center justify-between mb-4">
-                <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-black text-xs uppercase tracking-wider">
+                <span className="px-3.5 py-1 rounded-full bg-blue-100 text-blue-700 font-black text-xs uppercase tracking-wider">
                   PRO SOFTWARE
                 </span>
-                <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
+                <span className="text-xs font-bold text-slate-500 bg-slate-100/90 px-3 py-1 rounded-full">
                   Single Branch
                 </span>
               </div>
 
               {/* Title & Description */}
               <div className="mb-4">
-                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-                  <span>Pro Plan</span>
-                  {isPlanActive("pro") && <Crown size={22} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  Pro Plan
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-1">
                   For growing clinics & single location practices
@@ -532,50 +557,47 @@ export default function PricingPage() {
               </div>
 
               {/* Price */}
-              <div className="py-3.5 px-4 rounded-2xl bg-white border border-blue-100 mb-5 flex items-baseline gap-1.5 shadow-xs">
-                <span className="text-3xl sm:text-4xl font-black text-blue-600">₹1,999</span>
+              <div className="py-4 px-5 rounded-2xl bg-white border border-sky-100/90 mb-6 flex items-baseline gap-1.5 shadow-2xs">
+                <span className="text-3xl sm:text-4xl font-black text-blue-600 tracking-tight">₹1,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <div className="space-y-2.5 mb-6">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  What's included:
-                </p>
-                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
+              <div className="space-y-3 mb-6">
+                <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <BlueCheck />
                     <span>1 Branch Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <BlueCheck />
                     <span>100 Patients Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <BlueCheck />
                     <span>300 Appointments</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <BlueCheck />
                     <span>10 AI Event Poster Credits</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <BlueCheck />
                     <span>Invoice Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <BlueCheck />
                     <span>Finance Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <BlueCheck />
                     <span>Staff Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <BlueCheck />
                     <span>Procedure Catalog Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-semibold text-blue-700">
+                  <li className="flex items-center gap-2.5 font-bold text-blue-700">
                     <BlueCheck />
                     <span>WhatsApp SMS Integration</span>
                   </li>
@@ -589,11 +611,10 @@ export default function PricingPage() {
                 type="button"
                 disabled={!!loadingPlanId}
                 onClick={() => handleSubscribe("pro", "Pro Software Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
-                  isPlanActive("pro")
+                className={`w-full py-3.5 px-5 rounded-2xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("pro")
                     ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
-                    : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20"
-                }`}
+                    : "bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-blue-600/25"
+                  }`}
               >
                 {loadingPlanId === "pro" ? (
                   <span>Processing...</span>
@@ -604,7 +625,7 @@ export default function PricingPage() {
                   </>
                 ) : (
                   <>
-                    <span>Get Pro Software</span>
+                    <span>Start Pro Plan</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -616,40 +637,29 @@ export default function PricingPage() {
           {/* ----------------- ULTRA PRO PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-purple-50/60 via-white to-purple-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
-              isPlanActive("ultra_pro")
-                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
-                : "border-purple-300 shadow-xl shadow-purple-500/10 hover:shadow-2xl"
-            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
+            className="bg-gradient-to-b from-[#f7f0ff] via-white to-[#faf4ff] rounded-[28px] p-6 sm:p-7 border-2 border-purple-300 shadow-xl shadow-purple-500/10 hover:shadow-2xl ring-1 ring-purple-400/30 transition-all duration-300 flex flex-col justify-between relative group lg:-translate-y-1"
           >
-            {/* Active Plan Banner or Most Popular Banner */}
-            {isPlanActive("ultra_pro") ? (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>YOUR ACTIVE PLAN</span>
-              </div>
-            ) : (
-              <div className="absolute top-0 right-6 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-b-xl shadow-md">
-                ★ MOST POPULAR
-              </div>
-            )}
+            {/* Most Popular Floating Banner */}
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 text-white text-[10px] font-black uppercase tracking-wider px-4 py-1.5 rounded-full shadow-md shadow-purple-500/25 flex items-center gap-1 z-20 border border-purple-300/30">
+              <span>★</span>
+              <span>MOST POPULAR</span>
+            </div>
 
-            <div className={isPlanActive("ultra_pro") ? "pt-4" : ""}>
+            <div className="pt-1">
               {/* Badges */}
               <div className="flex items-center justify-between mb-4">
-                <span className="px-3 py-1 rounded-full bg-purple-600 text-white font-black text-xs uppercase tracking-wider shadow-xs">
-                  ★ ULTRA PRO
+                <span className="px-3.5 py-1 rounded-full bg-purple-600 text-white font-black text-xs uppercase tracking-wider shadow-xs">
+                  ULTRA PRO
                 </span>
-                <span className="text-xs font-bold text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full font-mono">
+                <span className="text-xs font-bold text-purple-700 bg-purple-100 px-3 py-1 rounded-full font-mono">
                   Multi-Branch
                 </span>
               </div>
 
               {/* Title & Description */}
               <div className="mb-4">
-                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-                  <span>Ultra Pro Plan</span>
-                  {isPlanActive("ultra_pro") && <Crown size={22} className="fill-amber-500 text-amber-500 inline shrink-0" />}
+                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  Ultra Pro Plan
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-1">
                   For multi-branch dental practices & enterprise
@@ -657,54 +667,51 @@ export default function PricingPage() {
               </div>
 
               {/* Price */}
-              <div className="py-3.5 px-4 rounded-2xl bg-white border border-purple-100 mb-5 flex items-baseline gap-1.5 shadow-xs">
-                <span className="text-3xl sm:text-4xl font-black text-purple-600">₹4,999</span>
+              <div className="py-4 px-5 rounded-2xl bg-white border border-purple-100/90 mb-6 flex items-baseline gap-1.5 shadow-2xs">
+                <span className="text-3xl sm:text-4xl font-black text-purple-600 tracking-tight">₹4,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <div className="space-y-2.5 mb-6">
-                <p className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-2">
-                  Everything in Pro, plus:
-                </p>
-                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                  <li className="flex items-center gap-2 font-black text-purple-950">
+              <div className="space-y-3 mb-6">
+                <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <PurpleCheck />
                     <span>3 Branch Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-black text-purple-950">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <PurpleCheck />
                     <span>Unlimited Patients Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-black text-purple-950">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
                     <PurpleCheck />
                     <span>Unlimited Appointments</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-purple-900">
+                  <li className="flex items-center gap-2.5 font-bold text-purple-900">
                     <PurpleCheck />
                     <span>Custom Clinic Website Feature</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-purple-900">
+                  <li className="flex items-center gap-2.5 font-bold text-purple-900">
                     <PurpleCheck />
                     <span>15 AI Event Poster Credits</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <PurpleCheck />
                     <span>Invoice Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <PurpleCheck />
                     <span>Staff Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <PurpleCheck />
                     <span>Finance Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
+                  <li className="flex items-center gap-2.5 font-medium">
                     <PurpleCheck />
                     <span>Procedure Catalog Management</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-purple-700">
+                  <li className="flex items-center gap-2.5 font-bold text-purple-700">
                     <PurpleCheck />
                     <span>WhatsApp SMS Integration</span>
                   </li>
@@ -718,11 +725,10 @@ export default function PricingPage() {
                 type="button"
                 disabled={!!loadingPlanId || (currentSubscription?.isTrial && currentSubscription?.status !== "EXPIRED")}
                 onClick={() => handleSubscribe("ultra_pro", "Ultra Pro Software Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
-                  isPlanActive("ultra_pro")
+                className={`w-full py-3.5 px-5 rounded-2xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("ultra_pro")
                     ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
-                    : "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-600/25"
-                }`}
+                    : "bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-700 hover:via-indigo-700 hover:to-purple-700 text-white shadow-purple-600/30"
+                  }`}
               >
                 {loadingPlanId === "ultra_pro" ? (
                   <span>Processing...</span>
@@ -733,7 +739,7 @@ export default function PricingPage() {
                   </>
                 ) : (
                   <>
-                    <span>Get Ultra Pro Software</span>
+                    <span>Start Ultra Pro Plan</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -745,41 +751,20 @@ export default function PricingPage() {
           {/* ----------------- PREMIUM GROWTH PLAN ----------------- */}
           <motion.div
             whileHover={{ y: -6 }}
-            className={`bg-gradient-to-b from-purple-50/40 via-white to-purple-50/20 rounded-3xl p-6 sm:p-7 border-2 ${
-              isPlanActive("premium_growth")
-                ? "border-amber-400 ring-2 ring-amber-400/50 shadow-xl"
-                : "border-purple-200/90 shadow-md hover:shadow-xl"
-            } transition-all duration-300 flex flex-col justify-between relative overflow-hidden group`}
+            className="bg-gradient-to-b from-[#fff9ea] via-white to-[#fffaf0] rounded-[28px] p-6 sm:p-7 border-2 border-amber-200/90 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden group"
           >
-            {isPlanActive("premium_growth") && (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 text-[10px] font-black uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-sm z-10 border-b border-amber-300">
-                <Crown size={13} className="fill-slate-950 text-slate-950" />
-                <span>YOUR ACTIVE PLAN</span>
-              </div>
-            )}
-
-            <div className={isPlanActive("premium_growth") ? "pt-4" : ""}>
-              {/* Center Golden Crown Icon */}
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3 transition-transform group-hover:scale-110 ${
-                isPlanActive("premium_growth")
-                  ? "bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/40 ring-4 ring-amber-300/60"
-                  : "bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 shadow-md shadow-amber-500/20"
-              }`}>
-                <Crown size={28} className="fill-slate-950 text-slate-950" />
-              </div>
-
-              {/* Plan 3 Pill */}
-              <div className="text-center mb-2">
-                <span className="text-[11px] font-black text-purple-700 uppercase tracking-widest bg-purple-100/90 px-3 py-1 rounded-full border border-purple-200">
-                  PLAN 3
+            <div>
+              {/* Badges */}
+              <div className="flex items-center justify-between mb-4">
+                <span className="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider">
+                  Premium Plan
                 </span>
               </div>
 
               {/* Title & Description */}
-              <div className="text-center mb-4">
-                <h3 className="text-2xl font-black text-slate-900 flex items-center justify-center gap-1.5">
-                  <span>Premium Growth</span>
-                  <Crown size={20} className="fill-amber-500 text-amber-500 inline shrink-0" />
+              <div className="mb-4">
+                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  Premium Growth
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-1">
                   Everything in Plan 2 + complete growth system.
@@ -787,44 +772,44 @@ export default function PricingPage() {
               </div>
 
               {/* Price Callout */}
-              <div className="py-3.5 px-4 rounded-2xl bg-white border border-purple-100 mb-5 flex items-baseline justify-center gap-1.5 shadow-2xs">
-                <span className="text-3xl sm:text-4xl font-black text-purple-600">₹9,999</span>
+              <div className="py-4 px-5 rounded-2xl bg-white border border-amber-100/90 mb-6 flex items-baseline gap-1.5 shadow-2xs">
+                <span className="text-3xl sm:text-4xl font-black text-amber-500 tracking-tight">₹9,999</span>
                 <span className="text-slate-400 text-xs font-bold"> /month</span>
               </div>
 
               {/* Features List */}
-              <div className="space-y-2.5 mb-6">
-                <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
-                    <PurpleCheck />
+              <div className="space-y-3 mb-6">
+                <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
+                    <OrangeCheck />
                     <span>DentCare360 Software</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-medium">
+                    <OrangeCheck />
                     <span>Website & Appointment Booking</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-medium">
+                    <OrangeCheck />
                     <span>Patient Review Automation</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-slate-900">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-bold text-slate-900">
+                    <OrangeCheck />
                     <span>20 Graphics</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-medium">
+                    <OrangeCheck />
                     <span>Google SEO</span>
                   </li>
-                  <li className="flex items-center gap-2 font-bold text-purple-900">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-bold text-amber-900">
+                    <OrangeCheck />
                     <span>Monthly Analytics</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-medium">
+                    <OrangeCheck />
                     <span>WhatsApp SMS Integration</span>
                   </li>
-                  <li className="flex items-center gap-2 font-medium">
-                    <PurpleCheck />
+                  <li className="flex items-center gap-2.5 font-medium">
+                    <OrangeCheck />
                     <span>Monthly Strategy Call</span>
                   </li>
                 </ul>
@@ -837,11 +822,10 @@ export default function PricingPage() {
                 type="button"
                 disabled={!!loadingPlanId}
                 onClick={() => handleSubscribe("premium_growth", "Premium Growth Plan")}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${
-                  isPlanActive("premium_growth")
+                className={`w-full py-3.5 px-5 rounded-2xl font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 ${isPlanActive("premium_growth")
                     ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-amber-500/30"
-                    : "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-purple-600/25"
-                }`}
+                    : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-amber-500/25"
+                  }`}
               >
                 {loadingPlanId === "premium_growth" ? (
                   <span>Processing...</span>
@@ -852,7 +836,7 @@ export default function PricingPage() {
                   </>
                 ) : (
                   <>
-                    <span>Get Premium Growth</span>
+                    <span>Start Premium Growth</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -861,6 +845,54 @@ export default function PricingPage() {
           </motion.div>
 
         </div>
+
+        {/* -------------------- 3. BOTTOM BENEFITS BAR -------------------- */}
+        <div className="mt-14 max-w-6xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-slate-200/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+          {/* 1. No Setup Fees */}
+          <div className="flex items-center gap-3.5 pt-2 sm:pt-0 justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500 flex items-center justify-center text-white shrink-0 shadow-md shadow-emerald-500/25">
+              <CheckCircle2 size={20} strokeWidth={2.5} />
+            </div>
+            <div className="text-left">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">No Setup Fees</h4>
+              <p className="text-[11px] text-slate-400 font-medium mt-0.5">Start instantly</p>
+            </div>
+          </div>
+
+          {/* 2. Dedicated Support */}
+          <div className="flex items-center gap-3.5 pt-3 sm:pt-0 sm:pl-6 justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-sky-500 flex items-center justify-center text-white shrink-0 shadow-md shadow-sky-500/25">
+              <Headphones size={20} strokeWidth={2.5} />
+            </div>
+            <div className="text-left">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Dedicated Support</h4>
+              <p className="text-[11px] text-slate-400 font-medium mt-0.5">We're here to help</p>
+            </div>
+          </div>
+
+          {/* 3. Cancel Anytime */}
+          <div className="flex items-center gap-3.5 pt-3 sm:pt-0 sm:pl-6 justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-rose-500 flex items-center justify-center text-white shrink-0 shadow-md shadow-rose-500/25">
+              <RefreshCw size={20} strokeWidth={2.5} />
+            </div>
+            <div className="text-left">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Cancel Anytime</h4>
+              <p className="text-[11px] text-slate-400 font-medium mt-0.5">No long-term lock-in</p>
+            </div>
+          </div>
+
+          {/* 4. Secure & Reliable */}
+          <div className="flex items-center gap-3.5 pt-3 sm:pt-0 sm:pl-6 justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-purple-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-purple-600/25">
+              <Lock size={20} strokeWidth={2.5} />
+            </div>
+            <div className="text-left">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Secure & Reliable</h4>
+              <p className="text-[11px] text-slate-400 font-medium mt-0.5">Your data is safe</p>
+            </div>
+          </div>
+        </div>
+
       </section>
 
 
@@ -939,11 +971,10 @@ export default function PricingPage() {
                             setValidationError(null);
                           }}
                           placeholder="e.g. DENT7K9X2P"
-                          className={`w-full pl-10 pr-4 py-2.5 border rounded-xl text-xs sm:text-sm font-mono font-bold uppercase transition-all ${
-                            appliedCode
+                          className={`w-full pl-10 pr-4 py-2.5 border rounded-xl text-xs sm:text-sm font-mono font-bold uppercase transition-all ${appliedCode
                               ? "bg-emerald-50 text-emerald-900 border-emerald-300"
                               : "bg-white text-slate-900 border-slate-200 focus:border-blue-500 focus:outline-none"
-                          }`}
+                            }`}
                         />
                       </div>
 
@@ -1069,8 +1100,8 @@ export default function PricingPage() {
                             {finalAmount === 0
                               ? "Activate Plan with Credits"
                               : appliedCode
-                              ? "Proceed to Payment"
-                              : "Proceed with Selected Plan"}
+                                ? "Proceed to Payment"
+                                : "Proceed with Selected Plan"}
                           </span>
                           <ArrowRight size={15} />
                         </>
