@@ -48,8 +48,12 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
   const [mounted, setMounted] = React.useState(false);
   const [creditsBalance, setCreditsBalance] = React.useState(0);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [userProfile, setUserProfile] = React.useState({ name: "", role: initialRole, initials: "", email: "", isReadOnly: false });
 
   const fetchCredits = React.useCallback(async () => {
+    const currentRole = userProfile.role || Cookies.get("user_role") || initialRole;
+    if (currentRole?.toUpperCase() === "MAIN_ADMIN") return;
     try {
       const res = await apiFetch("/credits/balance", { requireAuth: true, skipCache: true });
       if (res.ok) {
@@ -58,12 +62,17 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         setCreditsBalance(bal);
       }
     } catch (e) {
-      console.warn("Failed to fetch credits in sidebar:", e);
+      if (e?.name !== "TypeError") {
+        console.warn("Failed to fetch credits in sidebar:", e);
+      }
     }
-  }, []);
+  }, [userProfile.role, initialRole]);
 
   React.useEffect(() => {
     setMounted(true);
+    const currentRole = userProfile.role || Cookies.get("user_role") || initialRole;
+    if (currentRole?.toUpperCase() === "MAIN_ADMIN") return;
+
     fetchCredits();
 
     if (typeof window !== "undefined") {
@@ -91,7 +100,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         clearInterval(interval);
       };
     }
-  }, [fetchCredits]);
+  }, [fetchCredits, userProfile.role, initialRole]);
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const pathname = usePathname();
@@ -158,9 +167,6 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
       return next;
     });
   };
-
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [userProfile, setUserProfile] = React.useState({ name: "", role: initialRole, initials: "", email: "", isReadOnly: false });
 
   React.useEffect(() => {
     const role = Cookies.get("user_role");
@@ -255,14 +261,15 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         const name = userData.name || (userData.first_name ? `${userData.first_name} ${userData.last_name || ''}` : "Dr. John Doe");
         const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || "JD";
 
+        const isMainAdmin = userData.role?.toUpperCase() === "MAIN_ADMIN";
         const newProfile = {
           name: name,
           role: userData.role || "Dentist",
           initials: initials,
           email: userData.email || "",
-          isReadOnly: userData.isReadOnly,
+          isReadOnly: isMainAdmin ? false : userData.isReadOnly,
           plan: userData.plan,
-          planStatus: userData.planStatus,
+          planStatus: isMainAdmin ? "ACTIVE" : userData.planStatus,
           isTrial: userData.isTrial,
           planExpiresAt: userData.planExpiresAt,
         };
@@ -882,7 +889,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
           {/* Page Content */}
           <main className="flex-1 pt-20 pb-6 px-4 sm:px-6 lg:p-8 overflow-y-auto">
-            {userProfile.isReadOnly && (
+            {userProfile.isReadOnly && userProfile.role?.toUpperCase() !== "MAIN_ADMIN" && (
               <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-transparent border border-rose-200/60 p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm relative">
                 <div className="flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-rose-100/80 text-rose-600 flex items-center justify-center shrink-0 shadow-xs border border-rose-200/30 animate-pulse">

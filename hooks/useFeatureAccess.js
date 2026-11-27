@@ -38,7 +38,7 @@ export const useFeatureAccess = () => {
    */
   const hasAccess = (featureName) => {
     // MAIN_ADMIN બધી જ લિમિટ્સ બાયપાસ કરે છે
-    if (role === "MAIN_ADMIN") return true;
+    if (role?.toUpperCase() === "MAIN_ADMIN") return true;
 
     // ડાયનેમિકલી ફીચર ચેક કરો
     return features.includes(featureName);

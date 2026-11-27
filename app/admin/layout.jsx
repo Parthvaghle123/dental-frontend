@@ -23,7 +23,8 @@ export default function AdminLayout({ children }) {
         const data = await res.json();
         const userData = data.data || data;
         
-        if (userData.role === "MAIN_ADMIN") {
+        if (userData.role?.toUpperCase() === "MAIN_ADMIN") {
+          Cookies.set("is_read_only", "false", { expires: 7, secure: true, sameSite: "strict" });
           setAuthorized(true);
         } else {
           router.push("/dashboard");

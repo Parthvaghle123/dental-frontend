@@ -243,7 +243,8 @@ function LoginContent() {
         if (userObj.branch_ids) Cookies.set("branch_ids", JSON.stringify(userObj.branch_ids), cookieOpts);
         if (userObj.first_name) Cookies.set("first_name", userObj.first_name, cookieOpts);
         if (userObj.last_name) Cookies.set("last_name", userObj.last_name, cookieOpts);
-        Cookies.set("is_read_only", userObj.isReadOnly ? "true" : "false", cookieOpts);
+        const isMainAdminUser = userObj.role?.toUpperCase() === "MAIN_ADMIN";
+        Cookies.set("is_read_only", !isMainAdminUser && userObj.isReadOnly ? "true" : "false", cookieOpts);
 
         if (userObj.plan) Cookies.set("active_plan_name", userObj.plan, cookieOpts);
         if (userObj.allowed_features) {
