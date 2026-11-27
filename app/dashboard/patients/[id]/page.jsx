@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
+import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
 import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import EditPatientDialog from "@/components/patients/edit-patient-dialog";
@@ -1006,6 +1007,7 @@ export default function PatientHubPage() {
               <AppointmentsTab
                 key="appointments"
                 appointments={appointments.filter(appt => appt.status !== "RESCHEDULED")}
+                patient={patient}
                 onAdd={() => setShowBookAppointmentModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingAppointmentId(id)}
@@ -2081,7 +2083,7 @@ function TreatmentPlansTab({ treatmentPlans, onAdd, isReadOnly, onDeleteClick, o
 }
 
 // Appointments Tab Component
-function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onViewClick, onInfoClick }) {
+function AppointmentsTab({ appointments, patient, onAdd, isReadOnly, onDeleteClick, onViewClick, onInfoClick }) {
   const router = useRouter();
   const safeAppointments = Array.isArray(appointments) ? appointments : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -2219,6 +2221,22 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                                   Info
                                 </button>
                                 <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    shareAppointmentOnWhatsApp(
+                                      { ...appointment, patient: appointment.patient || patient },
+                                      toast
+                                    );
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-emerald-600 hover:bg-emerald-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                  <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.517 2.266 2.27 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.858.002-2.634-1.013-5.11-2.861-6.958-1.848-1.847-4.32-2.86-6.956-2.861-5.441 0-9.866 4.422-9.87 9.86-.001 1.761.47 3.479 1.365 5.011l-.994 3.634 3.725-.978zm11.567-5.631c-.321-.161-1.902-.938-2.198-1.046-.296-.108-.512-.161-.727.161-.215.321-.832 1.046-1.02 1.262-.188.216-.377.242-.698.082-1.558-.773-2.62-1.329-3.674-3.143-.321-.549.321-.51.917-1.702.099-.2.05-.375-.025-.536-.075-.161-.727-1.75-.996-2.399-.261-.627-.529-.542-.727-.552-.188-.01-.403-.012-.619-.012-.215 0-.567.081-.861.398-.296.317-1.128 1.1-1.128 2.684 0 1.583 1.153 3.11 1.312 3.326.161.216 2.27 3.465 5.5 4.862.768.332 1.368.531 1.835.68.772.245 1.475.21 2.03.128.619-.092 1.902-.777 2.172-1.528.27-.75.27-1.395.188-1.529-.083-.134-.304-.215-.626-.376z" />
+                                  </svg>
+                                  WhatsApp
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -2310,6 +2328,22 @@ function AppointmentsTab({ appointments, onAdd, isReadOnly, onDeleteClick, onVie
                                     className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                                   >
                                     Info
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMenuId(null);
+                                      shareAppointmentOnWhatsApp(
+                                        { ...appointment, patient: appointment.patient || patient },
+                                        toast
+                                      );
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-emerald-600 hover:bg-emerald-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                                  >
+                                    <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                      <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.517 2.266 2.27 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.713-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.858.002-2.634-1.013-5.11-2.861-6.958-1.848-1.847-4.32-2.86-6.956-2.861-5.441 0-9.866 4.422-9.87 9.86-.001 1.761.47 3.479 1.365 5.011l-.994 3.634 3.725-.978zm11.567-5.631c-.321-.161-1.902-.938-2.198-1.046-.296-.108-.512-.161-.727.161-.215.321-.832 1.046-1.02 1.262-.188.216-.377.242-.698.082-1.558-.773-2.62-1.329-3.674-3.143-.321-.549.321-.51.917-1.702.099-.2.05-.375-.025-.536-.075-.161-.727-1.75-.996-2.399-.261-.627-.529-.542-.727-.552-.188-.01-.403-.012-.619-.012-.215 0-.567.081-.861.398-.296.317-1.128 1.1-1.128 2.684 0 1.583 1.153 3.11 1.312 3.326.161.216 2.27 3.465 5.5 4.862.768.332 1.368.531 1.835.68.772.245 1.475.21 2.03.128.619-.092 1.902-.777 2.172-1.528.27-.75.27-1.395.188-1.529-.083-.134-.304-.215-.626-.376z" />
+                                    </svg>
+                                    WhatsApp
                                   </button>
                                   <button
                                     disabled={isReadOnly}

@@ -23,7 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { formatTime, formatDate } from "@/lib/appointment-utils";
+import { formatTime, formatDate, shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
 import { StatusDropdown } from "@/components/appointments/appointment-status";
 
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
@@ -397,44 +397,7 @@ export default function AppointmentsPage() {
     };
   }, [activeTab, branchFilter, doctorFilter, statusFilter, dateFrom, dateTo]);
   const handleWhatsAppShare = (appt) => {
-    const mobile = appt.patient?.mobile;
-    if (!mobile) {
-      toast.error("Patient does not have a phone number registered.");
-      return;
-    }
-
-    const cleanPhone = mobile.replace(/[^\d]/g, '');
-    if (cleanPhone.length < 10) {
-      toast.error("Patient does not have a valid phone number.");
-      return;
-    }
-
-    const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-    const toBold = (str) => {
-      if (!str) return "";
-      return str.toString().split('').map(char => {
-        const code = char.charCodeAt(0);
-        if (code >= 65 && code <= 90) return String.fromCodePoint(code - 65 + 0x1D5D4);
-        if (code >= 97 && code <= 122) return String.fromCodePoint(code - 97 + 0x1D5EE);
-        if (code >= 48 && code <= 57) return String.fromCodePoint(code - 48 + 0x1D7EC);
-        return char;
-      }).join('');
-    };
-
-    const patientName = toBold(`${appt.patient?.first_name || ""} ${appt.patient?.last_name || ""}`.trim());
-    const dateTime = appt.rescheduled_at || appt.rescheduled_time || appt.scheduled_at;
-    const dateStr = toBold(formatDate(dateTime));
-    const timeStr = toBold(formatTime(dateTime));
-    const doctorName = toBold(`Dr. ${appt.doctor?.first_name || ""} ${appt.doctor?.last_name || ""}`.trim());
-    const branchName = toBold(appt.branch?.name || "DentCare360");
-    const rawBranchName = appt.branch?.name || "DentCare360";
-
-    const message = `Hello ${patientName},\n\nYour appointment has been successfully scheduled. Please find your appointment details below:\n\n Date: ${dateStr}\n Time: ${timeStr}\n Doctor: ${doctorName}\n Clinic: ${branchName}\n\nWe look forward to seeing you.\n\nThank you,\n${rawBranchName}`;
-
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
-
-    window.open(whatsappUrl, "_blank");
+    shareAppointmentOnWhatsApp(appt, toast);
   };
 
   const handleStatusChange = async (appointmentId, newStatus, reason = "") => {
