@@ -7,6 +7,7 @@ import { X, Loader2, Plus, Activity, ChevronsUpDown, Stethoscope } from "lucide-
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { fetchAllActiveCatalog } from "@/lib/catalog";
 import MultiSelectTeethDropdown from "@/components/treatment-plans/multi-select-teeth-dropdown";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) => {
@@ -105,12 +106,9 @@ export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, 
     if (isOpen) {
       const fetchProcedures = async (skipCache = false) => {
         try {
-          const res = await apiFetch("/catalog?is_active=true", { skipCache });
-          if (res.ok) {
-            const data = await res.json();
-            if (isMounted) setProcedures(data.data?.records || (Array.isArray(data.data) ? data.data : []));
-          }
-          return res.fromCache;
+          const { records, fromCache } = await fetchAllActiveCatalog(skipCache);
+          if (isMounted) setProcedures(records);
+          return fromCache;
         } catch (e) {
           console.error("Failed to fetch procedures", e);
           return false;

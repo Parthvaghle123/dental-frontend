@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { fetchAllActiveCatalog } from "@/lib/catalog";
 import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import MultiSelectTeethDropdown from "@/components/treatment-plans/multi-select-teeth-dropdown";
@@ -262,12 +263,9 @@ export default function TreatmentPlanDetailPage() {
     let isMounted = true;
     const fetchProcedures = async (skipCache = false) => {
       try {
-        const res = await apiFetch("/catalog?is_active=true", { skipCache });
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted) setProcedures(data.data?.records || (Array.isArray(data.data) ? data.data : []));
-        }
-        return res.fromCache;
+        const { records, fromCache } = await fetchAllActiveCatalog(skipCache);
+        if (isMounted) setProcedures(records);
+        return fromCache;
       } catch (e) {
         console.error("Failed to fetch procedures", e);
         return false;
