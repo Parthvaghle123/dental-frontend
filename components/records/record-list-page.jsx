@@ -15,7 +15,7 @@ import SelectPatientDialog from "@/components/records/select-patient-dialog";
 const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300;
 // Deleting one record can remove linked records from the other lists
-const RECORD_ENDPOINTS = ["/consultations", "/treatment-plans", "/appointments", "/invoices", "/prescriptions"];
+const RECORD_ENDPOINTS = ["/consultations", "/treatment-plans", "/appointments", "/invoices", "/prescriptions", "/treatment-prescriptions"];
 
 export function StatusBadge({ tone = "gray", children }) {
   const tones = {
@@ -41,6 +41,9 @@ const getPaginationGroup = (currentPage, totalPages) => {
 
 const getInitials = (patient) =>
   `${patient?.first_name?.[0] || ""}${patient?.last_name?.[0] || ""}`.toUpperCase() || "PT";
+
+const getNameInitials = (name) =>
+  name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 const getPatientName = (patient) =>
   `${patient?.first_name || ""} ${patient?.last_name || ""}`.trim() || "—";
@@ -84,10 +87,14 @@ function RowActions({ actions }) {
  * `renderCreateForm({ patientId, patientName, branchId, onClose, onCreated })` returns the form for a new record,
  * shown here once a patient is picked; `onCreated(href)` closes it, reloads the list and opens `href` if given.
  * `getEditActions(item, refresh)` returns the menu's `{ label, onClick }` entries that change a record.
+ * For records that do not belong to a patient, pass `getName(item)` with its `nameLabel`: the file number and the
+ * patient picker are then left out. `onOpen(item, refresh)` replaces opening `getHref(item)`.
  * `load({ branchId, search, status, page, pageSize, skipCache })` resolves to `{ items, total, fromCache }`.
  */
-export default function RecordListPage({ title, description, columns, load, getHref, recordType, createLabel, searchPlaceholder, statusFilters = [], renderCreateForm, getEditActions, hasInfo = true, openInNewTab = false }) {
+export default function RecordListPage({ title, description, columns, load, getHref, recordType, createLabel, searchPlaceholder, statusFilters = [], renderCreateForm, getEditActions, hasInfo = true, openInNewTab = false, nameLabel = "Patient", getName, onOpen }) {
   const router = useRouter();
+  const hasPatient = !getName;
+  const getTitle = getName || ((item) => getPatientName(item.patient));
   const [branchId, setBranchId] = useState(null);
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
@@ -96,6 +103,7 @@ export default function RecordListPage({ title, description, columns, load, getH
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [showSelectPatient, setShowSelectPatient] = useState(false);
   const [newRecordPatient, setNewRecordPatient] = useState(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [info, setInfo] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -158,7 +166,9 @@ export default function RecordListPage({ title, description, columns, load, getH
   const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
 
   const openRecord = (item) => {
-    if (openInNewTab) window.open(getHref(item), "_blank");
+    if (onOpen) {
+      if (!isReadOnly) onOpen(item, refresh);
+    } else if (openInNewTab) window.open(getHref(item), "_blank");
     else router.push(getHref(item));
   };
 
@@ -187,7 +197,7 @@ export default function RecordListPage({ title, description, columns, load, getH
   const renderActions = (item) => (
     <RowActions
       actions={[
-        { label: "View", onClick: () => openRecord(item) },
+        ...(onOpen ? [] : [{ label: "View", onClick: () => openRecord(item) }]),
         ...(hasInfo ? [{ label: "Info", onClick: () => openInfo(item) }] : []),
         ...(getEditActions?.(item, refresh) || []).map((action) => ({ ...action, disabled: isReadOnly })),
         ...(item.patient?.id ? [{ label: "Patient Profile", onClick: () => router.push(`/dashboard/patients/${item.patient.id}`) }] : []),
@@ -198,7 +208,7 @@ export default function RecordListPage({ title, description, columns, load, getH
 
   const renderMessage = (content) => (
     <tr className="block xl:table-row w-full md:col-span-2 xl:col-span-1">
-      <td colSpan={columns.length + 3} className="block xl:table-cell px-6 py-12 text-center">{content}</td>
+      <td colSpan={columns.length + (hasPatient ? 3 : 2)} className="block xl:table-cell px-6 py-12 text-center">{content}</td>
     </tr>
   );
 
@@ -212,7 +222,7 @@ export default function RecordListPage({ title, description, columns, load, getH
               <div className="h-4 w-32 rounded bg-slate-200 animate-pulse" />
             </div>
           </td>
-          {Array.from({ length: columns.length + 2 }, (_, cell) => (
+          {Array.from({ length: columns.length + (hasPatient ? 2 : 1) }, (_, cell) => (
             <td key={cell} className="hidden xl:table-cell px-6 py-4">
               <div className="mx-auto h-6 w-16 rounded bg-slate-200 animate-pulse" />
             </td>
@@ -266,16 +276,18 @@ export default function RecordListPage({ title, description, columns, load, getH
             <td className="px-6 py-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 shrink-0 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm border border-blue-100">
-                  {getInitials(item.patient)}
+                  {hasPatient ? getInitials(item.patient) : getNameInitials(getTitle(item))}
                 </div>
-                <p className="font-semibold text-slate-900">{getPatientName(item.patient)}</p>
+                <p className="font-semibold text-slate-900">{getTitle(item)}</p>
               </div>
             </td>
-            <td className="px-4 py-4 text-center">
-              <span className="text-xs font-mono font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
-                #{item.patient?.file_number || "N/A"}
-              </span>
-            </td>
+            {hasPatient && (
+              <td className="px-4 py-4 text-center">
+                <span className="text-xs font-mono font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
+                  #{item.patient?.file_number || "N/A"}
+                </span>
+              </td>
+            )}
             {columns.map((col) => (
               <td key={col.label} className="px-4 py-4 text-center text-sm font-medium text-slate-700">
                 <div className={col.isLongText ? "mx-auto max-w-[260px] line-clamp-2 break-words" : "whitespace-nowrap"}>{col.render(item)}</div>
@@ -293,14 +305,16 @@ export default function RecordListPage({ title, description, columns, load, getH
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-4">
                   <div className="h-[60px] w-[60px] shrink-0 rounded-full bg-gradient-to-br from-[#6eb0ff] to-[#4536ff] flex items-center justify-center font-bold text-white text-xl shadow-inner">
-                    {getInitials(item.patient)}
+                    {hasPatient ? getInitials(item.patient) : getNameInitials(getTitle(item))}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-base font-bold text-[#1a2538] leading-tight break-words">{getPatientName(item.patient)}</h3>
-                    <div className="inline-flex items-center gap-1.5 mt-2 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-md border border-blue-100">
-                      <Contact size={14} className="text-blue-500" />
-                      <span className="text-xs font-bold font-mono">#{item.patient?.file_number || "N/A"}</span>
-                    </div>
+                    <h3 className="text-base font-bold text-[#1a2538] leading-tight break-words">{getTitle(item)}</h3>
+                    {hasPatient && (
+                      <div className="inline-flex items-center gap-1.5 mt-2 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-md border border-blue-100">
+                        <Contact size={14} className="text-blue-500" />
+                        <span className="text-xs font-bold font-mono">#{item.patient?.file_number || "N/A"}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div {...stopRowEvents}>{renderActions(item)}</div>
@@ -333,7 +347,7 @@ export default function RecordListPage({ title, description, columns, load, getH
         </div>
         <Button
           disabled={isReadOnly}
-          onClick={() => setShowSelectPatient(true)}
+          onClick={() => (hasPatient ? setShowSelectPatient(true) : setShowCreateForm(true))}
           className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 h-auto text-sm flex items-center gap-2 shadow-lg shadow-blue-500/20 font-bold disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
           <Plus className="h-4 w-4" />
@@ -388,8 +402,8 @@ export default function RecordListPage({ title, description, columns, load, getH
           <table className="w-full text-left border-collapse block xl:table">
             <thead className="hidden xl:table-header-group">
               <tr className="border-b border-slate-200 bg-white">
-                <th className={`${headerClass} px-6`}>Patient</th>
-                {["File #", ...columns.map((col) => col.label), "Actions"].map((label) => (
+                <th className={`${headerClass} px-6`}>{nameLabel}</th>
+                {[...(hasPatient ? ["File #"] : []), ...columns.map((col) => col.label), "Actions"].map((label) => (
                   <th key={label} className={`${headerClass} px-4 text-center whitespace-nowrap`}>{label}</th>
                 ))}
               </tr>
@@ -460,6 +474,14 @@ export default function RecordListPage({ title, description, columns, load, getH
           }}
         />
       )}
+
+      {showCreateForm && renderCreateForm({
+        onClose: () => setShowCreateForm(false),
+        onCreated: () => {
+          setShowCreateForm(false);
+          refresh();
+        },
+      })}
 
       {newRecordPatient && renderCreateForm({
         patientId: newRecordPatient.id,

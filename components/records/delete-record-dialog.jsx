@@ -24,6 +24,10 @@ const RECORDS = {
     name: "Prescription",
     message: "Are you sure you want to delete this prescription? This action cannot be undone.",
   },
+  "treatment-prescription": {
+    name: "Treatment Prescription",
+    message: "New treatment plans will no longer get this prescription. Prescriptions already given to patients stay as they are.",
+  },
 };
 
 export default function DeleteRecordDialog({ type, id, onClose, onDeleted }) {

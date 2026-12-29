@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
+import { fetchAllActiveCatalog } from "@/lib/catalog";
 import { FileText, Loader2, Pill, Trash2, Plus, X, Utensils, CheckSquare, Square } from "lucide-react";
 
 const TimingDropdown = ({ value, onChange, disabled }) => {
@@ -100,8 +101,9 @@ const TimingDropdown = ({ value, onChange, disabled }) => {
   );
 };
 
-const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading, icon: Icon }) => {
+const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading, icon: Icon, isSearchable = false }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const ref = React.useRef(null);
 
   useEffect(() => {
@@ -113,13 +115,18 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
   }, []);
 
   const selectedOption = options.find(opt => opt.value === value);
+  const visibleOptions = options.filter(opt => opt.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <div className="relative w-full" ref={ref}>
       <div
         className={`flex items-center justify-between w-full px-4 py-3 border rounded-xl cursor-pointer text-sm bg-white transition-all ${isOpen ? 'border-blue-500 ring-2 ring-blue-500/20 outline-none' : 'border-slate-200 hover:border-slate-300'
           } ${disabled || loading ? 'opacity-50 cursor-not-allowed bg-slate-50' : ''}`}
-        onClick={() => !disabled && !loading && setIsOpen(!isOpen)}
+        onClick={() => {
+          if (disabled || loading) return;
+          setQuery("");
+          setIsOpen(!isOpen);
+        }}
       >
         <div className="flex items-center gap-2 truncate">
           {loading ? (
@@ -138,10 +145,23 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
 
       {isOpen && !disabled && !loading && (
         <div className="absolute z-[100] mt-1.5 min-w-[200px] w-full bg-white border border-slate-100 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto">
-          {options.length === 0 ? (
+          {isSearchable && options.length > 0 && (
+            <div className="px-2 pb-1">
+              <input
+                type="text"
+                autoFocus
+                aria-label="Search options"
+                placeholder="Search..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+          )}
+          {visibleOptions.length === 0 ? (
             <div className="px-4 py-3 text-sm text-slate-500 text-center">No options available</div>
           ) : (
-            options.map((opt) => {
+            visibleOptions.map((opt) => {
               const isSelected = value === opt.value;
               return (
                 <div
@@ -198,9 +218,28 @@ const parseMedicines = (prescription) =>
     };
   });
 
-/** Form to add a prescription for a patient, or to edit `prescription` when one is given. */
-export default function PrescriptionFormDialog({ patientId, patientName, prescription, onClose, onSaved }) {
+/** Treatments of the catalog that do not have a treatment prescription yet. */
+const loadFreeTreatments = async () => {
+  const [catalog, res] = await Promise.all([
+    fetchAllActiveCatalog(true),
+    apiFetch("/treatment-prescriptions", { skipCache: true }),
+  ]);
+  if (!res.ok) throw new Error("Failed to load treatment prescriptions");
+  const { data } = await res.json();
+  const usedIds = new Set(data.map((item) => item.procedure.id));
+  return catalog.records.filter((treatment) => !usedIds.has(treatment.id));
+};
+
+/**
+ * Form to add a prescription for a patient, or to edit `prescription` when one is given.
+ * With `isTreatmentPrescription` it saves the prescription of a treatment instead of a patient's.
+ */
+export default function PrescriptionFormDialog({ patientId, patientName, prescription, isTreatmentPrescription = false, onClose, onSaved }) {
   const isEditing = !!prescription;
+  // The treatment form is narrower, so its medicine table needs tighter cells to fit without scrolling
+  const cellPadding = isTreatmentPrescription ? "px-1.5" : "px-3";
+  const wideCellPadding = isTreatmentPrescription ? "px-2" : "px-4";
+  const endpoint = isTreatmentPrescription ? "/treatment-prescriptions" : "/prescriptions";
   const [saving, setSaving] = useState(false);
   const [advice, setAdvice] = useState(prescription?.advice || "");
   const [medicines, setMedicines] = useState(() => parseMedicines(prescription));
@@ -209,11 +248,25 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
   const [treatmentPlans, setTreatmentPlans] = useState([]);
   const [selectedPlanId, setSelectedPlanId] = useState("");
   const [selectedPhaseId, setSelectedPhaseId] = useState("");
+  const [treatments, setTreatments] = useState([]);
+  const [selectedTreatmentId, setSelectedTreatmentId] = useState("");
   const [contextsLoading, setContextsLoading] = useState(!isEditing);
 
   useEffect(() => {
     if (isEditing) return;
     let isCurrent = true;
+    if (isTreatmentPrescription) {
+      loadFreeTreatments()
+        .then((items) => isCurrent && setTreatments(items))
+        .catch((err) => {
+          console.error(err);
+          toast.error("Failed to load treatments");
+        })
+        .finally(() => isCurrent && setContextsLoading(false));
+      return () => {
+        isCurrent = false;
+      };
+    }
     const loadTreatmentPlans = async () => {
       try {
         const res = await apiFetch(`/treatment-plans?patient_id=${patientId}`);
@@ -233,7 +286,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
     return () => {
       isCurrent = false;
     };
-  }, [isEditing, patientId]);
+  }, [isEditing, isTreatmentPrescription, patientId]);
 
   const handleAddMedicine = () => {
     setMedicines([...medicines, {
@@ -266,9 +319,15 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
     setMedicines(newMeds);
   };
 
+  const isTargetMissing = !isEditing && (isTreatmentPrescription ? !selectedTreatmentId : !selectedPlanId || !selectedPhaseId);
+
   const handleSavePrescription = async () => {
-    if (!isEditing && (!selectedPlanId || !selectedPhaseId)) {
-      toast.error("Please select a treatment plan and phase for this prescription.");
+    if (isTargetMissing) {
+      toast.error(isTreatmentPrescription ? "Please select a treatment." : "Please select a treatment plan and phase for this prescription.");
+      return;
+    }
+    if (isTreatmentPrescription && !medicines.some((m) => m.medicine_name.trim())) {
+      toast.error("Please add at least one medicine.");
       return;
     }
 
@@ -287,20 +346,22 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
           }))
       };
 
-      if (!isEditing) {
+      if (!isEditing && isTreatmentPrescription) {
+        payload.procedure_id = selectedTreatmentId;
+      } else if (!isEditing) {
         payload.treatment_plan_id = selectedPlanId;
         payload.treatment_plan_phase_id = selectedPhaseId;
       }
 
       let res;
       if (isEditing) {
-        res = await apiFetch(`/prescriptions/${prescription.id}`, {
+        res = await apiFetch(`${endpoint}/${prescription.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
       } else {
-        res = await apiFetch(`/prescriptions`, {
+        res = await apiFetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -308,6 +369,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
       }
 
       if (res.ok) {
+        globalApiCache.invalidate(endpoint);
         toast.success(isEditing ? "Prescription updated" : "Prescription created");
         onSaved();
       } else {
@@ -338,7 +400,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+              className={`relative w-full ${isTreatmentPrescription ? "max-w-3xl" : "max-w-5xl"} bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]`}
             >
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
@@ -347,9 +409,10 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">{isEditing ? "Edit Prescription" : "Add New Prescription"}</h3>
+                    <h3 className="text-lg font-bold text-slate-900">{isEditing ? "Edit" : "Add New"} {isTreatmentPrescription && "Treatment "}Prescription</h3>
                     <p className="text-sm text-slate-500 font-medium">
-                      {isEditing ? "Modify advice and medicines." : "Create a prescription for a treatment phase."}
+                      {isEditing ? "Modify advice and medicines." : isTreatmentPrescription ? "Create a prescription for a treatment." : "Create a prescription for a treatment phase."}
+                      {isTreatmentPrescription && isEditing && ` For ${prescription.procedure?.name}.`}
                       {patientName && ` For ${patientName}.`}
                     </p>
                   </div>
@@ -365,7 +428,24 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
               {/* Modal Body */}
               <div className="p-6 overflow-y-auto space-y-6 bg-slate-50/50">
                 
-                {!isEditing && (
+                {!isEditing && isTreatmentPrescription && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-900">Treatment <span className="text-red-500">*</span></label>
+                    <CustomSelect
+                      value={selectedTreatmentId}
+                      onChange={setSelectedTreatmentId}
+                      options={treatments.map((treatment) => ({ value: treatment.id, label: treatment.name }))}
+                      placeholder="Select Treatment"
+                      loading={contextsLoading}
+                      isSearchable
+                    />
+                    {!contextsLoading && treatments.length === 0 && (
+                      <p className="text-xs font-medium text-slate-500">Every treatment in the catalog already has a prescription. Add a treatment in Catalog or edit an existing one.</p>
+                    )}
+                  </div>
+                )}
+
+                {!isEditing && !isTreatmentPrescription && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-sm font-bold text-slate-900">Treatment Plan <span className="text-red-500">*</span></label>
@@ -426,15 +506,15 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                   </div>
 
                   <div className="border border-slate-200 rounded-xl shadow-sm overflow-x-auto xl:overflow-visible bg-white">
-                    <table className="w-full text-left text-sm min-w-[900px]">
+                    <table className={`w-full text-left text-sm ${isTreatmentPrescription ? "min-w-[700px]" : "min-w-[900px]"}`}>
                       <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                         <tr>
-                          <th className="px-4 py-3 w-[25%]">Medicine Name</th>
-                          <th className="px-4 py-3 w-[25%] text-center">Dosage Schedule</th>
-                          <th className="px-3 py-3 w-[15%] text-center">Timing</th>
-                          <th className="px-3 py-3 w-[10%] text-center">Days</th>
-                          <th className="px-3 py-3 w-[10%] text-center">Quantity</th>
-                          <th className="px-3 py-3 w-16 text-center">Action</th>
+                          <th className={`${wideCellPadding} py-3 w-[25%]`}>Medicine Name</th>
+                          <th className={`${wideCellPadding} py-3 w-[25%] text-center`}>Dosage Schedule</th>
+                          <th className={`${cellPadding} py-3 w-[15%] text-center`}>Timing</th>
+                          <th className={`${cellPadding} py-3 w-[10%] text-center`}>Days</th>
+                          <th className={`${cellPadding} py-3 w-[10%] text-center`}>Quantity</th>
+                          <th className={`${cellPadding} py-3 w-16 text-center`}>Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -447,7 +527,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                         ) : (
                           medicines.map((med, index) => (
                             <tr key={index} className="hover:bg-slate-50/30 transition-colors">
-                              <td className="px-4 py-3">
+                              <td className={`${wideCellPadding} py-3`}>
                                 <input
                                   type="text"
                                   value={med.medicine_name}
@@ -456,12 +536,12 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                                   className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-500/20 rounded-lg p-2.5 text-sm font-semibold text-slate-900 outline-none transition-all placeholder:font-normal h-[42px]"
                                 />
                               </td>
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-2 justify-center">
+                              <td className={`${wideCellPadding} py-3`}>
+                                <div className={`flex items-center justify-center ${isTreatmentPrescription ? "gap-1" : "gap-2"}`}>
                                   <button
                                     type="button"
                                     onClick={() => handleMedicineChange(index, "morning", med.morning ? 0 : 1)}
-                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${med.morning ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
+                                    className={`flex items-center ${isTreatmentPrescription ? "gap-1 px-2" : "gap-1.5 px-2.5"} py-1.5 rounded-lg text-xs font-bold transition-all border ${med.morning ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
                                   >
                                     {med.morning ? <CheckSquare size={14} className="text-blue-500" /> : <Square size={14} className="text-slate-400" />}
                                     Morn
@@ -469,7 +549,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                                   <button
                                     type="button"
                                     onClick={() => handleMedicineChange(index, "afternoon", med.afternoon ? 0 : 1)}
-                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${med.afternoon ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
+                                    className={`flex items-center ${isTreatmentPrescription ? "gap-1 px-2" : "gap-1.5 px-2.5"} py-1.5 rounded-lg text-xs font-bold transition-all border ${med.afternoon ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
                                   >
                                     {med.afternoon ? <CheckSquare size={14} className="text-amber-500" /> : <Square size={14} className="text-slate-400" />}
                                     Aftn
@@ -477,20 +557,20 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                                   <button
                                     type="button"
                                     onClick={() => handleMedicineChange(index, "evening", med.evening ? 0 : 1)}
-                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${med.evening ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
+                                    className={`flex items-center ${isTreatmentPrescription ? "gap-1 px-2" : "gap-1.5 px-2.5"} py-1.5 rounded-lg text-xs font-bold transition-all border ${med.evening ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}
                                   >
                                     {med.evening ? <CheckSquare size={14} className="text-indigo-500" /> : <Square size={14} className="text-slate-400" />}
                                     Eve
                                   </button>
                                 </div>
                               </td>
-                              <td className="px-3 py-3">
+                              <td className={`${cellPadding} py-3`}>
                                 <TimingDropdown
                                   value={med.timing}
                                   onChange={(val) => handleMedicineChange(index, "timing", val)}
                                 />
                               </td>
-                              <td className="px-3 py-3 text-center">
+                              <td className={`${cellPadding} py-3 text-center`}>
                                 <input
                                   type="number"
                                   min="1"
@@ -499,7 +579,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                                   className="w-16 mx-auto bg-slate-50 border border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-500/20 rounded-lg p-2.5 text-center text-sm font-bold text-slate-900 outline-none transition-all h-[42px]"
                                 />
                               </td>
-                              <td className="px-3 py-3 text-center">
+                              <td className={`${cellPadding} py-3 text-center`}>
                                 <input
                                   type="number"
                                   min="1"
@@ -508,7 +588,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                                   className="w-16 mx-auto bg-green-50 border border-green-200 focus:bg-white focus:ring-2 focus:ring-green-500/30 rounded-lg p-2.5 text-center text-sm font-bold text-green-700 outline-none transition-all h-[42px]"
                                 />
                               </td>
-                              <td className="px-3 py-3 text-center">
+                              <td className={`${cellPadding} py-3 text-center`}>
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveMedicine(index)}
@@ -538,7 +618,7 @@ export default function PrescriptionFormDialog({ patientId, patientName, prescri
                 </Button>
                 <Button 
                   onClick={handleSavePrescription}
-                  disabled={saving || (!isEditing && (!selectedPlanId || !selectedPhaseId))}
+                  disabled={saving || isTargetMissing}
                   className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-8 h-11 flex items-center gap-2 font-bold shadow-sm transition-all active:scale-95 disabled:opacity-70"
                 >
                   {saving && <Loader2 size={16} className="animate-spin" />}

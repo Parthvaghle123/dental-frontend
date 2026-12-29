@@ -70,6 +70,7 @@ const PAGES = [
   { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff" },
   { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors" },
   { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog" },
+  { href: "/dashboard/settings/treatment-prescriptions", icon: Pill, label: "Treatment Prescriptions" },
   { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions" },
   { href: "/dashboard/settings", icon: Building2, label: "Organization" },
   { href: "/admin/users", icon: Users, label: "Users", detail: "User" },
@@ -416,6 +417,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
     { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff", feature: "staff_mgmt" },
     { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors", feature: "staff_mgmt" },
     { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog", feature: "settings_access" },
+    { href: "/dashboard/settings/treatment-prescriptions", icon: Pill, label: "Treatment Prescription", feature: "settings_access" },
     { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions", feature: "settings_access" },
   ];
 
@@ -656,7 +658,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                       {settingsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </button>
                     {settingsOpen && (
-                      <ul className="ml-6 mt-1 space-y-1">
+                      <ul className="ml-2 mt-1 space-y-1">
                         {visibleSettingsItems.map((item) => {
                           const isActive = pathname.startsWith(item.href);
                           return (
@@ -665,14 +667,14 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                                 href={item.href}
                                 prefetch={false}
                                 className={cn(
-                                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                                  "flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-all",
                                   isActive
                                     ? "bg-blue-50 text-blue-700"
                                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                                 )}
                               >
                                 <item.icon size={16} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
-                                <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
+                                <span className="transition-opacity duration-300">{item.label}</span>
                               </Link>
                             </li>
                           );
