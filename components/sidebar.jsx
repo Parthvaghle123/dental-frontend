@@ -23,7 +23,6 @@ import {
   ClipboardList,
   Building,
   Building2,
-  Home,
   ShieldAlert,
   GraduationCap,
   Globe,
@@ -34,13 +33,104 @@ import {
   FileText,
   Coins,
   Gift,
+  Activity,
+  Pill,
+  CreditCard,
 } from "lucide-react";
+import { Menu as DropdownMenu } from "@base-ui/react/menu";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
+
+const PATIENT_MENU_ITEMS = [
+  { href: "/dashboard/consultations", icon: Stethoscope, label: "Consultations" },
+  { href: "/dashboard/treatment-plans", icon: Activity, label: "Treatment Plans" },
+  { href: "/dashboard/appointments", icon: Calendar, label: "Appointments" },
+  { href: "/dashboard/prescriptions", icon: Pill, label: "Prescriptions" },
+  { href: "/dashboard/invoices", icon: CreditCard, label: "Invoices" },
+];
+
+// `detail` names a single-record page until its own title has loaded
+const PAGES = [
+  { href: "/dashboard/patients", icon: Users, label: "Patients", detail: "Patient" },
+  { href: "/dashboard/consultations", icon: Stethoscope, label: "Consultations", detail: "Consultation" },
+  { href: "/dashboard/treatment-plans", icon: Activity, label: "Treatment Plans", detail: "Treatment Plan" },
+  { href: "/dashboard/appointments", icon: Calendar, label: "Appointments" },
+  { href: "/dashboard/prescriptions", icon: Pill, label: "Prescriptions" },
+  { href: "/dashboard/invoices", icon: CreditCard, label: "Invoices", detail: "Invoice" },
+  { href: "/dashboard/finance", icon: DollarSign, label: "Finance" },
+  { href: "/dashboard/internships", icon: GraduationCap, label: "Hiring" },
+  { href: "/dashboard/website", icon: Globe, label: "Website" },
+  { href: "/dashboard/festival-posters", icon: Sparkles, label: "Festival Posters" },
+  { href: "/dashboard/support", icon: MessageSquare, label: "Support" },
+  { href: "/dashboard/settings/branches", icon: Building, label: "Branches" },
+  { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff" },
+  { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors" },
+  { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog" },
+  { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions" },
+  { href: "/dashboard/settings", icon: Building2, label: "Organization" },
+  { href: "/admin/users", icon: Users, label: "Users", detail: "User" },
+  { href: "/admin/plans", icon: ClipboardList, label: "Plan Management" },
+  { href: "/admin/support", icon: MessageSquare, label: "Support" },
+];
+
+const PageTitle = ({ pathname, dynamicLabels }) => {
+  // More specific paths are listed first, so the first match wins
+  const page = PAGES.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    || { href: pathname, icon: BarChart3, label: "Dashboard" };
+  const lastSegment = pathname.split("/").filter(Boolean).pop();
+  const title = pathname === page.href ? page.label : dynamicLabels[lastSegment] || page.detail || page.label;
+
+  return (
+    <div className="flex items-center gap-3 h-12 min-w-0 pl-2 pr-5 rounded-2xl border border-blue-200 bg-white shadow-sm">
+      <span className="flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-blue-100 text-blue-600">
+        <page.icon size={18} />
+      </span>
+      <span title={title} className="truncate max-w-[220px] xl:max-w-[420px] text-sm font-bold uppercase tracking-wider text-slate-900">
+        {title}
+      </span>
+    </div>
+  );
+};
+
+const NavFlyout = ({ label, items, pathname, isCollapsed }) => (
+  <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Trigger
+      aria-label={`Open ${label} menu`}
+      className={cn(
+        "absolute top-1/2 -translate-y-1/2 flex items-center justify-center text-gray-400 hover:text-blue-600 data-popup-open:text-blue-600 transition-colors cursor-pointer",
+        isCollapsed
+          ? "-right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm"
+          : "right-1.5 w-8 h-8 rounded-md hover:bg-blue-100/60 data-popup-open:bg-blue-100/60"
+      )}
+    >
+      <ChevronRight size={isCollapsed ? 12 : 16} />
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Positioner side="right" align="start" sideOffset={12} collisionPadding={8} className="z-[60] outline-none">
+        <DropdownMenu.Popup className="w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl outline-none">
+          {items.map((item) => (
+            <DropdownMenu.LinkItem
+              key={item.href}
+              closeOnClick
+              render={<Link href={item.href} prefetch={false} />}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium outline-none data-highlighted:bg-gray-50 data-highlighted:text-gray-900",
+                pathname.startsWith(item.href) ? "bg-blue-50 text-blue-700" : "text-gray-600"
+              )}
+            >
+              <item.icon size={16} className="shrink-0 opacity-70" />
+              {item.label}
+            </DropdownMenu.LinkItem>
+          ))}
+        </DropdownMenu.Popup>
+      </DropdownMenu.Positioner>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>
+);
 
 const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }) => {
   // ફીચર અને પરમિશન ચેક કરવા માટે useFeatureAccess હૂક લોડ કરો
@@ -304,8 +394,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
   const navItems = [
     { href: "/dashboard", icon: BarChart3, label: "Dashboard" },
-    { href: "/dashboard/patients", icon: Users, label: "Patients", feature: "consultation_mgmt" },
-    { href: "/dashboard/appointments", icon: Calendar, label: "Appointments", feature: "consultation_mgmt" },
+    { href: "/dashboard/patients", icon: Users, label: "Patients", feature: "consultation_mgmt", children: PATIENT_MENU_ITEMS },
   ];
 
   const adminMainItems = [
@@ -392,9 +481,9 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-white border-r border-gray-200">
       {/* Logo */}
-      <div className={cn("px-6 border-b border-gray-200 h-[68px] flex items-center justify-between", isCollapsed && "px-0 justify-center")}>
-        <div className={cn("flex items-center gap-3", isCollapsed && "justify-center")}>
-          <div className="w-17 h-25 flex items-center justify-center shrink-0">
+      <div className={cn("px-6 lg:px-4 border-b border-gray-200 h-[68px] flex items-center justify-between", isCollapsed && "px-0 lg:px-0 justify-center")}>
+        <div className={cn("flex items-center gap-3 lg:gap-2", isCollapsed && "justify-center")}>
+          <div className="w-17 lg:w-14 h-25 flex items-center justify-center shrink-0">
             <img src="/main-page/logo.png" alt="DentCare Logo" className="w-full h-full object-contain scale-110" />
           </div>
           {!isCollapsed && (
@@ -459,7 +548,8 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                   {visibleNavItems.map((item) => {
                     const isActive = item.href === "/dashboard"
                       ? pathname === "/dashboard"
-                      : pathname.startsWith(item.href);
+                      : pathname.startsWith(item.href) ||
+                        !!item.children?.some((child) => pathname.startsWith(child.href));
 
                     const linkClassName = cn(
                       "flex items-center rounded-lg text-sm font-medium transition-all w-full",
@@ -471,23 +561,25 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
 
                     if (isCollapsed) {
                       return (
-                        <li key={item.href} className="flex justify-center mb-1">
+                        <li key={item.href} className="relative flex justify-center mb-1">
                           <Tooltip delayDuration={0}>
                             <TooltipTrigger render={<Link href={item.href} prefetch={false} className={linkClassName} />}>
                               <item.icon size={20} className={isActive ? "text-blue-600 shrink-0" : "text-gray-500 shrink-0"} />
                             </TooltipTrigger>
                             <TooltipContent side="right" className="font-semibold ml-2">{item.label}</TooltipContent>
                           </Tooltip>
+                          {item.children && <NavFlyout label={item.label} items={item.children} pathname={pathname} isCollapsed />}
                         </li>
                       );
                     }
 
                     return (
-                      <li key={item.href}>
+                      <li key={item.href} className="relative">
                         <Link href={item.href} prefetch={false} className={linkClassName}>
                           <item.icon size={18} className={isActive ? "text-blue-600 shrink-0" : "text-gray-400 shrink-0"} />
                           <span className="transition-opacity duration-300 whitespace-nowrap">{item.label}</span>
                         </Link>
+                        {item.children && <NavFlyout label={item.label} items={item.children} pathname={pathname} />}
                       </li>
                     );
                   })}
@@ -671,7 +763,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
         </div>
 
         {/* Desktop Sidebar */}
-        <div className={cn("hidden lg:block shrink-0 transition-all duration-300 relative z-20", isCollapsed ? "w-20" : "w-72")}>
+        <div className={cn("hidden lg:block shrink-0 transition-all duration-300 relative z-20", isCollapsed ? "w-20" : "w-60")}>
           {renderSidebarContent()}
         </div>
 
@@ -689,90 +781,7 @@ const Sidebar = ({ children, initialRole = "", initialSettingsExpanded = false }
                 {isCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
               </Button>
 
-              {/* Dynamic Breadcrumbs */}
-              <nav className="flex items-center gap-2 text-sm text-gray-500">
-                <Link href={userProfile.role === "MAIN_ADMIN" ? "/admin/dashboard" : "/dashboard"} className="hover:text-blue-600 transition-colors flex items-center gap-1.5">
-                  <Home size={14} />
-                  Dashboard
-                </Link>
-
-                {(() => {
-                  const segments = pathname.split('/').filter(Boolean);
-                  const breadcrumbs = [];
-                  let href = '';
-
-                  // Build breadcrumb items based on path segments
-                  const pathLabels = {
-                    'dashboard': 'Dashboard',
-                    'patients': 'Patients',
-                    'appointments': 'Appointments',
-                    'finance': 'Finance',
-                    'settings': 'Organization',
-                    'branches': 'Branches',
-                    'staff': 'Staff',
-                    'doctors': 'Doctors',
-                    'catalog': 'Catalog',
-                    'edit': 'Edit',
-                    'consultations': 'Consultations',
-                    'treatment-plans': 'Treatment Plans',
-                    'invoices': 'Invoices',
-                    'internships': 'Internship Applications',
-                    'admin': 'Admin',
-                    'users': 'Users',
-                    'plans': 'Plan Management'
-                  };
-
-                  // Skip "dashboard" since it's first
-                  segments.forEach((segment, index) => {
-                    href += `/${segment}`;
-
-                    // Don't show dashboard twice
-                    if (segment === 'dashboard') return;
-
-                    // For consultation, treatment plan, or invoice detail pages, inject 'Patients' breadcrumb first
-                    if (['consultations', 'treatment-plans', 'invoices'].includes(segment) && index < segments.length - 1) {
-                      breadcrumbs.push(
-                        <React.Fragment key="/dashboard/patients">
-                          <span className="text-gray-300 font-light">/</span>
-                          <Link href="/dashboard/patients" className="hover:text-blue-600 transition-colors">
-                            Patients
-                          </Link>
-                        </React.Fragment>
-                      );
-                      return;
-                    }
-
-                    const isLast = index === segments.length - 1;
-                    let label = pathLabels[segment] || dynamicLabels[segment];
-                    if (!label) {
-                      if (pathname.includes('/consultations/')) label = "Consultation";
-                      else if (pathname.includes('/treatment-plans/')) label = "Treatment Plan";
-                      else if (pathname.includes('/invoices/')) label = "Invoice";
-                      else if (pathname.includes('/patients/')) label = "Patient";
-                      else label = segment;
-                    }
-
-                    breadcrumbs.push(
-                      <React.Fragment key={href}>
-                        <span className="text-gray-300 font-light">/</span>
-                        {isLast ? (
-                          <span 
-                            className="text-gray-900 font-semibold truncate max-w-[220px] sm:max-w-[320px] md:max-w-[450px]"
-                            title={typeof label === 'string' ? label : undefined}
-                          >
-                            {label}
-                          </span>
-                        ) : (
-                          <Link href={href} className="hover:text-blue-600 transition-colors">
-                            {label}
-                          </Link>
-                        )}
-                      </React.Fragment>
-                    );
-                  });
-                  return breadcrumbs;
-                })()}
-              </nav>
+              <PageTitle pathname={pathname} dynamicLabels={dynamicLabels} />
             </div>
 
             <div className="flex items-center gap-6">

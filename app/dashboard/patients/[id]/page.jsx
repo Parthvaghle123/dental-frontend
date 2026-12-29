@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -186,6 +186,7 @@ export default function PatientHubPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id;
+  const createType = useSearchParams().get("create");
   const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   const [patient, setPatient] = useState({});
@@ -220,6 +221,7 @@ export default function PatientHubPage() {
   const [showBookAppointmentModal, setShowBookAppointmentModal] = useState(false);
   const [showCreateInvoiceModal, setShowCreateInvoiceModal] = useState(false);
   const [showEditPatientModal, setShowEditPatientModal] = useState(false);
+  const [openNewPrescription, setOpenNewPrescription] = useState(false);
   const [activeBranchId, setActiveBranchId] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') || '' : ''));
 
   // Form states for new consultation
@@ -311,6 +313,31 @@ export default function PatientHubPage() {
       window.removeEventListener("branchChanged", handleBranchChanged);
     };
   }, [branches, patient]);
+
+  // Open the form requested by the "New ..." buttons on the record list pages
+  useEffect(() => {
+    // The forms take their default branch from the patient, so wait for it
+    if (!createType || !patient?.id) return;
+    const timer = setTimeout(() => {
+      // Drop the parameter so a refresh or Back does not open the form again
+      window.history.replaceState(null, "", window.location.pathname);
+      if (isReadOnly) return;
+      if (createType === "consultation") {
+        setActiveTab("consultations");
+        setShowNewConsultationModal(true);
+      } else if (createType === "treatment-plan") {
+        setActiveTab("treatment-plans");
+        setShowCreateTreatmentPlanModal(true);
+      } else if (createType === "invoice") {
+        setActiveTab("invoices");
+        setShowCreateInvoiceModal(true);
+      } else if (createType === "prescription") {
+        setActiveTab("prescriptions");
+        setOpenNewPrescription(true);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [createType, patient?.id, isReadOnly]);
 
   // Sync consultationForm.branch_id when consultation modal opens
   useEffect(() => {
@@ -1076,6 +1103,8 @@ export default function PatientHubPage() {
                 patientId={patientId}
                 prescriptions={prescriptions}
                 onRefresh={() => fetchPrescriptions(true)}
+                openNewForm={openNewPrescription}
+                onNewFormOpened={() => setOpenNewPrescription(false)}
                 branches={branches}
               />
             )}

@@ -173,7 +173,7 @@ const CustomSelect = ({ value, onChange, options, placeholder, disabled, loading
   );
 };
 
-export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh, branches = [] }) {
+export default function PrescriptionsTab({ patientId, prescriptions = [], onRefresh, branches = [], openNewForm = false, onNewFormOpened }) {
   const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   const getBranchDetails = (prescription) => {
@@ -245,6 +245,16 @@ export default function PrescriptionsTab({ patientId, prescriptions = [], onRefr
     loadTreatmentPlans();
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (!openNewForm) return;
+    const timer = setTimeout(() => {
+      handleAddClick();
+      onNewFormOpened?.();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNewForm]);
 
   const handleEditClick = (prescription) => {
     setIsEditing(true);
