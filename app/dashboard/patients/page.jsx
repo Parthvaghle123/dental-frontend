@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
+import { formatIndianPhone } from "@/lib/utils";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import Cookies from "js-cookie";
 
@@ -548,8 +549,8 @@ export default function PatientsPage() {
                                                         <td className="px-6 py-4 text-center">
                                                             <div className="flex items-center justify-center gap-2">
                                                                 <Phone size={14} className="text-slate-400" />
-                                                                <span className="text-sm font-medium text-slate-700">
-                                                                    {patient.mobile ? patient.mobile.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3") : "No Mobile"}
+                                                                <span className="text-sm font-medium text-slate-700 whitespace-nowrap">
+                                                                    {formatIndianPhone(patient.mobile) || "No Mobile"}
                                                                 </span>
                                                             </div>
                                                         </td>
@@ -666,7 +667,7 @@ export default function PatientsPage() {
                                                                     <div>
                                                                         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Phone Number</p>
                                                                         <p className="text-[15px] font-semibold text-[#1a2538] tracking-wide">
-                                                                            {patient.mobile ? patient.mobile.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3") : "No Mobile"}
+                                                                            {formatIndianPhone(patient.mobile) || "No Mobile"}
                                                                         </p>
                                                                     </div>
                                                                 </div>
@@ -813,7 +814,7 @@ export default function PatientsPage() {
                                         <div className="grid grid-cols-2 gap-x-6 gap-y-6 text-sm">
                                             <div className="space-y-1">
                                                 <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mobile</span>
-                                                <span className="block font-semibold text-slate-700">{selectedPatient.mobile || "—"}</span>
+                                                <span className="block font-semibold text-slate-700">{formatIndianPhone(selectedPatient.mobile) || "—"}</span>
                                             </div>
                                             <div className="space-y-1">
                                                 <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Age & Gender</span>

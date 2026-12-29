@@ -34,6 +34,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch, globalApiCache } from "@/lib/api";
+import { formatIndianPhone } from "@/lib/utils";
 import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
 import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
 import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
@@ -866,7 +867,7 @@ export default function PatientHubPage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-emerald-50/90 text-emerald-700 border border-emerald-100/90 hover:bg-emerald-100 hover:border-emerald-200 transition-all group"
                   >
                     <Phone size={13} className="text-emerald-600 group-hover:scale-110 transition-transform" />
-                    <span>{patient.mobile}</span>
+                    <span>{formatIndianPhone(patient.mobile)}</span>
                   </a>
                 )}
 
