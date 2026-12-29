@@ -71,7 +71,7 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", pl
   );
 };
 
-export default function CreateInvoiceDialog({ isOpen, onClose, patientId, patientBranchId, onSuccess, editInvoice }) {
+export default function CreateInvoiceDialog({ isOpen, onClose, patientId, patientName, patientBranchId, onSuccess, editInvoice }) {
   const [loading, setLoading] = useState(false);
   const [branches, setBranches] = useState([]);
 
@@ -389,7 +389,10 @@ export default function CreateInvoiceDialog({ isOpen, onClose, patientId, patien
             <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
               <Receipt size={20} />
             </div>
-            {editInvoice ? "Edit Invoice" : "Create Invoice"}
+            <div>
+              {editInvoice ? "Edit Invoice" : "Create Invoice"}
+              {patientName && <p className="text-xs font-medium text-slate-500">For {patientName}</p>}
+            </div>
           </h3>
           <button
             onClick={onClose}

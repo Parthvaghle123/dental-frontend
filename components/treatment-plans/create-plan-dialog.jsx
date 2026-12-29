@@ -72,7 +72,7 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) 
   );
 };
 
-export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, consultationId, branchId, onSuccess }) {
+export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, patientName, consultationId, branchId, onSuccess }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -352,7 +352,10 @@ export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, 
             <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
               <Activity size={20} />
             </div>
-            Create Treatment Plan
+            <div>
+              Create Treatment Plan
+              {patientName && <p className="text-xs font-medium text-slate-500">For {patientName}</p>}
+            </div>
           </h3>
           <button
             onClick={onClose}

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronRight, Loader2, Search, Users, X } from "lucide-react";
+import { ChevronRight, Loader2, Phone, Search, Users, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { formatIndianPhone } from "@/lib/utils";
 
 const MAX_RESULTS = 50;
 
@@ -12,7 +13,6 @@ export default function SelectPatientDialog({ title, onSelect, onClose }) {
   const [patients, setPatients] = useState(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -48,46 +48,49 @@ export default function SelectPatientDialog({ title, onSelect, onClose }) {
   });
 
   const renderList = () => {
-    if (failed) return <p className="py-10 text-center text-sm text-slate-500">Could not load patients. Close this and try again.</p>;
-    if (!patients) return <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-blue-600" />;
-    if (matches.length === 0) return <p className="py-10 text-center text-sm text-slate-500">No patients found</p>;
+    if (failed) return <p className="py-6 text-center text-sm text-slate-500">Could not load patients. Close this and try again.</p>;
+    if (!patients) return <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-blue-600" />;
+    if (matches.length === 0) return <p className="py-6 text-center text-sm text-slate-500">No patients found</p>;
     return (
       <>
-        <ul className="space-y-1">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
+          {matches.length} {matches.length === 1 ? "patient" : "patients"}
+        </p>
+        <ul className="space-y-2">
           {matches.slice(0, MAX_RESULTS).map((p) => (
             <li key={p.id}>
               <button
                 type="button"
-                disabled={!!selectedId}
-                onClick={() => {
-                  setSelectedId(p.id);
-                  onSelect(p);
-                }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 focus-visible:bg-slate-50 outline-none transition-colors cursor-pointer disabled:cursor-default"
+                onClick={() => onSelect(p)}
+                className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left outline-none transition-colors cursor-pointer hover:border-blue-300 hover:bg-blue-50/40 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20"
               >
-                <span className="h-10 w-10 shrink-0 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm border border-blue-100">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-sm font-bold text-blue-600">
                   {`${p.first_name?.[0] || ""}${p.last_name?.[0] || ""}`.toUpperCase() || "PT"}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900">{p.first_name} {p.last_name}</span>
-                  <span className="block text-xs text-slate-500">#{p.file_number || "N/A"}{p.mobile ? ` • ${p.mobile}` : ""}</span>
+                  <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-500">
+                    <Phone className="h-3 w-3 shrink-0 text-slate-400" />
+                    {formatIndianPhone(p.mobile) || "No Mobile"}
+                  </span>
                 </span>
-                {selectedId === p.id
-                  ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-600" />
-                  : <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />}
+                <span className="shrink-0 rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
+                  #{p.file_number || "N/A"}
+                </span>
+                <ChevronRight className="hidden h-4 w-4 shrink-0 sm:block text-slate-300 transition-colors group-hover:text-blue-600" />
               </button>
             </li>
           ))}
         </ul>
         {matches.length > MAX_RESULTS && (
-          <p className="px-3 py-2 text-center text-xs text-slate-400">Showing the first {MAX_RESULTS}. Search to find others.</p>
+          <p className="pt-3 text-center text-xs text-slate-400">Showing the first {MAX_RESULTS}. Search to find others.</p>
         )}
       </>
     );
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh]">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/40" onClick={onClose} />
       <motion.div
         role="dialog"
@@ -95,7 +98,7 @@ export default function SelectPatientDialog({ title, onSelect, onClose }) {
         aria-labelledby="select-patient-title"
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="relative flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative flex max-h-[76vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-5">
           <div className="flex items-center gap-3">
@@ -111,7 +114,7 @@ export default function SelectPatientDialog({ title, onSelect, onClose }) {
             <X size={18} />
           </button>
         </div>
-        <div className="shrink-0 px-6 pt-4 pb-2">
+        <div className="shrink-0 px-4 pt-5 pb-4 sm:px-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
@@ -121,11 +124,11 @@ export default function SelectPatientDialog({ title, onSelect, onClose }) {
               placeholder="Search by name, file number, mobile..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-white"
+              className="w-full h-11 pl-9 pr-4 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-white"
             />
           </div>
         </div>
-        <div className="min-h-[200px] flex-1 overflow-y-auto px-3 pb-4">{renderList()}</div>
+        <div className="min-h-0 overflow-y-auto px-4 pb-4 sm:px-6 sm:pb-6">{renderList()}</div>
       </motion.div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
 import RecordListPage, { StatusBadge, loadPagedRecords } from "@/components/records/record-list-page";
 import { formatCurrency, formatDate } from "@/lib/consultation-constants";
 
@@ -31,6 +32,15 @@ const columns = [
   },
 ];
 
+const renderCreateForm = ({ branchId, onCreated, ...props }) => (
+  <CreateInvoiceDialog
+    {...props}
+    isOpen
+    patientBranchId={branchId}
+    onSuccess={(invoice) => onCreated(`/dashboard/invoices/${invoice.id}`)}
+  />
+);
+
 export default function InvoicesPage() {
   return (
     <RecordListPage
@@ -38,9 +48,9 @@ export default function InvoicesPage() {
       description="All patient invoices in this branch"
       columns={columns}
       load={load}
-      viewLabel="View Invoice"
       createLabel="New Invoice"
-      createType="invoice"
+      renderCreateForm={renderCreateForm}
+      recordType="invoice"
       searchPlaceholder="Search by patient, file number, mobile, invoice no..."
       statusFilters={STATUS_FILTERS}
       getHref={(i) => `/dashboard/invoices/${i.id}`}

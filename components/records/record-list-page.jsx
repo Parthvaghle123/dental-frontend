@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { motion } from "framer-motion";
 import { Menu as DropdownMenu } from "@base-ui/react/menu";
-import { ChevronLeft, ChevronRight, Contact, Eye, FileText, MoreVertical, Plus, Search, ShieldAlert, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Contact, FileText, MoreVertical, Plus, Search, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, globalApiCache } from "@/lib/api";
+import DeleteRecordDialog from "@/components/records/delete-record-dialog";
+import RecordInfoModal from "@/components/records/record-info-modal";
 import SelectPatientDialog from "@/components/records/select-patient-dialog";
 
 const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300;
+// Deleting one record can remove linked records from the other lists
+const RECORD_ENDPOINTS = ["/consultations", "/treatment-plans", "/appointments", "/invoices", "/prescriptions"];
 
 export function StatusBadge({ tone = "gray", children }) {
   const tones = {
@@ -42,9 +46,9 @@ const getPatientName = (patient) =>
   `${patient?.first_name || ""} ${patient?.last_name || ""}`.trim() || "—";
 
 const MENU_ITEM_CLASS =
-  "flex w-full items-center gap-3 px-4 py-2 text-sm font-semibold text-slate-700 outline-none cursor-pointer data-highlighted:bg-slate-50";
+  "flex w-full items-center px-4 py-2 text-sm font-semibold outline-none cursor-pointer data-disabled:opacity-50 data-disabled:cursor-not-allowed";
 
-function RowActions({ viewLabel, onView, onViewPatient }) {
+function RowActions({ actions }) {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
@@ -55,15 +59,17 @@ function RowActions({ viewLabel, onView, onViewPatient }) {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner side="left" align="center" sideOffset={8} collisionPadding={8} className="z-[60] outline-none">
-          <DropdownMenu.Popup className="min-w-40 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg outline-none">
-            <DropdownMenu.Item onClick={onView} className={MENU_ITEM_CLASS}>
-              <Eye className="h-4 w-4 text-slate-400" /> {viewLabel}
-            </DropdownMenu.Item>
-            {onViewPatient && (
-              <DropdownMenu.Item onClick={onViewPatient} className={MENU_ITEM_CLASS}>
-                <User className="h-4 w-4 text-slate-400" /> Patient Profile
+          <DropdownMenu.Popup className="min-w-36 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg outline-none">
+            {actions.map(({ label, onClick, disabled, isDanger }) => (
+              <DropdownMenu.Item
+                key={label}
+                disabled={disabled}
+                onClick={onClick}
+                className={`${MENU_ITEM_CLASS} ${isDanger ? "text-red-600 data-highlighted:bg-red-50" : "text-slate-700 data-highlighted:bg-slate-50"}`}
+              >
+                {label}
               </DropdownMenu.Item>
-            )}
+            ))}
           </DropdownMenu.Popup>
         </DropdownMenu.Positioner>
       </DropdownMenu.Portal>
@@ -75,10 +81,12 @@ function RowActions({ viewLabel, onView, onViewPatient }) {
  * Clinic-wide list for the active branch.
  * Patient, file number and actions are always shown; `columns` adds the record's own fields between them
  * (`isLongText` lets a column wrap to two lines; the rest stay on one).
- * `createType` is the `?create=` value the patient page uses to open the matching form.
+ * `renderCreateForm({ patientId, patientName, branchId, onClose, onCreated })` returns the form for a new record,
+ * shown here once a patient is picked; `onCreated(href)` closes it, reloads the list and opens `href` if given.
+ * `getEditActions(item, refresh)` returns the menu's `{ label, onClick }` entries that change a record.
  * `load({ branchId, search, status, page, pageSize, skipCache })` resolves to `{ items, total, fromCache }`.
  */
-export default function RecordListPage({ title, description, columns, load, getHref, viewLabel, createLabel, createType, searchPlaceholder, statusFilters = [], openInNewTab = false }) {
+export default function RecordListPage({ title, description, columns, load, getHref, recordType, createLabel, searchPlaceholder, statusFilters = [], renderCreateForm, getEditActions, hasInfo = true, openInNewTab = false }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(null);
   const [page, setPage] = useState(1);
@@ -87,6 +95,9 @@ export default function RecordListPage({ title, description, columns, load, getH
   const [status, setStatus] = useState("");
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [showSelectPatient, setShowSelectPatient] = useState(false);
+  const [newRecordPatient, setNewRecordPatient] = useState(null);
+  const [info, setInfo] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState(null);
 
@@ -111,7 +122,7 @@ export default function RecordListPage({ title, description, columns, load, getH
   }, [searchText]);
 
   const listKey = JSON.stringify([branchId, search, status]);
-  const requestKey = JSON.stringify([listKey, page, reloadKey]);
+  const requestKey = JSON.stringify([listKey, page]);
 
   useEffect(() => {
     if (branchId === null) return;
@@ -120,6 +131,12 @@ export default function RecordListPage({ title, description, columns, load, getH
       try {
         const data = await load({ branchId, search, status, page, pageSize: PAGE_SIZE, skipCache });
         if (!isCurrent) return;
+        const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+        if (page > lastPage && !data.fromCache) {
+          // The last record of the last page was removed
+          setPage(lastPage);
+          return;
+        }
         setResult({ key: requestKey, listKey, ...data });
         if (data.fromCache) run(true);
       } catch (err) {
@@ -132,7 +149,7 @@ export default function RecordListPage({ title, description, columns, load, getH
     return () => {
       isCurrent = false;
     };
-  }, [branchId, search, status, page, listKey, requestKey, load]);
+  }, [branchId, search, status, page, listKey, requestKey, reloadKey, load]);
 
   const loading = result?.key !== requestKey;
   const items = (!loading && result.items) || [];
@@ -147,11 +164,35 @@ export default function RecordListPage({ title, description, columns, load, getH
 
   const closeSelectPatient = useCallback(() => setShowSelectPatient(false), []);
 
+  const refresh = () => {
+    RECORD_ENDPOINTS.forEach((endpoint) => globalApiCache.invalidate(endpoint));
+    setReloadKey((k) => k + 1);
+  };
+
+  const openInfo = async (item) => {
+    setInfo({ record: item, loading: true });
+    // Ignore the answer if the popup was closed or another one opened meanwhile
+    const update = (next) => setInfo((current) => (current?.record === item ? next : current));
+    try {
+      const res = await apiFetch(`/${recordType}s/${item.id}`, { skipCache: true });
+      if (!res.ok) throw new Error("Failed to load details");
+      const { data } = await res.json();
+      update({ record: data, loading: false });
+    } catch (err) {
+      console.error(err);
+      update({ record: item, loading: false });
+    }
+  };
+
   const renderActions = (item) => (
     <RowActions
-      viewLabel={viewLabel}
-      onView={() => openRecord(item)}
-      onViewPatient={item.patient?.id ? () => router.push(`/dashboard/patients/${item.patient.id}`) : undefined}
+      actions={[
+        { label: "View", onClick: () => openRecord(item) },
+        ...(hasInfo ? [{ label: "Info", onClick: () => openInfo(item) }] : []),
+        ...(getEditActions?.(item, refresh) || []).map((action) => ({ ...action, disabled: isReadOnly })),
+        ...(item.patient?.id ? [{ label: "Patient Profile", onClick: () => router.push(`/dashboard/patients/${item.patient.id}`) }] : []),
+        { label: "Delete", onClick: () => setDeletingId(item.id), disabled: isReadOnly, isDanger: true },
+      ]}
     />
   );
 
@@ -186,7 +227,7 @@ export default function RecordListPage({ title, description, columns, load, getH
             <ShieldAlert size={32} />
           </div>
           <p className="text-lg font-bold text-slate-900 mb-4">Failed to load {title.toLowerCase()}</p>
-          <Button onClick={() => setReloadKey((k) => k + 1)} className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
+          <Button onClick={() => { setResult(null); refresh(); }} className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
             Try Again
           </Button>
         </>
@@ -395,13 +436,42 @@ export default function RecordListPage({ title, description, columns, load, getH
         )}
       </div>
 
+      {info && <RecordInfoModal type={recordType} record={info.record} loading={info.loading} onClose={() => setInfo(null)} />}
+
+      {deletingId && (
+        <DeleteRecordDialog
+          type={recordType}
+          id={deletingId}
+          onClose={() => setDeletingId(null)}
+          onDeleted={() => {
+            setDeletingId(null);
+            refresh();
+          }}
+        />
+      )}
+
       {showSelectPatient && (
         <SelectPatientDialog
           title={createLabel}
           onClose={closeSelectPatient}
-          onSelect={(patient) => router.push(`/dashboard/patients/${patient.id}?create=${createType}`)}
+          onSelect={(patient) => {
+            setShowSelectPatient(false);
+            setNewRecordPatient(patient);
+          }}
         />
       )}
+
+      {newRecordPatient && renderCreateForm({
+        patientId: newRecordPatient.id,
+        patientName: getPatientName(newRecordPatient),
+        branchId: branchId || newRecordPatient.registration_branch?.id,
+        onClose: () => setNewRecordPatient(null),
+        onCreated: (href) => {
+          setNewRecordPatient(null);
+          refresh();
+          if (href) router.push(href);
+        },
+      })}
     </div>
   );
 }

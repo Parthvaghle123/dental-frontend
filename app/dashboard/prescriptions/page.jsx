@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import PrescriptionFormDialog from "@/components/prescriptions/prescription-form-dialog";
 import RecordListPage from "@/components/records/record-list-page";
 import { apiFetch } from "@/lib/api";
 import { formatDate, formatDoctorName } from "@/lib/consultation-constants";
@@ -30,19 +32,40 @@ const columns = [
   { label: "Doctor", render: (p) => formatDoctorName(p.doctor) },
 ];
 
+const renderCreateForm = ({ patientId, patientName, onClose, onCreated }) => (
+  <PrescriptionFormDialog patientId={patientId} patientName={patientName} onClose={onClose} onSaved={() => onCreated()} />
+);
+
 export default function PrescriptionsPage() {
+  const [editing, setEditing] = useState(null);
+
   return (
-    <RecordListPage
-      title="Prescriptions"
-      description="All patient prescriptions in this branch"
-      columns={columns}
-      load={load}
-      viewLabel="View Prescription"
-      createLabel="New Prescription"
-      createType="prescription"
-      searchPlaceholder="Search by patient, file number, mobile, medicine..."
-      getHref={(p) => `/prescriptions/${p.id}`}
-      openInNewTab
-    />
+    <>
+      <RecordListPage
+        title="Prescriptions"
+        description="All patient prescriptions in this branch"
+        columns={columns}
+        load={load}
+        createLabel="New Prescription"
+        renderCreateForm={renderCreateForm}
+        recordType="prescription"
+        searchPlaceholder="Search by patient, file number, mobile, medicine..."
+        hasInfo={false}
+        getEditActions={(prescription, refresh) => [{ label: "Edit", onClick: () => setEditing({ prescription, refresh }) }]}
+        getHref={(p) => `/prescriptions/${p.id}`}
+        openInNewTab
+      />
+      {editing && (
+        <PrescriptionFormDialog
+          patientId={editing.prescription.patient?.id}
+          prescription={editing.prescription}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            editing.refresh();
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import CreateConsultationDialog from "@/components/consultations/create-consultation-dialog";
 import RecordListPage, { StatusBadge, loadPagedRecords } from "@/components/records/record-list-page";
+import { toggleConsultationStatus } from "@/lib/consultation-status";
 import { formatDate, formatDoctorName } from "@/lib/consultation-constants";
 
 const load = (options) => loadPagedRecords("/consultations", "items", "is_completed", options);
@@ -17,6 +19,23 @@ const columns = [
   },
 ];
 
+const getEditActions = (consultation, refresh) => [
+  {
+    label: consultation.is_completed ? "Open" : "Complete",
+    onClick: async () => {
+      if (await toggleConsultationStatus(consultation)) refresh();
+    },
+  },
+];
+
+const renderCreateForm = ({ branchId, onCreated, ...props }) => (
+  <CreateConsultationDialog
+    {...props}
+    patientBranchId={branchId}
+    onSuccess={(consultation) => onCreated(`/dashboard/consultations/${consultation.id}`)}
+  />
+);
+
 export default function ConsultationsPage() {
   return (
     <RecordListPage
@@ -24,11 +43,12 @@ export default function ConsultationsPage() {
       description="All patient consultations in this branch"
       columns={columns}
       load={load}
-      viewLabel="View Consultation"
       createLabel="New Consultation"
-      createType="consultation"
+      renderCreateForm={renderCreateForm}
+      recordType="consultation"
       searchPlaceholder="Search by patient, file number, mobile, complaint..."
       statusFilters={STATUS_FILTERS}
+      getEditActions={getEditActions}
       getHref={(c) => `/dashboard/consultations/${c.id}`}
     />
   );

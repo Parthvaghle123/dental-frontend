@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -26,8 +26,6 @@ import {
 
   X,
   Wallet,
-  ChevronsUpDown,
-  Building2,
   Receipt,
   Pill
 } from "lucide-react";
@@ -36,13 +34,15 @@ import { toast } from "sonner";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { formatIndianPhone } from "@/lib/utils";
 import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
+import { toggleConsultationStatus } from "@/lib/consultation-status";
 import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
+import CreateConsultationDialog from "@/components/consultations/create-consultation-dialog";
 import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
 import EditPatientDialog from "@/components/patients/edit-patient-dialog";
 import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import MedicalHistoryTab from "@/components/patients/tabs/medical-history-tab";
+import RecordInfoModal from "@/components/records/record-info-modal";
 import PrescriptionsTab from "@/components/patients/tabs/prescriptions-tab";
 import Cookies from "js-cookie";
 
@@ -113,80 +113,10 @@ const TABS = [
   { id: "medical-history", label: "Medical History", icon: ShieldAlert },
 ];
 
-const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", footerAction = null }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (ref.current && !ref.current.contains(event.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const selectedOption = options.find(o => o.value === value);
-
-  return (
-    <div className={`relative ${className}`} ref={ref}>
-      <div
-        className="flex items-center justify-between w-full min-h-[46px] px-4 py-2 border border-slate-200 rounded-xl text-sm bg-slate-50/50 cursor-pointer focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 focus-within:bg-white transition-all hover:bg-slate-50 shadow-sm"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <div className="flex items-center gap-2.5 truncate pr-4">
-          {Icon && <Icon className="h-4 w-4 text-slate-400 shrink-0" />}
-          <span className={`font-medium truncate ${selectedOption ? 'text-slate-700' : 'text-slate-400 font-normal'}`}>
-            {selectedOption?.label || "Select..."}
-          </span>
-        </div>
-        <ChevronsUpDown className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 shrink-0" />
-      </div>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-50 mt-1.5 w-full right-0 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
-          >
-            <div className="max-h-60 flex flex-col overflow-hidden">
-              <div className="overflow-y-auto p-1.5 scrollbar-thin scrollbar-thumb-slate-200 flex-1">
-                {options.map((opt) => (
-                  <div
-                    key={opt.value}
-                    className={`flex items-center px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt.value
-                      ? 'bg-blue-50 text-blue-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                      }`}
-                    onClick={() => {
-                      onChange(opt.value);
-                      setIsOpen(false);
-                    }}
-                  >
-                    {opt.label}
-                  </div>
-                ))}
-              </div>
-              {footerAction && (
-                <div className="border-t border-slate-100 p-1.5 shrink-0 bg-slate-50">
-                  {typeof footerAction === 'function' ? footerAction(() => setIsOpen(false)) : footerAction}
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
-
 export default function PatientHubPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id;
-  const createType = useSearchParams().get("create");
   const isReadOnly = typeof window !== "undefined" && Cookies.get("is_read_only") === "true";
 
   const [patient, setPatient] = useState({});
@@ -221,20 +151,9 @@ export default function PatientHubPage() {
   const [showBookAppointmentModal, setShowBookAppointmentModal] = useState(false);
   const [showCreateInvoiceModal, setShowCreateInvoiceModal] = useState(false);
   const [showEditPatientModal, setShowEditPatientModal] = useState(false);
-  const [openNewPrescription, setOpenNewPrescription] = useState(false);
   const [activeBranchId, setActiveBranchId] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') || '' : ''));
 
-  // Form states for new consultation
   const [branches, setBranches] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [consultationForm, setConsultationForm] = useState({
-    branch_id: "",
-    doctor_id: "",
-    consultation_date: new Date().toISOString().split("T")[0],
-    chief_complaint: "",
-    dental_chart_type: "ADULT",
-  });
-  const [creatingConsultation, setCreatingConsultation] = useState(false);
   const [deletingConsultationId, setDeletingConsultationId] = useState(null);
   const [isDeletingConsultation, setIsDeletingConsultation] = useState(false);
   const [updatingConsultationId, setUpdatingConsultationId] = useState(null);
@@ -284,25 +203,6 @@ export default function PatientHubPage() {
         const storedId = localStorage.getItem("active_branch_id") || "";
         setActiveBranchId(storedId);
 
-        // Update consultation form branch to the new active branch
-        if (storedId && storedId !== "all") {
-          setConsultationForm(prev => ({
-            ...prev,
-            branch_id: storedId,
-            doctor_id: ""
-          }));
-        } else if (branches.length > 0) {
-          const patientBranchId = patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
-          const defaultBranch = (patientBranchId && branches.find(b => b.id === patientBranchId))
-            ? patientBranchId
-            : branches[0]?.id || "";
-          setConsultationForm(prev => ({
-            ...prev,
-            branch_id: defaultBranch,
-            doctor_id: ""
-          }));
-        }
-
         // Dynamically reload all tab data for this patient with fresh content
         loadAllData(true);
       }
@@ -312,60 +212,7 @@ export default function PatientHubPage() {
     return () => {
       window.removeEventListener("branchChanged", handleBranchChanged);
     };
-  }, [branches, patient]);
-
-  // Open the form requested by the "New ..." buttons on the record list pages
-  useEffect(() => {
-    // The forms take their default branch from the patient, so wait for it
-    if (!createType || !patient?.id) return;
-    const timer = setTimeout(() => {
-      // Drop the parameter so a refresh or Back does not open the form again
-      window.history.replaceState(null, "", window.location.pathname);
-      if (isReadOnly) return;
-      if (createType === "consultation") {
-        setActiveTab("consultations");
-        setShowNewConsultationModal(true);
-      } else if (createType === "treatment-plan") {
-        setActiveTab("treatment-plans");
-        setShowCreateTreatmentPlanModal(true);
-      } else if (createType === "invoice") {
-        setActiveTab("invoices");
-        setShowCreateInvoiceModal(true);
-      } else if (createType === "prescription") {
-        setActiveTab("prescriptions");
-        setOpenNewPrescription(true);
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [createType, patient?.id, isReadOnly]);
-
-  // Sync consultationForm.branch_id when consultation modal opens
-  useEffect(() => {
-    if (showNewConsultationModal && branches.length > 0) {
-      const storedId = (typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null) || activeBranchId;
-      const patientBranchId = patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id;
-      const defaultBranch = (storedId && storedId !== "all" && branches.find(b => b.id === storedId))
-        ? storedId
-        : (patientBranchId && branches.find(b => b.id === patientBranchId) ? patientBranchId : branches[0]?.id || "");
-      
-      setConsultationForm(prev => ({
-        ...prev,
-        branch_id: defaultBranch
-      }));
-    }
-  }, [showNewConsultationModal, branches, patient, activeBranchId]);
-
-  // Automatically adjust selected doctor when the branch changes to ensure only doctors of the selected branch are selected
-  useEffect(() => {
-    if (consultationForm.branch_id && consultationForm.branch_id !== "all" && doctors.length > 0) {
-      const filtered = doctors.filter(d => 
-        d.branches && d.branches.some(b => b.id === consultationForm.branch_id)
-      );
-      if (!consultationForm.doctor_id || !filtered.some(d => d.id === consultationForm.doctor_id)) {
-        setConsultationForm(prev => ({ ...prev, doctor_id: filtered[0]?.id || "" }));
-      }
-    }
-  }, [consultationForm.branch_id, doctors]);
+  }, [patientId]);
 
   // Load initial data
   const fetchPatient = async (skipCache = false) => {
@@ -414,37 +261,10 @@ export default function PatientHubPage() {
     }
   };
 
-  const handleConsultationStatusChange = async ({ id, is_completed: isCompleted }) => {
-    setUpdatingConsultationId(id);
-    try {
-      if (!isCompleted) {
-        // Same rule as the consultation page: an empty consultation can't be completed
-        const detailRes = await apiFetch(`/consultations/${id}`, { skipCache: true });
-        if (!detailRes.ok) throw new Error("Failed to load consultation");
-        const { data: detail } = await detailRes.json();
-        const hasNotes = ["chief_complaint", "clinical_findings", "diagnosis", "advice", "notes_upper", "notes_lower"]
-          .some((field) => detail[field]?.trim());
-        if (!hasNotes && !detail.dental_chart?.length) {
-          toast.error("Clinical notes or chart entries are required.");
-          return;
-        }
-      }
-
-      const res = await apiFetch(`/consultations/${id}/${isCompleted ? "reopen" : "complete"}`, { method: "PATCH" });
-      if (res.ok) {
-        toast.success(isCompleted ? "Consultation reopened!" : "Consultation completed!");
-        globalApiCache.invalidate(`/consultations/${id}`);
-        await fetchConsultations(true);
-      } else {
-        const errData = await res.json().catch(() => null);
-        toast.error(errData?.message || "Failed to update consultation status.");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to update consultation status.");
-    } finally {
-      setUpdatingConsultationId(null);
-    }
+  const handleConsultationStatusChange = async (consultation) => {
+    setUpdatingConsultationId(consultation.id);
+    if (await toggleConsultationStatus(consultation)) await fetchConsultations(true);
+    setUpdatingConsultationId(null);
   };
 
   const handleDeleteConsultation = async (consultationId) => {
@@ -665,28 +485,14 @@ export default function PatientHubPage() {
     }
   };
 
-  const fetchBranchesAndDoctors = async (skipCache = false) => {
+  const fetchBranches = async (skipCache = false) => {
     try {
-      const [branchesRes, doctorsRes] = await Promise.all([
-        apiFetch("/branches", { skipCache }),
-        apiFetch("/staff?role=DOCTOR&is_active=true", { skipCache }),
-      ]);
-      if (branchesRes.ok) {
-        const branchesData = await branchesRes.json();
-        const branchList = branchesData.data || branchesData || [];
-        setBranches(branchList);
-
-        if (branchList.length > 0) {
-          const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-          const defaultBranch = storedId && branchList.find(b => b.id === storedId) ? storedId : branchList[0].id;
-          setConsultationForm(prev => ({ ...prev, branch_id: defaultBranch }));
-        }
+      const res = await apiFetch("/branches", { skipCache });
+      if (res.ok) {
+        const data = await res.json();
+        setBranches(data.data || data || []);
       }
-      if (doctorsRes.ok) {
-        const doctorsData = await doctorsRes.json();
-        setDoctors(doctorsData.data || doctorsData || []);
-      }
-      return branchesRes.fromCache && doctorsRes.fromCache;
+      return res.fromCache;
     } catch (err) {
       console.error(err);
       return false;
@@ -728,7 +534,7 @@ export default function PatientHubPage() {
       exec(fetchTreatmentPlans),
       exec(fetchAppointments),
       exec(fetchInvoices),
-      exec(fetchBranchesAndDoctors),
+      exec(fetchBranches),
       exec(fetchMedicalConditions),
       exec(fetchPrescriptions),
     ]);
@@ -761,7 +567,7 @@ export default function PatientHubPage() {
       exec(fetchTreatmentPlans);
       exec(fetchAppointments);
       exec(fetchInvoices);
-      exec(fetchBranchesAndDoctors);
+      exec(fetchBranches);
       exec(fetchMedicalConditions);
       exec(fetchPrescriptions);
 
@@ -787,48 +593,6 @@ export default function PatientHubPage() {
       }
     } catch (err) {
       toast.error("Error updating status");
-    }
-  };
-
-  const handleCreateConsultation = async (e) => {
-    e.preventDefault();
-    if (!consultationForm.branch_id || !consultationForm.doctor_id) {
-      toast.error("Please select branch and doctor");
-      return;
-    }
-
-    setCreatingConsultation(true);
-    try {
-      const res = await apiFetch("/consultations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...consultationForm, patient_id: patientId }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        toast.success("Consultation created successfully!");
-        setShowNewConsultationModal(false);
-        const storedId = typeof window !== 'undefined' ? localStorage.getItem('active_branch_id') : null;
-        const defaultBranch = storedId && branches.find(b => b.id === storedId) ? storedId : (branches[0]?.id || "");
-        setConsultationForm({
-          branch_id: defaultBranch,
-          doctor_id: "",
-          consultation_date: new Date().toISOString().split("T")[0],
-          chief_complaint: "",
-          dental_chart_type: "ADULT",
-        });
-        await fetchConsultations(true);
-        router.push(`/dashboard/consultations/${data.data.id}`);
-      } else {
-        const errData = await res.json().catch(() => null);
-        toast.error(errData?.message || "Failed to create consultation");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to create consultation");
-    } finally {
-      setCreatingConsultation(false);
     }
   };
 
@@ -1103,8 +867,6 @@ export default function PatientHubPage() {
                 patientId={patientId}
                 prescriptions={prescriptions}
                 onRefresh={() => fetchPrescriptions(true)}
-                openNewForm={openNewPrescription}
-                onNewFormOpened={() => setOpenNewPrescription(false)}
                 branches={branches}
               />
             )}
@@ -1112,149 +874,18 @@ export default function PatientHubPage() {
         </div>
       </div>
 
-      {/* New Consultation Modal */}
-      <AnimatePresence>
-        {showNewConsultationModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-slate-900/40"
-              onClick={() => setShowNewConsultationModal(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg"
-            >
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-2xl">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200/50">
-                    <Stethoscope size={20} />
-                  </div>
-                  New Consultation
-                </h3>
-                <button
-                  onClick={() => setShowNewConsultationModal(false)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <form onSubmit={handleCreateConsultation} className="p-6 space-y-5">
-                {/* <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700">Branch <span className="text-red-500">*</span></label>
-                  <CustomSelect
-                    value={consultationForm.branch_id}
-                    onChange={(val) => setConsultationForm({ ...consultationForm, branch_id: val })}
-                    options={branches.map(b => ({ value: b.id, label: b.name }))}
-                    icon={Building2}
-                    className="w-full"
-                  />
-                </div> */}
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700">Doctor <span className="text-red-500">*</span></label>
-                  <CustomSelect
-                    value={consultationForm.doctor_id}
-                    onChange={(val) => setConsultationForm({ ...consultationForm, doctor_id: val })}
-                    options={(() => {
-                      let list = doctors;
-                      if (consultationForm.branch_id && consultationForm.branch_id !== "all") {
-                        list = list.filter(d => 
-                          d.branches && d.branches.some(b => b.id === consultationForm.branch_id)
-                        );
-                      }
-                      return list.map(d => ({ value: d.id, label: formatDoctorName(d) }));
-                    })()}
-                    icon={User}
-                    className="w-full"
-                    footerAction={(close) => (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          close();
-                          setShowNewConsultationModal(false);
-                          router.push('/dashboard/settings/staff');
-                        }}
-                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-lg transition-colors border border-dashed border-blue-200 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Add New Doctor
-                      </button>
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-slate-700">Date <span className="text-red-500">*</span></label>
-                    <CustomDatePicker
-                      date={consultationForm.consultation_date}
-                      setDate={(val) => setConsultationForm({ ...consultationForm, consultation_date: val })}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-slate-700">Chart Type</label>
-                    <CustomSelect
-                      value={consultationForm.dental_chart_type}
-                      onChange={(val) => setConsultationForm({ ...consultationForm, dental_chart_type: val })}
-                      options={[
-                        { value: "ADULT", label: "Adult" },
-                        { value: "PEDIATRIC", label: "Pediatric" },
-                        { value: "MIXED", label: "Mixed" }
-                      ]}
-                      icon={Activity}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-700">Chief Complaint</label>
-                  <textarea
-                    value={consultationForm.chief_complaint}
-                    onChange={(e) => setConsultationForm({ ...consultationForm, chief_complaint: e.target.value })}
-                    rows={3}
-                    placeholder="Enter patient's primary concern..."
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 focus-visible:border-blue-500 focus-visible:bg-white focus-visible:ring-offset-0 shadow-sm transition-all resize-none font-medium text-slate-700 placeholder:font-normal"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-3">
-                  <Button
-                    type="button"
-                    onClick={() => setShowNewConsultationModal(false)}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl h-12 font-bold transition-colors cursor-pointer border border-slate-200"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={creatingConsultation}
-                    className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
-                  >
-                    {creatingConsultation ? (
-                      <>
-                        <Loader2 size={18} className="animate-spin" />
-                        <span>Creating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Stethoscope size={18} />
-                        <span>Create Consultation</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {showNewConsultationModal && (
+        <CreateConsultationDialog
+          patientId={patientId}
+          patientBranchId={patient?.branch_id || patient?.registration_branch_id || patient?.registration_branch?.id}
+          onClose={() => setShowNewConsultationModal(false)}
+          onSuccess={(consultation) => {
+            setShowNewConsultationModal(false);
+            fetchConsultations(true);
+            router.push(`/dashboard/consultations/${consultation.id}`);
+          }}
+        />
+      )}
 
       <AnimatePresence>
         {showCreateTreatmentPlanModal && (
@@ -2738,167 +2369,3 @@ function InvoicesTab({ invoices, onAdd, isReadOnly, onDeleteClick, onInfoClick }
     </div>
   );
 }
-
-const RecordInfoModal = ({ type, record, loading, onClose }) => {
-  const formatRoleName = (role) => {
-    if (!role) return "—";
-    return role
-      .split("_")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ");
-  };
-
-  const getRoleBadgeColor = (role) => {
-    switch (role) {
-      case "MAIN_ADMIN":
-      case "OWNER":
-        return "bg-purple-50 text-purple-700 border-purple-100";
-      case "BRANCH_ADMIN":
-        return "bg-blue-50 text-blue-700 border-blue-100";
-      case "DOCTOR":
-        return "bg-emerald-50 text-emerald-700 border-emerald-100";
-      case "RECEPTIONIST":
-        return "bg-amber-50 text-amber-700 border-amber-100";
-      default:
-        return "bg-slate-50 text-slate-700 border-slate-100";
-    }
-  };
-
-  const getTitle = () => {
-    switch (type) {
-      case "consultation": return "Consultation Details";
-      case "treatment-plan": return "Treatment Plan Details";
-      case "appointment": return "Appointment Details";
-      case "invoice": return "Invoice Details";
-      default: return "Record Details";
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 animate-in fade-in duration-200">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100"
-      >
-        {/* Header */}
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
-          <h3 className="font-bold text-[#1a2538] text-[20px] leading-tight flex items-center gap-2">
-            <FileText className="h-5 w-5 text-blue-500" />
-            {getTitle()}
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-left">
-          {loading && !record ? (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-              <p className="text-sm font-semibold text-slate-500">Loading details from server...</p>
-            </div>
-          ) : !record ? (
-            <div className="text-center py-12 text-slate-500">
-              Failed to load record details.
-            </div>
-          ) : (
-            <>
-              {/* Record Metadata Fields */}
-              <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                {type === "consultation" && (
-                  <>
-                    <DetailItem label="Consultation Date" value={formatDate(record.consultation_date)} />
-                    <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
-                    <DetailItem label="Dental Chart Type" value={record.dental_chart_type} />
-                    <DetailItem label="Status" value={record.is_completed ? "Completed" : "Open"} isBadge badgeColor={record.is_completed ? "bg-green-50 text-green-700 border-green-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />
-                  </>
-                )}
-
-                {type === "treatment-plan" && (
-                  <>
-                    <DetailItem label="Plan Title" value={record.title || "Untitled Plan"} />
-                    <DetailItem label="Status" value={record.status || "ACTIVE"} isBadge badgeColor={record.status === "COMPLETED" ? "bg-green-50 text-green-700 border-green-100" : "bg-blue-50 text-blue-700 border-blue-100"} />
-                    <DetailItem label="Total Cost" value={formatCurrency(record.total_cost || 0)} />
-                    <DetailItem label="Total Phases" value={record.total_phases || 0} />
-                  </>
-                )}
-
-                {type === "appointment" && (
-                  <>
-                    <DetailItem label="Scheduled At" value={`${formatDate(record.scheduled_at)} ${formatTime(record.scheduled_at)}`} />
-                    <DetailItem label="Duration" value={`${record.duration_minutes} minutes`} />
-                    <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
-                    <DetailItem label="Branch" value={record.branch?.name || "—"} />
-                    <DetailItem label="Status" value={record.status || "Scheduled"} isBadge badgeColor={record.status === "COMPLETED" ? "bg-green-50 text-green-700 border-green-100" : record.status === "CONFIRMED" ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />
-                    {record.cancellation_reason && (
-                      <div className="col-span-2">
-                        <DetailItem label="Cancellation Reason" value={record.cancellation_reason} className="text-red-600" />
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {type === "invoice" && (
-                  <>
-                    <DetailItem label="Invoice No." value={record.invoice_number} />
-                    <DetailItem label="Invoice Date" value={formatDate(record.invoice_date)} />
-                    <DetailItem label="Status" value={record.status || "UNPAID"} isBadge badgeColor={record.status === "PAID" ? "bg-green-50 text-green-700 border-green-100" : record.status === "PARTIAL" || record.status === "PARTIALLY_PAID" ? "bg-yellow-50 text-yellow-700 border-yellow-100" : "bg-red-50 text-red-700 border-red-100"} />
-                    <DetailItem label="Discount" value={formatCurrency(record.discount || 0)} />
-                    <DetailItem label="GST" value={`${record.gst_percentage || 0}% (${formatCurrency(record.gst_amount || 0)})`} />
-                    <DetailItem label="Total Amount" value={formatCurrency(record.total || 0)} className="font-bold text-[#1a2538]" />
-                    <DetailItem label="Paid Amount" value={formatCurrency(record.paid_amount || 0)} className="text-green-600 font-bold" />
-                    <DetailItem label="Pending Balance" value={formatCurrency(record.pending_amount || 0)} className="text-red-600 font-bold" />
-                  </>
-                )}
-              </div>
-
-              {/* Creator Info Section */}
-              <div className="mt-6 pt-6 border-t border-slate-100 bg-slate-50/50 rounded-xl p-4 border border-slate-100">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Created By Info</p>
-                {record.created_by ? (
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                      {(record.created_by.first_name || "U").charAt(0)}
-                    </div>
-                    <div>
-                      <p className="text-[15px] font-bold text-slate-800">
-                        {record.created_by.first_name} {record.created_by.last_name}
-                      </p>
-                      <span className={`inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 mt-1 rounded border ${getRoleBadgeColor(record.created_by.role)}`}>
-                        {formatRoleName(record.created_by.role)}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-sm font-semibold text-slate-500">Creator information not available.</p>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-const DetailItem = ({ label, value, isBadge, badgeColor, className = "" }) => {
-  return (
-    <div className="space-y-1">
-      <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
-      {isBadge ? (
-        <span className={`inline-block px-2.5 py-0.5 text-xs font-bold rounded-full border ${badgeColor}`}>
-          {value}
-        </span>
-      ) : (
-        <span className={`block font-semibold text-slate-700 ${className}`}>{value}</span>
-      )}
-    </div>
-  );
-};
-

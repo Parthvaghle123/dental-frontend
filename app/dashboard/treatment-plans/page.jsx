@@ -1,5 +1,6 @@
 "use client";
 
+import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
 import RecordListPage, { StatusBadge, loadPagedRecords } from "@/components/records/record-list-page";
 import { formatCurrency, formatDate } from "@/lib/consultation-constants";
 
@@ -29,6 +30,10 @@ const columns = [
   },
 ];
 
+const renderCreateForm = ({ onCreated, ...props }) => (
+  <CreateTreatmentPlanDialog {...props} isOpen onSuccess={(plan) => onCreated(`/dashboard/treatment-plans/${plan.id}`)} />
+);
+
 export default function TreatmentPlansPage() {
   return (
     <RecordListPage
@@ -36,9 +41,9 @@ export default function TreatmentPlansPage() {
       description="All patient treatment plans in this branch"
       columns={columns}
       load={load}
-      viewLabel="View Plan"
       createLabel="New Treatment Plan"
-      createType="treatment-plan"
+      renderCreateForm={renderCreateForm}
+      recordType="treatment-plan"
       searchPlaceholder="Search by patient, file number, mobile, plan..."
       statusFilters={STATUS_FILTERS}
       getHref={(p) => `/dashboard/treatment-plans/${p.id}`}
