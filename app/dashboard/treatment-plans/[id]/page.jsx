@@ -323,7 +323,7 @@ export default function TreatmentPlanDetailPage() {
 
   if (loading && !plan) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 font-sans">
+      <div className="pb-8 font-sans">
         {/* Skeleton Header */}
         <div className="mb-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-5">
@@ -408,7 +408,7 @@ export default function TreatmentPlanDetailPage() {
 
   if (error || !plan) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 flex items-center justify-center">
+      <div className="min-h-[calc(100vh-80px)] pb-8 flex items-center justify-center">
         <div className="max-w-md w-full text-center py-12 px-6 bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/40">
           <div className="w-20 h-20 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5">
             <ShieldAlert size={40} />
@@ -429,7 +429,7 @@ export default function TreatmentPlanDetailPage() {
   const progressPercent = Math.round((completedPhasesCount / totalPhasesCount) * 100) || 0;
 
   return (
-    <div className="p-6 min-h-[calc(100vh-80px)] bg-slate-50/50 font-sans">
+    <div className="pb-8 font-sans">
       <div className="animate-fade-in-up" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
         {/* Header */}
         <div className="mb-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative">

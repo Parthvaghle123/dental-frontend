@@ -235,6 +235,7 @@ export default function PatientHubPage() {
   const [creatingConsultation, setCreatingConsultation] = useState(false);
   const [deletingConsultationId, setDeletingConsultationId] = useState(null);
   const [isDeletingConsultation, setIsDeletingConsultation] = useState(false);
+  const [updatingConsultationId, setUpdatingConsultationId] = useState(null);
   const [deletingTreatmentPlanId, setDeletingTreatmentPlanId] = useState(null);
   const [isDeletingTreatmentPlan, setIsDeletingTreatmentPlan] = useState(false);
   const [deletingAppointmentId, setDeletingAppointmentId] = useState(null);
@@ -383,6 +384,39 @@ export default function PatientHubPage() {
       console.error(err);
       setConsultations([]);
       return false;
+    }
+  };
+
+  const handleConsultationStatusChange = async ({ id, is_completed: isCompleted }) => {
+    setUpdatingConsultationId(id);
+    try {
+      if (!isCompleted) {
+        // Same rule as the consultation page: an empty consultation can't be completed
+        const detailRes = await apiFetch(`/consultations/${id}`, { skipCache: true });
+        if (!detailRes.ok) throw new Error("Failed to load consultation");
+        const { data: detail } = await detailRes.json();
+        const hasNotes = ["chief_complaint", "clinical_findings", "diagnosis", "advice", "notes_upper", "notes_lower"]
+          .some((field) => detail[field]?.trim());
+        if (!hasNotes && !detail.dental_chart?.length) {
+          toast.error("Clinical notes or chart entries are required.");
+          return;
+        }
+      }
+
+      const res = await apiFetch(`/consultations/${id}/${isCompleted ? "reopen" : "complete"}`, { method: "PATCH" });
+      if (res.ok) {
+        toast.success(isCompleted ? "Consultation reopened!" : "Consultation completed!");
+        globalApiCache.invalidate(`/consultations/${id}`);
+        await fetchConsultations(true);
+      } else {
+        const errData = await res.json().catch(() => null);
+        toast.error(errData?.message || "Failed to update consultation status.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to update consultation status.");
+    } finally {
+      setUpdatingConsultationId(null);
     }
   };
 
@@ -991,6 +1025,8 @@ export default function PatientHubPage() {
                 onAdd={() => setShowNewConsultationModal(true)}
                 isReadOnly={isReadOnly}
                 onDeleteClick={(id) => setDeletingConsultationId(id)}
+                onStatusChange={handleConsultationStatusChange}
+                updatingStatusId={updatingConsultationId}
                 onInfoClick={(item) => handleInfoClick("consultation", item)}
               />
             )}
@@ -1545,7 +1581,7 @@ export default function PatientHubPage() {
 }
 
 // Consultations Tab Component
-function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDeleteClick, onInfoClick }) {
+function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDeleteClick, onInfoClick, onStatusChange, updatingStatusId }) {
   const router = useRouter();
   const safeConsultations = Array.isArray(consultations) ? consultations : [];
   const [currentPage, setCurrentPage] = useState(1);
@@ -1684,6 +1720,17 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                                   Info
                                 </button>
                                 <button
+                                  disabled={isReadOnly || !!updatingStatusId}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(null);
+                                    onStatusChange(consultation);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {consultation.is_completed ? "Open" : "Complete"}
+                                </button>
+                                <button
                                   disabled={isReadOnly}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -1749,7 +1796,7 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                                     initial={{ opacity: 0, y: 5 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: 5 }}
-                                    className="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
+                                    className="absolute right-0 bottom-full mb-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-20 py-1.5 overflow-hidden"
                                   >
                                     <button
                                       onClick={(e) => {
@@ -1770,6 +1817,17 @@ function ConsultationsTab({ consultations, onRefresh, onAdd, isReadOnly, onDelet
                                       className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                                     >
                                       Info
+                                    </button>
+                                    <button
+                                      disabled={isReadOnly || !!updatingStatusId}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveMenuId(null);
+                                        onStatusChange(consultation);
+                                      }}
+                                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                      {consultation.is_completed ? "Open" : "Complete"}
                                     </button>
                                     <button
                                       disabled={isReadOnly}

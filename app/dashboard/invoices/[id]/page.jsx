@@ -249,7 +249,7 @@ export default function InvoiceDetailsPage() {
 
   if (loading && !invoice) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
+      <div className="pb-8 font-sans space-y-6 w-full mx-auto">
         {/* Header Skeleton */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 flex flex-col xl:flex-row xl:items-start justify-between gap-6 animate-pulse">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 w-full">
@@ -356,7 +356,7 @@ export default function InvoiceDetailsPage() {
 
   if (error || !invoice) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50">
+      <div className="pb-8">
         <div className="max-w-md mx-auto text-center py-12 px-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
           <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
             <ShieldAlert size={32} />
@@ -399,7 +399,7 @@ export default function InvoiceDetailsPage() {
   };
 
   return (
-    <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6 w-full mx-auto">
+    <div className="pb-8 font-sans space-y-6 w-full mx-auto">
       <div className="animate-fade-in-up space-y-6" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
 
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 relative overflow-hidden">

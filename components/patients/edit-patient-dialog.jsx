@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import DuplicateMobileDialog from "@/components/patients/duplicate-mobile-dialog";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 
 const emptyFormData = (defaultBranchId = "") => ({
@@ -41,6 +42,7 @@ const emptyFormData = (defaultBranchId = "") => ({
 
 export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches = [], patientData }) {
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [duplicatePatients, setDuplicatePatients] = useState([]);
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const [isFormBranchDropdownOpen, setIsFormBranchDropdownOpen] = useState(false);
   const [formData, setFormData] = useState(emptyFormData());
@@ -289,9 +291,12 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
+    submitPatient();
+  };
 
+  const submitPatient = async (allowDuplicateMobile = false) => {
     const first_name = formData.first_name.trim();
     const last_name = formData.last_name.trim();
     const mobile = formData.mobile.replace(/\D/g, "");
@@ -333,6 +338,7 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
         referred_by: formData.referred_by.trim() || undefined,
         notes: formData.notes.trim() || undefined,
         medical_conditions: selectedConditions,
+        allow_duplicate_mobile: allowDuplicateMobile || undefined,
       };
 
       const res = await apiFetch(`/patients/${patientData.id}`, {
@@ -345,6 +351,7 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
 
       if (res.ok) {
         const data = await res.json();
+        setDuplicatePatients([]);
         toast.success("Patient updated successfully!");
         if (patientData?.id) {
           globalApiCache.invalidate(`/patients/${patientData.id}`);
@@ -355,7 +362,11 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
         onClose();
       } else {
         const data = await res.json();
-        toast.error(data.message || "Failed to update patient. Please try again.");
+        if (data.error === "DUPLICATE_MOBILE" && data.data?.existing_patients?.length) {
+          setDuplicatePatients(data.data.existing_patients);
+        } else {
+          toast.error(data.message || "Failed to update patient. Please try again.");
+        }
       }
     } catch (err) {
       console.error(err);
@@ -792,6 +803,17 @@ export default function EditPatientDialog({ isOpen, onClose, onSuccess, branches
           </Button>
         </div>
       </motion.div>
+
+      {duplicatePatients.length > 0 && (
+        <DuplicateMobileDialog
+          mobile={formData.mobile}
+          existingPatients={duplicatePatients}
+          confirmLabel="Save Anyway"
+          isSubmitting={isFormSubmitting}
+          onConfirm={() => submitPatient(true)}
+          onClose={() => setDuplicatePatients([])}
+        />
+      )}
 
       {/* Add New Medical Condition Modal */}
       <AnimatePresence>

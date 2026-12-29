@@ -483,7 +483,7 @@ export default function ConsultationDetailPage() {
 
   if (loading && !consultation) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans space-y-6">
+      <div className="pb-8 font-sans space-y-6">
         {/* Header Skeleton */}
         <div className="mb-6 flex items-start justify-between">
           <div className="flex items-center gap-4">
@@ -523,7 +523,7 @@ export default function ConsultationDetailPage() {
 
   if (error || !consultation) {
     return (
-      <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50">
+      <div className="pb-8">
         <div className="max-w-md mx-auto text-center py-12 px-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
           <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
             <ShieldAlert size={32} />
@@ -541,7 +541,7 @@ export default function ConsultationDetailPage() {
   const isCompleted = consultation.is_completed;
 
   return (
-    <div className="p-6 min-h-[calc(100vh-80px)] bg-gray-50/50 font-sans">
+    <div className="pb-8 font-sans">
       <div className="animate-fade-in-up" style={{ animationFillMode: 'both', animationDelay: '0ms' }}>
         {/* Header */}
         <div className="mb-8 bg-white p-6 rounded-3xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative">

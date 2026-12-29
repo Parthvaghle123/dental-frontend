@@ -125,6 +125,14 @@ const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", di
   );
 };
 
+const isPatientInBranch = (p, branchId) =>
+  !branchId ||
+  branchId === "all" ||
+  p.branch_id === branchId ||
+  p.registration_branch_id === branchId ||
+  p.registration_branch?.id === branchId ||
+  (p.branches || []).some(b => b.id === branchId || b.branch_id === branchId);
+
 export default function BookAppointmentDialog({
   isOpen,
   onClose,
@@ -466,12 +474,7 @@ export default function BookAppointmentDialog({
   // Automatically reset selected patient if it doesn't belong to the selected branch (only if patients list is loaded)
   useEffect(() => {
     if (formData.branch_id && formData.branch_id !== "all" && patients.length > 0 && formData.patient_id) {
-      const filteredPats = patients.filter(p => 
-        p.branch_id === formData.branch_id ||
-        p.registration_branch_id === formData.branch_id ||
-        p.registration_branch?.id === formData.branch_id ||
-        (p.branches && p.branches.some(b => b.id === formData.branch_id || b.branch_id === formData.branch_id))
-      );
+      const filteredPats = patients.filter(p => isPatientInBranch(p, formData.branch_id));
       if (!filteredPats.some(p => p.id === formData.patient_id)) {
         setFormData(prev => ({ ...prev, patient_id: "" }));
       }
@@ -695,15 +698,7 @@ export default function BookAppointmentDialog({
                     value={formData.patient_id}
                     onChange={(val) => setFormData({ ...formData, patient_id: val })}
                     options={(() => {
-                      let list = patients;
-                      if (formData.branch_id && formData.branch_id !== "all") {
-                        list = list.filter(p => 
-                          p.branch_id === formData.branch_id ||
-                          p.registration_branch_id === formData.branch_id ||
-                          p.registration_branch?.id === formData.branch_id ||
-                          (p.branches && p.branches.some(b => b.id === formData.branch_id || b.branch_id === formData.branch_id))
-                        );
-                      }
+                      const list = patients.filter(p => isPatientInBranch(p, formData.branch_id));
                       return list.map(p => ({
                         value: p.id,
                         label: `${p.first_name} ${p.last_name} (#${p.file_number})`
@@ -1111,6 +1106,15 @@ export default function BookAppointmentDialog({
               });
               setFormData(prev => ({ ...prev, patient_id: newPatient.id }));
             }
+          }}
+          onSelectExisting={(existing) => {
+            const patient = patients.find(p => p.id === existing.id) || existing;
+            if (!isPatientInBranch(patient, formData.branch_id)) {
+              toast.error("This patient belongs to another branch. Change the branch to book for them.");
+              return;
+            }
+            setPatients(prev => (prev.some(p => p.id === patient.id) ? prev : [patient, ...prev]));
+            setFormData(prev => ({ ...prev, patient_id: patient.id }));
           }}
         />
       )}

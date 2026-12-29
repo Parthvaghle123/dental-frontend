@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { apiFetch, globalApiCache } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import DuplicateMobileDialog from "@/components/patients/duplicate-mobile-dialog";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 
 const emptyFormData = (defaultBranchId = "") => ({
@@ -42,9 +43,10 @@ const emptyFormData = (defaultBranchId = "") => ({
   notes: "",
 });
 
-export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [], redirectOnSuccess = true }) {
+export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, branches = [], redirectOnSuccess = true, onSelectExisting }) {
   const router = useRouter();
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [duplicatePatients, setDuplicatePatients] = useState([]);
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const [isFormBranchDropdownOpen, setIsFormBranchDropdownOpen] = useState(false);
   const [formData, setFormData] = useState(emptyFormData());
@@ -353,9 +355,12 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
     setReferralError(false);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
+    submitPatient();
+  };
 
+  const submitPatient = async (allowDuplicateMobile = false) => {
     const first_name = formData.first_name.trim();
     const last_name = formData.last_name.trim();
     const mobile = formData.mobile.replace(/\D/g, "");
@@ -398,6 +403,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
         referred_by_id: formData.referred_by_id || undefined,
         notes: formData.notes.trim() || undefined,
         medical_conditions: selectedConditions.length > 0 ? selectedConditions : undefined,
+        allow_duplicate_mobile: allowDuplicateMobile || undefined,
       };
 
       const res = await apiFetch("/patients", {
@@ -409,6 +415,7 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       const result = await res.json();
       if (res.ok) {
         toast.success(result.message || "Patient registered successfully!");
+        setDuplicatePatients([]);
         resetForm();
         onSuccess && onSuccess(result.data || result);
         onClose();
@@ -440,7 +447,9 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
           }
         }
       } else {
-        if (res.status === 409) {
+        if (result.error === "DUPLICATE_MOBILE" && result.data?.existing_patients?.length) {
+          setDuplicatePatients(result.data.existing_patients);
+        } else if (res.status === 409) {
           toast.error("A patient with this mobile number already exists.");
         } else if (res.status === 400) {
           toast.error(result.message || "Invalid branch selected.");
@@ -453,6 +462,17 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
       toast.error("An error occurred during registration.");
     } finally {
       setIsFormSubmitting(false);
+    }
+  };
+
+  const handleSelectExisting = (patient) => {
+    setDuplicatePatients([]);
+    resetForm();
+    onClose();
+    if (redirectOnSuccess) {
+      router.push(`/dashboard/patients/${patient.id}`);
+    } else {
+      onSelectExisting(patient);
     }
   };
 
@@ -961,6 +981,20 @@ export default function RegisterPatientDialog({ isOpen, onClose, onSuccess, bran
           </Button>
         </div>
       </motion.div>
+
+      {duplicatePatients.length > 0 && (
+        <DuplicateMobileDialog
+          mobile={formData.mobile}
+          existingPatients={duplicatePatients}
+          confirmLabel="Register Anyway"
+          isSubmitting={isFormSubmitting}
+          onConfirm={() => submitPatient(true)}
+          onClose={() => setDuplicatePatients([])}
+          selectLabel={redirectOnSuccess ? "Open Patient" : "Select Patient"}
+          onSelect={redirectOnSuccess || onSelectExisting ? handleSelectExisting : undefined}
+          canSelect={(p) => redirectOnSuccess || p.is_active !== false}
+        />
+      )}
 
       {/* Add New Medical Condition Modal */}
       <AnimatePresence>
