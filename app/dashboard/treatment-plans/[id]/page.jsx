@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { formatToothNumbers } from "@/lib/consultation-constants";
 import { apiFetch } from "@/lib/api";
 import { fetchAllActiveCatalog } from "@/lib/catalog";
 import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
@@ -783,7 +784,7 @@ export default function TreatmentPlanDetailPage() {
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
                                   <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">TOOTH NOS</span>
-                                  <span className="font-bold text-slate-800 text-sm">{phase.tooth_numbers || "N/A"}</span>
+                                  <span className="font-bold text-slate-800 text-sm">{formatToothNumbers(phase.tooth_numbers) || "N/A"}</span>
                                 </div>
                                 <div>
                                   <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">COST</span>

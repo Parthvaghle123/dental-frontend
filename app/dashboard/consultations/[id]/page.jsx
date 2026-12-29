@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   Loader2,
   ShieldAlert,
@@ -31,7 +32,9 @@ import { uploadFile } from "@/lib/upload";
 import CreateTreatmentPlanDialog from "@/components/treatment-plans/create-plan-dialog";
 import {
   DENTAL_CONDITIONS,
-  CHART_TYPES,
+  getChartTypeOptions,
+  formatToothNumbers,
+  getToothImagePath,
   ADULT_TEETH,
   PEDIATRIC_TEETH,
   MIXED_TEETH,
@@ -43,7 +46,7 @@ import {
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 // Custom Select Component
-const CustomSelect = ({ value, onChange, options, className = "" }) => {
+const CustomSelect = ({ value, onChange, options, className = "", isHighlighted = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const ref = React.useRef(null);
 
@@ -60,13 +63,16 @@ const CustomSelect = ({ value, onChange, options, className = "" }) => {
   return (
     <div className={`relative ${className}`} ref={ref}>
       <div
-        className="flex items-center justify-between w-full min-h-[38px] px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white cursor-pointer focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all hover:bg-slate-50"
+        className={`flex items-center justify-between w-full min-h-[38px] px-3 py-2 border rounded-lg text-sm cursor-pointer transition-all ${isHighlighted
+          ? "border-blue-600 bg-blue-50 shadow-sm hover:bg-blue-100"
+          : "border-slate-200 bg-white hover:bg-slate-50"
+          } ${isOpen ? "ring-2 ring-blue-500/20 border-blue-500" : ""}`}
         onClick={() => setIsOpen(!isOpen)}
       >
         <div className="flex items-center gap-2 truncate pr-4">
-          <span className="font-medium text-slate-700 truncate">{selectedOption?.label || "Select..."}</span>
+          <span className={`truncate ${isHighlighted ? "font-bold text-blue-700" : "font-medium text-slate-700"}`}>{selectedOption?.label || "Select..."}</span>
         </div>
-        <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 shrink-0" />
+        <ChevronsUpDown className={`absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 ${isHighlighted ? "text-blue-600" : "text-slate-400"}`} />
       </div>
 
       {isOpen && (
@@ -75,8 +81,8 @@ const CustomSelect = ({ value, onChange, options, className = "" }) => {
             {options.map((opt) => (
               <div
                 key={opt.value}
-                className={`flex items-center px-3 py-2.5 text-sm rounded-md cursor-pointer transition-colors ${value === opt.value
-                  ? 'bg-blue-50 text-blue-700 font-medium'
+                className={`flex items-center justify-between px-3 py-2.5 text-sm rounded-md cursor-pointer transition-colors ${value === opt.value
+                  ? 'bg-blue-50 text-blue-700 font-bold'
                   : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 onClick={() => {
@@ -84,7 +90,8 @@ const CustomSelect = ({ value, onChange, options, className = "" }) => {
                   setIsOpen(false);
                 }}
               >
-                {opt.label}
+                <span>{opt.label}</span>
+                {value === opt.value && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
               </div>
             ))}
           </div>
@@ -986,8 +993,9 @@ function ClinicalTab({
             <CustomSelect
               value={clinicalForm.dental_chart_type}
               onChange={(value) => setClinicalForm({ ...clinicalForm, dental_chart_type: value })}
-              options={CHART_TYPES}
-              className="w-[120px]"
+              options={getChartTypeOptions(clinicalForm.dental_chart_type)}
+              className="w-[160px]"
+              isHighlighted
             />
           )}
         </div>
@@ -1101,7 +1109,7 @@ function ClinicalTab({
               <h4 className="font-semibold text-gray-900 text-sm">
                 {selectedTeeth.length === 0
                   ? "Select Teeth"
-                  : `Selected: ${selectedTeeth.join(", ")}`}
+                  : `Selected: ${formatToothNumbers(selectedTeeth.join(","))}`}
               </h4>
               {selectedTeeth.length > 0 && (
                 <button
@@ -1386,30 +1394,8 @@ function ToothButton({ number, entries, onClick, disabled, chartType, position, 
   const hasEntries = entries.length > 0;
   const primaryCondition = entries[0];
   const meta = primaryCondition ? getConditionMeta(primaryCondition.condition) : null;
-  // List of available tooth images from public folder
-  const availableAdultTeeth = [
-    "11", "12", "13", "14", "15", "16", "17", "18",
-    "21", "22", "23", "24", "25", "26", "27", "28",
-    "31", "32", "33", "34", "35", "36", "37", "38",
-    "41", "42", "43", "44", "45", "46", "47", "48"
-  ];
-  const availablePediatricTeeth = [
-    "51", "52", "53", "54", "55",
-    "61", "62", "63", "64", "65",
-    "71", "72", "73", "74", "75",
-    "81", "82", "83", "84", "85"
-  ];
-
-  let toothImagePath = null;
-  let hasImage = false;
-
-  if (availableAdultTeeth.includes(String(number))) {
-    toothImagePath = `/adult-tooth/adult-teeth_${number}.png`;
-    hasImage = true;
-  } else if (availablePediatricTeeth.includes(String(number))) {
-    toothImagePath = `/pediatric/pediatric_${number}.png`;
-    hasImage = true;
-  }
+  const toothImagePath = getToothImagePath(number);
+  const label = formatToothNumbers(number);
 
   let imgStyle = {
     filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
@@ -1426,9 +1412,10 @@ function ToothButton({ number, entries, onClick, disabled, chartType, position, 
     <button
       onClick={onClick}
       disabled={disabled}
+      title={`Tooth ${number}`}
       className={`relative flex flex-col items-center justify-center transition-all cursor-pointer ${disabled ? "cursor-not-allowed opacity-60" : ""} ${selected ? "scale-105 z-20" : "hover:scale-110 hover:-translate-y-1 z-10"}`}
     >
-      {hasImage ? (
+      {toothImagePath ? (
         <img
           src={toothImagePath}
           alt={`Tooth ${number}`}
@@ -1436,11 +1423,11 @@ function ToothButton({ number, entries, onClick, disabled, chartType, position, 
           style={imgStyle}
         />
       ) : (
-        <span className="text-3xl font-bold text-gray-900">{number}</span>
+        <span className="text-3xl font-bold text-gray-900">{label}</span>
       )}
 
       <span className={`text-sm font-bold mt-1.5 transition-colors ${selected ? 'text-blue-600' : 'text-slate-700'}`}>
-        {number}
+        {label}
       </span>
 
       {/* Condition dots */}

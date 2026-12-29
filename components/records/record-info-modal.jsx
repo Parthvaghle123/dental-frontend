@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { FileText, Loader2, X } from "lucide-react";
-import { formatDate, formatTime, formatCurrency, formatDoctorName } from "@/lib/consultation-constants";
+import { formatDate, formatTime, formatCurrency, formatDoctorName, getChartTypeLabel } from "@/lib/consultation-constants";
 
 export default function RecordInfoModal({ type, record, loading, onClose }) {
   const formatRoleName = (role) => {
@@ -80,7 +80,7 @@ export default function RecordInfoModal({ type, record, loading, onClose }) {
                   <>
                     <DetailItem label="Consultation Date" value={formatDate(record.consultation_date)} />
                     <DetailItem label="Doctor" value={formatDoctorName(record.doctor)} />
-                    <DetailItem label="Dental Chart Type" value={record.dental_chart_type} />
+                    <DetailItem label="Dental Chart Type" value={getChartTypeLabel(record.dental_chart_type)} />
                     <DetailItem label="Status" value={record.is_completed ? "Completed" : "Open"} isBadge badgeColor={record.is_completed ? "bg-green-50 text-green-700 border-green-100" : "bg-yellow-50 text-yellow-700 border-yellow-100"} />
                   </>
                 )}

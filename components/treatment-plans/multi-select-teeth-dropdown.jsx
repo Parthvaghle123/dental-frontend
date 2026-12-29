@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronsUpDown, Check } from "lucide-react";
-import { getConditionMeta } from "@/lib/consultation-constants";
+import { formatToothNumbers, getConditionMeta, getToothImagePath } from "@/lib/consultation-constants";
 
 export default function MultiSelectTeethDropdown({ selectedTeeth = [], onChange, availableTeeth = [], teethDetails = [], separateCost = false, onSeparateCostChange, placeholder = "Select Teeth" }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -48,29 +48,7 @@ export default function MultiSelectTeethDropdown({ selectedTeeth = [], onChange,
     }
     
     const sorted = [...activeSelected].sort((a, b) => parseInt(a) - parseInt(b));
-    return sorted.join(", ");
-  };
-
-  const getToothImage = (number) => {
-    const availableAdultTeeth = [
-      "11", "12", "13", "14", "15", "16", "17", "18",
-      "21", "22", "23", "24", "25", "26", "27", "28",
-      "31", "32", "33", "34", "35", "36", "37", "38",
-      "41", "42", "43", "44", "45", "46", "47", "48"
-    ];
-    const availablePediatricTeeth = [
-      "51", "52", "53", "54", "55",
-      "61", "62", "63", "64", "65",
-      "71", "72", "73", "74", "75",
-      "81", "82", "83", "84", "85"
-    ];
-
-    if (availableAdultTeeth.includes(String(number))) {
-      return `/adult-tooth/adult-teeth_${number}.png`;
-    } else if (availablePediatricTeeth.includes(String(number))) {
-      return `/pediatric/pediatric_${number}.png`;
-    }
-    return null;
+    return formatToothNumbers(sorted.join(","));
   };
 
   return (
@@ -144,7 +122,7 @@ export default function MultiSelectTeethDropdown({ selectedTeeth = [], onChange,
                   {availableTeeth.map((tooth) => {
                     const isSelected = selectedTeeth.includes(tooth);
                     const detail = teethDetails.find(d => String(d.toothNumber) === String(tooth));
-                    const toothImg = getToothImage(tooth);
+                    const toothImg = getToothImagePath(tooth);
                     
                     const primaryEntry = detail?.entries?.[0];
                     const meta = primaryEntry ? getConditionMeta(primaryEntry.condition) : null;
@@ -190,13 +168,13 @@ export default function MultiSelectTeethDropdown({ selectedTeeth = [], onChange,
                           </div>
                         ) : (
                           <div className="w-12 h-14 bg-slate-100 rounded-lg flex items-center justify-center text-sm font-bold shrink-0">
-                            {tooth}
+                            {formatToothNumbers(tooth)}
                           </div>
                         )}
 
                         <div className="flex flex-col min-w-0">
                           <span className="font-bold text-slate-800 text-sm">
-                            Tooth {tooth}
+                            Tooth {formatToothNumbers(tooth)}
                           </span>
                           <span className="text-xs text-slate-400 truncate font-semibold">
                             {conditionsText}

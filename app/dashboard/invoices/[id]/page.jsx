@@ -30,7 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch, decodeJwt } from "@/lib/api";
-import { formatDate, formatCurrency } from "@/lib/consultation-constants";
+import { formatDate, formatCurrency, formatToothNumbers } from "@/lib/consultation-constants";
 import Cookies from "js-cookie";
 import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
 import CreateInvoiceDialog from "@/components/invoices/create-invoice-dialog";
@@ -551,7 +551,7 @@ export default function InvoiceDetailsPage() {
                               </span>
                               {item.tooth_numbers && (
                                 <span className="block text-xs font-medium text-gray-500 mt-1">
-                                  Tooth: {item.tooth_numbers}
+                                  Tooth: {formatToothNumbers(item.tooth_numbers)}
                                 </span>
                               )}
                             </td>
@@ -583,7 +583,7 @@ export default function InvoiceDetailsPage() {
                               </p>
                               {item.tooth_numbers && (
                                 <p className="text-xs font-medium text-gray-500 mb-4">
-                                  Tooth: {item.tooth_numbers}
+                                  Tooth: {formatToothNumbers(item.tooth_numbers)}
                                 </p>
                               )}
 

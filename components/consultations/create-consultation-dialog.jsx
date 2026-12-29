@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { apiFetch } from "@/lib/api";
-import { formatDoctorName } from "@/lib/consultation-constants";
+import { CHART_TYPES, formatDoctorName } from "@/lib/consultation-constants";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", footerAction = null }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -219,11 +219,7 @@ export default function CreateConsultationDialog({ patientId, patientName, patie
               <CustomSelect
                 value={form.dental_chart_type}
                 onChange={(val) => setForm({ ...form, dental_chart_type: val })}
-                options={[
-                  { value: "ADULT", label: "Adult" },
-                  { value: "PEDIATRIC", label: "Pediatric" },
-                  { value: "MIXED", label: "Mixed" }
-                ]}
+                options={CHART_TYPES}
                 icon={Activity}
                 className="w-full"
               />
