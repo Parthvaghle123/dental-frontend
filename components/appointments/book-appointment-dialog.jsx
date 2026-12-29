@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
+import OffDayNotice from "@/components/appointments/off-day-notice";
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
@@ -149,6 +150,7 @@ export default function BookAppointmentDialog({
   const [loading, setLoading] = useState(false);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [slotsUnavailableReason, setSlotsUnavailableReason] = useState("");
+  const [slotsNotice, setSlotsNotice] = useState("");
   const [showRegisterPatient, setShowRegisterPatient] = useState(false);
 
   // Data states
@@ -244,6 +246,7 @@ export default function BookAppointmentDialog({
         toast.success(`Holiday "${hol?.name || formData.date}" cancelled! Clinic is open.`);
         setHolidayRefreshKey((k) => k + 1);
         setSlotsUnavailableReason("");
+        setSlotsNotice("");
         if (typeof onSuccess === "function") {
           onSuccess();
         }
@@ -494,6 +497,7 @@ export default function BookAppointmentDialog({
             setMorningSlots([]);
             setEveningSlots([]);
             setSlotsUnavailableReason(`Clinic is closed on holiday: ${hol?.name || "Official Holiday"}.`);
+            setSlotsNotice("");
             setFormData((prev) => ({ ...prev, time: "" }));
             setFetchingSlots(false);
           }
@@ -505,6 +509,7 @@ export default function BookAppointmentDialog({
           setAvailableSlots([]);
           setAllSlots([]);
           setSlotsUnavailableReason("");
+          setSlotsNotice("");
         }
         try {
           const result = await fetchAvailableSlots({
@@ -523,6 +528,7 @@ export default function BookAppointmentDialog({
             setAllSlots(result.all_slots || result.slots || []);
             setMorningSlots(result.morning_slots || []);
             setEveningSlots(result.evening_slots || []);
+            setSlotsNotice(result.notice || "");
 
             const availableTimes = slotsList
               .filter(s => (typeof s === "string" ? true : s?.available !== false))
@@ -542,6 +548,7 @@ export default function BookAppointmentDialog({
             setMorningSlots([]);
             setEveningSlots([]);
             setSlotsUnavailableReason(result.reason || "No available slots for this date.");
+            setSlotsNotice("");
             setFormData((prev) => ({ ...prev, time: "" }));
           }
           return result.fromCache;
@@ -923,6 +930,8 @@ export default function BookAppointmentDialog({
                           {fetchingSlots && <span className="text-blue-500 ml-2 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
                         </span>
                       </label>
+
+                      <OffDayNotice message={formData.doctor_id && formData.branch_id ? slotsNotice : ""} />
 
                       {!formData.doctor_id || !formData.branch_id ? (
                         <div className="p-4 bg-slate-50 border border-slate-200 border-dashed rounded-xl text-center text-sm text-slate-500">

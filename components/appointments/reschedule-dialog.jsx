@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import OffDayNotice from "@/components/appointments/off-day-notice";
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
@@ -50,6 +51,7 @@ export default function RescheduleDialog({
   const [morningSlots, setMorningSlots] = useState([]);
   const [eveningSlots, setEveningSlots] = useState([]);
   const [slotsUnavailableReason, setSlotsUnavailableReason] = useState("");
+  const [slotsNotice, setSlotsNotice] = useState("");
 
   const appointmentDuration = appointment?.duration_minutes || 30;
 
@@ -73,6 +75,7 @@ export default function RescheduleDialog({
           setAvailableSlots([]);
           setAllSlots([]);
           setSlotsUnavailableReason("");
+          setSlotsNotice("");
           setFormData(prev => ({ ...prev, time: "" }));
         }
         try {
@@ -92,12 +95,14 @@ export default function RescheduleDialog({
             setAllSlots(result.all_slots || result.slots || []);
             setMorningSlots(result.morning_slots || []);
             setEveningSlots(result.evening_slots || []);
+            setSlotsNotice(result.notice || "");
           } else {
             setAvailableSlots([]);
             setAllSlots([]);
             setMorningSlots([]);
             setEveningSlots([]);
             setSlotsUnavailableReason(result.reason || "No available slots for this date.");
+            setSlotsNotice("");
           }
           return result.fromCache;
         } catch (error) {
@@ -232,6 +237,8 @@ export default function RescheduleDialog({
                     {fetchingSlots && <span className="text-blue-500 ml-2 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
                   </span>
                 </label>
+
+                <OffDayNotice message={slotsNotice} />
 
                 {allSlots.length === 0 && !fetchingSlots ? (
                   <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-center text-sm text-red-600 font-medium">

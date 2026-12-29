@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar as FileText, Pencil, Trash2, Loader2, Building2, Stethoscope, Clock, ChevronsUpDown, Search } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/appointment-utils";
 import { apiFetch } from "@/lib/api";
+import OffDayNotice from "@/components/appointments/off-day-notice";
 import { fetchAvailableSlots, getAppointmentTimeString, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -110,6 +111,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
   const [morningSlots, setMorningSlots] = useState([]);
   const [eveningSlots, setEveningSlots] = useState([]);
   const [slotsUnavailableReason, setSlotsUnavailableReason] = useState("");
+  const [slotsNotice, setSlotsNotice] = useState("");
 
   // The original booked time of this appointment — used to keep it visible as 'booked' in the slot grid during editing
   const originalTime = record.scheduled_at ? getAppointmentTimeString(record.scheduled_at) : "";
@@ -211,6 +213,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
           setAvailableSlots([]);
           setAllSlots([]);
           setSlotsUnavailableReason("");
+          setSlotsNotice("");
         }
         try {
           const result = await fetchAvailableSlots({
@@ -259,6 +262,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
             setAllSlots(result.all_slots || result.slots || []);
             setMorningSlots(result.morning_slots || []);
             setEveningSlots(result.evening_slots || []);
+            setSlotsNotice(result.notice || "");
 
             // Preserve current selection: keep whatever time the user has chosen.
             // Only clear if there's truly no selection yet and we're on a different date.
@@ -276,6 +280,7 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
             setMorningSlots([]);
             setEveningSlots([]);
             setSlotsUnavailableReason(result.reason || "No available slots for this date.");
+            setSlotsNotice("");
             setFormData((prev) => ({ ...prev, time: "" }));
           }
         } catch (error) {
@@ -481,6 +486,8 @@ const AppointmentInfoModal = ({ record, onClose, onSuccess, allowEditDelete = fa
                     {fetchingSlots && <span className="text-blue-500 inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading...</span>}
                   </span>
                 </label>
+
+                <OffDayNotice message={slotsNotice} />
 
                 {allSlots.length === 0 && !fetchingSlots ? (
                   <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-center text-sm text-red-600 font-medium">
