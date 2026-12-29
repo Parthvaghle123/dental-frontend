@@ -1,6 +1,8 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import LazyVideo from '@/components/lazy-video';
 import { useRouter } from 'next/navigation';
 import { Caveat } from 'next/font/google';
 
@@ -25,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
+const MotionImage = motion.create(Image);
 
 const AnimatedCounter = ({ from = 0, to, duration = 2, suffix = "", prefix = "", decimals = 0 }) => {
   const nodeRef = useRef(null);
@@ -125,7 +128,7 @@ const Navbar = ({ onPricingClick }) => (
     <div className="max-w-7xl mx-auto flex items-center justify-between">
       <div className="flex items-center gap-2">
         <div className="w-12 h-12 flex items-center justify-center shrink-0">
-          <img src="/main-page/logo.png" alt="DentCare360 Logo" className="w-full h-full object-contain scale-[1.5]" />
+          <Image src="/main-page/logo.png" alt="DentCare360 Logo" width={96} height={96} className="w-full h-full object-contain scale-[1.5]" />
         </div>
         <span className="text-xl font-bold text-gray-900">DentCare360</span>
       </div>
@@ -215,10 +218,14 @@ const Hero = () => (
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-[3rem] lg:rounded-[4rem] w-[90%] max-w-[600px] aspect-square shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] overflow-hidden z-10 border-[6px] border-white"
         >
           {/* Cartoon Doctor Image */}
-          <motion.img
+          <MotionImage
             animate={{ scale: [1, 1.05, 1] }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
             src="/main-page/mixed_realism_dentist.png"
+            width={1024}
+            height={1024}
+            sizes="(max-width: 640px) 90vw, 600px"
+            loading="eager"
             alt="Doctor and Patient Mixed Realism"
             className="w-full h-full object-cover"
           />
@@ -708,7 +715,7 @@ const Footer = ({ onPricingClick }) => (
       <div className="lg:col-span-2 space-y-6">
         <div className="flex items-center gap-2 text-white">
           <div className="w-12 h-12 flex items-center justify-center shrink-0">
-            <img src="/main-page/logo.png" alt="DentCare360 Logo" className="w-full h-full object-contain scale-[1.5]" />
+            <Image src="/main-page/logo.png" alt="DentCare360 Logo" width={96} height={96} className="w-full h-full object-contain scale-[1.5]" />
           </div>
           <span className="text-xl font-bold">DentCare360</span>
         </div>
@@ -1288,13 +1295,9 @@ const VideoShowcase = () => {
               viewport={{ once: false, amount: 0.1 }}
               className="relative aspect-[9/16] rounded-[2rem] overflow-hidden shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] bg-black group hover:-translate-y-2.5 hover:shadow-[0_20px_50px_rgba(59,130,246,0.25)] transition-all duration-550 border-[3px] border-white/50 hover:border-white cursor-pointer"
             >
-              <video
+              <LazyVideo
                 src={`/landing_page_video/${vid.src}`}
                 className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
-                autoPlay
-                loop
-                muted
-                playsInline
               />
               {/* Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
