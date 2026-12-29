@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { apiFetch, globalApiCache, updateCachedList } from "@/lib/api";
+import InstructionDialog from "@/components/catalog/instruction-dialog";
 import {
   ClipboardList, Search, Plus, Clock, IndianRupee,
   MoreVertical, Check, X, Activity, ChevronLeft, ChevronRight, Edit2, CheckCircle2, XCircle, ChevronsUpDown, Trash2
@@ -128,6 +130,9 @@ export default function CatalogPage() {
     }
   };
 
+  const router = useRouter();
+  const openInstructions = (id) => router.push(`/dashboard/settings/catalog/${id}`);
+  const [newProcedure, setNewProcedure] = useState(null);
   const [editingProcedure, setEditingProcedure] = useState(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -160,6 +165,7 @@ export default function CatalogPage() {
       if (data.data) {
         setProcedures(prev => [data.data, ...prev]);
         updateCachedList("catalog", (list) => [data.data, ...list]);
+        setNewProcedure(data.data);
       }
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
@@ -376,7 +382,13 @@ export default function CatalogPage() {
                     </tr>
                   ) : (
                     paginatedProcedures.map((proc) => (
-                      <tr key={proc.id} className={`transition-colors ${proc.is_active ? 'hover:bg-slate-50/80' : 'bg-slate-50/50 opacity-80'}`}>
+                      <tr
+                        key={proc.id}
+                        tabIndex={0}
+                        title="View instructions"
+                        onClick={() => openInstructions(proc.id)}
+                        onKeyDown={(e) => e.key === "Enter" && openInstructions(proc.id)}
+                        className={`cursor-pointer outline-none focus-visible:bg-slate-50 transition-colors ${proc.is_active ? 'hover:bg-slate-50/80' : 'bg-slate-50/50 opacity-80'}`}>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className={`h-9 w-9 rounded-full flex items-center justify-center font-bold text-sm border shrink-0 ${proc.is_active ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
@@ -403,7 +415,7 @@ export default function CatalogPage() {
                             {proc.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                           <div className="relative flex justify-end">
                             <button
                               onClick={() => setActionDropdownOpen(actionDropdownOpen === proc.id ? null : proc.id)}
@@ -415,6 +427,12 @@ export default function CatalogPage() {
                             {actionDropdownOpen === proc.id && (
                               <div className="absolute right-0 mt-8 w-44 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden z-50 animate-fade-in-up text-left font-bold">
                                 <div className="p-1">
+                                  <button
+                                    onClick={() => openInstructions(proc.id)}
+                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 rounded-md transition-colors text-left"
+                                  >
+                                    <ClipboardList className="h-4 w-4" /> Instructions
+                                  </button>
                                   <button
                                     onClick={() => {
                                       setEditingProcedure(proc);
@@ -485,7 +503,7 @@ export default function CatalogPage() {
                 </div>
               ) : (
                 paginatedProcedures.map((proc) => (
-                  <div key={proc.id} className={`bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-shadow ${proc.is_active ? 'hover:shadow-md' : 'opacity-80'}`}>
+                  <div key={proc.id} onClick={() => openInstructions(proc.id)} className={`cursor-pointer bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-shadow ${proc.is_active ? 'hover:shadow-md' : 'opacity-80'}`}>
                     <div className="flex items-start gap-4 border-b border-slate-100 pb-5 mb-5">
                       <div className={`h-12 w-12 rounded-[14px] flex items-center justify-center shrink-0 ${proc.is_active ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-slate-50 text-slate-400 border border-slate-200'}`}>
                         <Activity className="h-5 w-5" />
@@ -493,7 +511,7 @@ export default function CatalogPage() {
                       <div className="flex-1 min-w-0 mt-1">
                         <h3 className={`font-bold text-lg truncate ${proc.is_active ? 'text-slate-900' : 'text-slate-500'}`}>{proc.name}</h3>
                       </div>
-                      <div className="relative">
+                      <div className="relative" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => setActionDropdownOpen(actionDropdownOpen === proc.id ? null : proc.id)}
                           className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors border border-slate-200"
@@ -504,6 +522,12 @@ export default function CatalogPage() {
                         {actionDropdownOpen === proc.id && (
                           <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden z-50 animate-fade-in-up" >
                             <div className="p-1.5">
+                              <button
+                                onClick={() => openInstructions(proc.id)}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 hover:text-blue-600 rounded-lg transition-colors text-left"
+                              >
+                                <ClipboardList className="h-4 w-4" /> Instructions
+                              </button>
                               <button
                                 onClick={() => {
                                   setEditingProcedure(proc);
@@ -711,6 +735,15 @@ export default function CatalogPage() {
         </div>
 
       </div>
+
+      {newProcedure && (
+        <InstructionDialog
+          isNewProcedure
+          procedure={newProcedure}
+          onClose={() => setNewProcedure(null)}
+          onSaved={() => setNewProcedure(null)}
+        />
+      )}
 
       {/* Edit Procedure Modal */}
       {editingProcedure && (

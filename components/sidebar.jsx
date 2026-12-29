@@ -69,7 +69,7 @@ const PAGES = [
   { href: "/dashboard/settings/branches", icon: Building, label: "Branches" },
   { href: "/dashboard/settings/staff", icon: UserPlus, label: "Staff" },
   { href: "/dashboard/settings/doctors", icon: Stethoscope, label: "Doctors" },
-  { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog" },
+  { href: "/dashboard/settings/catalog", icon: ClipboardList, label: "Catalog", detail: "Treatment Details" },
   { href: "/dashboard/settings/treatment-prescriptions", icon: Pill, label: "Treatment Prescriptions" },
   { href: "/dashboard/settings/medical-conditions", icon: ShieldAlert, label: "Medical Conditions" },
   { href: "/dashboard/settings", icon: Building2, label: "Organization" },

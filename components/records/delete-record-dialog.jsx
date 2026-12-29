@@ -24,6 +24,10 @@ const RECORDS = {
     name: "Prescription",
     message: "Are you sure you want to delete this prescription? This action cannot be undone.",
   },
+  "procedure-instruction": {
+    name: "Instruction",
+    message: "Are you sure you want to delete this instruction? It will no longer show in treatment plans.",
+  },
   "treatment-prescription": {
     name: "Treatment Prescription",
     message: "New treatment plans will no longer get this prescription. Prescriptions already given to patients stay as they are.",

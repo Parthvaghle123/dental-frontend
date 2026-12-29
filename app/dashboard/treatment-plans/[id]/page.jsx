@@ -24,6 +24,7 @@ import {
   Trash2,
   Settings,
   Wallet,
+  MessageCircle,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -32,8 +33,9 @@ import { toast } from "sonner";
 import { formatToothNumbers } from "@/lib/consultation-constants";
 import { apiFetch } from "@/lib/api";
 import { fetchAllActiveCatalog } from "@/lib/catalog";
-import { shareAppointmentOnWhatsApp } from "@/lib/appointment-utils";
+import { shareAppointmentOnWhatsApp, shareInstructionsOnWhatsApp } from "@/lib/appointment-utils";
 import BookAppointmentDialog from "@/components/appointments/book-appointment-dialog";
+import InstructionPoints from "@/components/catalog/instruction-points";
 import MultiSelectTeethDropdown from "@/components/treatment-plans/multi-select-teeth-dropdown";
 
 const Tooth = ({ size = 24, className }) => (
@@ -145,6 +147,17 @@ export default function TreatmentPlanDetailPage() {
 
     shareAppointmentOnWhatsApp(apptData, toast);
   };
+
+  const handleInstructionsShare = (phase) =>
+    shareInstructionsOnWhatsApp(
+      {
+        patient: plan.patient,
+        treatment: phase.procedure_name || phase.title,
+        points: phase.instructions,
+        clinic: plan.branch?.name,
+      },
+      toast
+    );
 
   const fetchPlan = async (skipCache = true) => {
     try {
@@ -806,6 +819,32 @@ export default function TreatmentPlanDetailPage() {
                                 </div>
                               )}
 
+                              {phase.procedure_id && (
+                                <div className="border-t border-slate-100 pt-2.5">
+                                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">INSTRUCTIONS</span>
+                                    {phase.instructions?.length > 0 ? (
+                                      <Button
+                                        onClick={() => handleInstructionsShare(phase)}
+                                        className="h-8 rounded-lg bg-[#10B981] px-3 text-xs font-bold text-white hover:bg-emerald-600 cursor-pointer"
+                                      >
+                                        <MessageCircle size={12} className="mr-1" />
+                                        Send on WhatsApp
+                                      </Button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => router.push(`/dashboard/settings/catalog/${phase.procedure_id}`)}
+                                        className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                                      >
+                                        + Add instructions
+                                      </button>
+                                    )}
+                                  </div>
+                                  <InstructionPoints points={phase.instructions} />
+                                </div>
+                              )}
+
                               {phase.doctor_notes && (
                                 <div className="border-t border-slate-100 pt-2.5">
                                   <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">DOCTOR NOTES</span>
@@ -1152,6 +1191,11 @@ function AddPhaseDialog({ planId, consultationTeeth = [], consultationTeethDetai
                   </div>
                 </div>
               </div>
+              <InstructionPoints
+                title="Instructions"
+                points={procedures.find((p) => p.id === formData.procedure_id)?.instructions}
+                className="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -1444,6 +1488,11 @@ function EditPhaseDialog({ planId, phase, consultationTeeth = [], consultationTe
                   </div>
                 </div>
               </div>
+              <InstructionPoints
+                title="Instructions"
+                points={procedures.find((p) => p.id === formData.procedure_id)?.instructions}
+                className="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3"
+              />
             </div>
 
             <div className="space-y-1.5">

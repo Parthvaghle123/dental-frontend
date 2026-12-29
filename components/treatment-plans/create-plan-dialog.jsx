@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { fetchAllActiveCatalog } from "@/lib/catalog";
+import InstructionPoints from "@/components/catalog/instruction-points";
 import MultiSelectTeethDropdown from "@/components/treatment-plans/multi-select-teeth-dropdown";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "" }) => {
@@ -483,6 +484,11 @@ export default function CreateTreatmentPlanDialog({ isOpen, onClose, patientId, 
                         </div>
                       </div>
                     </div>
+                    <InstructionPoints
+                      title="Instructions"
+                      points={procedures.find((p) => p.id === phase.procedure_id)?.instructions}
+                      className="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3"
+                    />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
