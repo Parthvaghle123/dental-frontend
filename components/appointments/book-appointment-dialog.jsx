@@ -27,7 +27,7 @@ import { apiFetch } from "@/lib/api";
 import RegisterPatientDialog from "@/components/patients/register-patient-dialog";
 import { fetchAvailableSlots, resolveProcedureDuration, timeToMinutes, minutesToTime } from "@/lib/slot-utils";
 import { Button } from "@/components/ui/button";
-import { WheelDatePicker } from "@/components/ui/wheel-date-picker";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { getIndianHoliday, getHolidayDetail, toggleHolidayCancelled, isHoliday, addClinicHoliday } from "@/lib/holiday-utils";
 
 const CustomSelect = ({ value, onChange, options, icon: Icon, className = "", disabled = false, placeholder = "Select...", searchable = false, footerAction = null }) => {
@@ -780,7 +780,9 @@ export default function BookAppointmentDialog({
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700">Date <span className="text-red-500">*</span></label>
-                  <WheelDatePicker
+                  <CustomDatePicker
+                    portal
+                    clearable={false}
                     date={formData.date}
                     setDate={(val) => setFormData({ ...formData, date: val })}
                     minDate={new Date().toISOString().split("T")[0]}
@@ -1159,7 +1161,9 @@ export default function BookAppointmentDialog({
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Holiday Date <span className="text-red-500">*</span>
                   </label>
-                  <WheelDatePicker
+                  <CustomDatePicker
+                    portal
+                    clearable={false}
                     date={holidayForm.date}
                     setDate={(d) => setHolidayForm(prev => ({ ...prev, date: d }))}
                     minDate={new Date().toISOString().split("T")[0]}
