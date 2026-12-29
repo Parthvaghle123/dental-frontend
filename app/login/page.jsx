@@ -9,7 +9,7 @@ import { Mail, Lock, ShieldCheck, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Cookies from "js-cookie";
-import { decodeJwt, apiFetch, globalApiCache } from "@/lib/api";
+import { decodeJwt, globalApiCache } from "@/lib/api";
 
 function LoginContent() {
   const router = useRouter();
@@ -257,48 +257,9 @@ function LoginContent() {
       sessionStorage.clear();
       globalApiCache.clear();
 
-      // Preload critical dashboard data
-      const toDateString = (date) => date.toISOString().split("T")[0];
-      const getYesterdayString = () => {
-        const d = new Date();
-        d.setDate(d.getDate() - 1);
-        return toDateString(d);
-      };
-
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const nextWeek = new Date();
-      nextWeek.setDate(nextWeek.getDate() + 14);
-
       const isMainAdmin = userObj?.role === "MAIN_ADMIN";
 
       toast.success(data.message || "Login successful! Loading dashboard...");
-
-      try {
-        if (isMainAdmin) {
-          await Promise.all([
-            apiFetch("/auth/me"),
-            apiFetch("/admin/dashboard-stats")
-          ]);
-        } else {
-          await Promise.all([
-            apiFetch("/auth/me"),
-            apiFetch("/organization/me"),
-            apiFetch("/branches"),
-            apiFetch("/staff?role=DOCTOR&is_active=true"),
-            apiFetch("/staff?is_active=true"),
-            apiFetch("/patients"),
-            apiFetch("/patients?is_active=true"),
-            apiFetch("/medical-conditions"),
-            apiFetch("/catalog?is_active=true&limit=1000"),
-            apiFetch(`/appointments/today?`),
-            apiFetch(`/appointments?date_from=${getYesterdayString()}&date_to=${getYesterdayString()}&`),
-            apiFetch(`/appointments?date_from=${toDateString(tomorrow)}&date_to=${toDateString(nextWeek)}&`)
-          ]);
-        }
-      } catch (e) {
-        console.error("Preload error", e);
-      }
 
       if (isMainAdmin) {
         router.push("/admin/dashboard");
@@ -307,7 +268,7 @@ function LoginContent() {
       }
     } catch (err) {
       toast.error(err.message || "Invalid OTP. Please try again.");
-    } finally {
+      // Stay disabled on success so the used OTP can't be resubmitted mid-navigation
       setIsSubmitting(false);
     }
   };

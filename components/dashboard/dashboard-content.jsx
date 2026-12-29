@@ -1721,7 +1721,7 @@ export default function DashboardContent() {
     if (typeof window !== "undefined") {
       const hasMe = globalApiCache.get("/auth/me");
       const hasBranches = globalApiCache.get("/branches");
-      const hasPatients = globalApiCache.get("/patients");
+      const hasPatients = globalApiCache.get("/patients?limit=10000");
       return !(hasMe && hasBranches && hasPatients);
     }
     return true;
@@ -1867,7 +1867,7 @@ export default function DashboardContent() {
   };
 
   const fetchDashboard = useCallback(async (skipCache = false) => {
-    const hasCache = globalApiCache.get("/auth/me") && globalApiCache.get("/branches") && globalApiCache.get("/patients");
+    const hasCache = globalApiCache.get("/auth/me") && globalApiCache.get("/branches") && globalApiCache.get("/patients?limit=10000");
     if (!hasCache && !skipCache) setLoading(true);
     try {
       const [y, m, d] = selectedDate.split("-").map(Number);

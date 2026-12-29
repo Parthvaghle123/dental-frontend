@@ -144,7 +144,7 @@ export default function PatientsPage() {
     // Patients List States
     const [patients, setPatients] = useState(() => {
         if (typeof window !== "undefined") {
-            const cached = globalApiCache.get("/patients");
+            const cached = globalApiCache.get("/patients?limit=10000&is_active=true");
             if (cached && cached.body) {
                 try {
                     const parsed = JSON.parse(cached.body);
@@ -160,7 +160,7 @@ export default function PatientsPage() {
     const [branches, setBranches] = useState([]);
     const [loading, setLoading] = useState(() => {
         if (typeof window !== "undefined") {
-            return !globalApiCache.get("/patients");
+            return !globalApiCache.get("/patients?limit=10000&is_active=true");
         }
         return true;
     });
